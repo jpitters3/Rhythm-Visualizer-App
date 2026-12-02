@@ -665,3 +665,107 @@ label.cl-sync-row {
 .cl-sync-section .cl-hint {
   max-width: none;
 }
+
+/* Name review before a Tekmatix send */
+.cl-sync-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cl-sync-review h3 {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
+.cl-sync-review .cl-hint {
+  margin: 0;
+  max-width: none;
+}
+
+.cl-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-review-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+}
+
+.cl-review-email {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cl-review-source {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.cl-review-source[data-source="guess"],
+.cl-review-source[data-source="mixed"] { color: #e0a030; }
+.cl-review-source[data-source="none"] { color: #c0504d; }
+.cl-review-source[data-source="profile"],
+.cl-review-source[data-source="tekmatix"] { color: #2ea86b; }
+.cl-review-source[data-source="edited"] { color: var(--accent-glow); }
+
+.cl-review-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.cl-sync .cl-review-field input[type="text"] {
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.cl-sync .cl-review-field input[type="text"]:focus {
+  outline: none;
+  border-color: var(--accent-glow);
+  background: var(--bg);
+  box-shadow: 0 0 0 3px var(--ui-ring-halo);
+}
+
+.cl-review-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 0 4px;
+  background: var(--panel);
+}
+
+@media (max-width: 480px) {
+  .cl-review-row { grid-template-columns: 1fr; }
+}

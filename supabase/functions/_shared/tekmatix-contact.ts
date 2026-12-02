@@ -78,6 +78,8 @@ export function compareAccounts(users: PanafideUser[], contacts: Contact[]) {
     userId: u.id,
     email: u.email,
     name: [u.first_name, u.last_name].filter(Boolean).join(' ') || null,
+    firstName: u.first_name ?? null,
+    lastName: u.last_name ?? null,
     signedUpAt: u.created_at ?? null,
   })
 
@@ -87,7 +89,10 @@ export function compareAccounts(users: PanafideUser[], contacts: Contact[]) {
       const c = contactByEmail.get(lower(u.email))
       return c && panafideIdOf(c) !== u.id
     })
-    .map(u => ({ ...person(u), contactId: contactByEmail.get(lower(u.email))!.id }))
+    .map(u => {
+      const c = contactByEmail.get(lower(u.email))!
+      return { ...person(u), contactId: c.id, tekmatixFirstName: c.firstName ?? null, tekmatixLastName: c.lastName ?? null }
+    })
   const tekmatixOnly = contacts
     .filter(c => !userEmails.has(lower(c.email)))
     .map(c => ({ contactId: c.id, name: contactName(c), email: c.email || null, isClient: isClient(c), tags: c.tags ?? [] }))

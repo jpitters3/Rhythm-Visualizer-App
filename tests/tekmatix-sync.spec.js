@@ -1,6 +1,7 @@
 // @ts-check
 const { test, expect } = require('./fixtures');
 const { compareAccounts, contactBody, FIELD } = require('../supabase/functions/_shared/tekmatix-contact.ts');
+const { createTestUser, loginAsTestUser } = require('./utils/auth-helper');
 
 const linked = (id) => [{ id: FIELD.userId, value: id }];
 
@@ -25,7 +26,7 @@ test.describe('Tekmatix sync rules', () => {
     const { missing, unlinked, tekmatixOnly } = compareAccounts(users, contacts);
 
     expect(missing.map(u => u.userId)).toEqual(['u3']);
-    expect(unlinked).toEqual([{ userId: 'u2', email: 'ben@example.com', name: null, signedUpAt: null, contactId: 'c2' }]);
+    expect(unlinked).toEqual([{ userId: 'u2', email: 'ben@example.com', name: null, firstName: null, lastName: null, signedUpAt: null, contactId: 'c2', tekmatixFirstName: null, tekmatixLastName: null }]);
     expect(tekmatixOnly.map(c => [c.contactId, c.isClient, c.email])).toEqual([
       ['c4', true, 'client@example.com'],
       ['c3', false, 'lead@example.com'],
@@ -53,4 +54,99 @@ test.describe('Tekmatix sync rules', () => {
       ],
     });
   });
+});
+
+test.describe('Sync with Tekmatix: name review', () => {
+  test('guesses names from emails, lets the admin fix them, and sends what was confirmed', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'admin tool; desktop Chromium is enough');
+    const person = (userId, email, firstName = null, lastName = null) =>
+      ({ userId, email, name: [firstName, lastName].filter(Boolean).join(' ') || null, firstName, lastName, signedUpAt: null });
+    const report = {
+      missing: [
+        person('u1', 'williamslayla@gmail.com'),
+        person('u2', 'aman.ari2310@gmail.com'),
+        person('u3', 'dubnitzkyavital@gmail.com', 'Avital'),
+        person('u4', 'xqzv@gmail.com'),
+      ],
+      unlinked: [{ ...person('u5', 'ben@example.com'), contactId: 'c5', tekmatixFirstName: 'Benjamin', tekmatixLastName: 'Fox' }],
+      tekmatixOnly: [],
+      counts: { panafide: 5, tekmatix: 1 },
+      canWrite: true,
+      checkedAt: new Date().toISOString(),
+    };
+    const pushes = [];
+    // Nothing reaches Tekmatix: the edge function is answered here.
+    await page.route('**/functions/v1/tekmatix-sync', async (route) => {
+      const body = route.request().postDataJSON();
+      if (body.action === 'push') pushes.push(body.people);
+      await route.fulfill({ json: body.action === 'push' ? { sent: body.people.length, failed: [] } : report });
+    });
+
+    const admin = await createTestUser(true);
+    await loginAsTestUser(page, admin);
+    await page.evaluate(() => { location.hash = '#clients'; });
+    await page.locator('.cl-sync-open').click();
+    await page.getByRole('button', { name: 'Send all' }).click();
+
+    const rows = page.locator('.cl-review-row');
+    await expect(rows).toHaveCount(4);
+    const names = async (i) => [await rows.nth(i).locator('[data-name="firstName"]').inputValue(), await rows.nth(i).locator('[data-name="lastName"]').inputValue()];
+    expect(await names(0)).toEqual(['Layla', 'Williams']);
+    expect(await names(1)).toEqual(['Aman', 'Ari']);
+    expect(await names(2)).toEqual(['Avital', 'Dubnitzky']);
+    expect(await names(3)).toEqual(['', '']);
+    await expect(rows.nth(0).locator('.cl-review-source')).toHaveText('Guessed from email');
+    await expect(rows.nth(3).locator('.cl-review-source')).toHaveText('No guess');
+
+    await rows.nth(3).locator('[data-name="firstName"]').fill('Xena');
+    await expect(rows.nth(3).locator('.cl-review-source')).toHaveText('Edited');
+    await page.getByRole('button', { name: 'Send 4 accounts' }).click();
+    await expect(page.locator('.cl-sync-status')).toContainText('Sent 4 accounts');
+    expect(pushes[0]).toEqual([
+      { userId: 'u1', firstName: 'Layla', lastName: 'Williams' },
+      { userId: 'u2', firstName: 'Aman', lastName: 'Ari' },
+      { userId: 'u3', firstName: 'Avital', lastName: 'Dubnitzky' },
+      { userId: 'u4', firstName: 'Xena', lastName: '' },
+    ]);
+
+    // Contacts already in Tekmatix keep their names there.
+    await page.getByRole('button', { name: 'Link all' }).click();
+    expect(await names(0)).toEqual(['Benjamin', 'Fox']);
+    await expect(rows.nth(0).locator('.cl-review-source')).toHaveText('Already in Tekmatix');
+    await page.screenshot({ path: testInfo.outputPath('review.png') });
+  });
+});
+
+test('ticking accounts keeps the list and dialog where they were scrolled', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'admin tool; desktop Chromium is enough');
+  const missing = Array.from({ length: 20 }, (_, i) =>
+    ({ userId: `u${i}`, email: `person${i}@example.com`, name: null, firstName: null, lastName: null, signedUpAt: null }));
+  const tekmatixOnly = Array.from({ length: 20 }, (_, i) =>
+    ({ contactId: `c${i}`, name: `Contact ${i}`, email: `c${i}@example.com`, isClient: i % 2 === 0, tags: [] }));
+  await page.route('**/functions/v1/tekmatix-sync', route => route.fulfill({ json: {
+    missing, unlinked: [], tekmatixOnly, counts: { panafide: 20, tekmatix: 20 }, canWrite: true, checkedAt: new Date().toISOString(),
+  } }));
+
+  const admin = await createTestUser(true);
+  await loginAsTestUser(page, admin);
+  await page.evaluate(() => { location.hash = '#clients'; });
+  await page.locator('.cl-sync-open').click();
+
+  const list = page.locator('.cl-sync-list').first();
+  await expect(list.locator('li')).toHaveCount(20);
+  await list.evaluate(el => { el.scrollTop = 400; });
+  await page.locator('.cl-sync').evaluate(el => { el.scrollTop = 120; });
+  const before = { list: await list.evaluate(el => el.scrollTop), dialog: await page.locator('.cl-sync').evaluate(el => el.scrollTop) };
+  expect(before.list).toBeGreaterThan(0);
+
+  await list.locator('input[value="u12"]').check();
+  await list.locator('input[value="u13"]').check();
+  await expect(page.locator('[data-sync="push-chosen"]')).toHaveText('Send selected (2)');
+  expect(await list.evaluate(el => el.scrollTop)).toBe(before.list);
+  expect(await page.locator('.cl-sync').evaluate(el => el.scrollTop)).toBe(before.dialog);
+
+  // A full redraw (Clients-only filter) keeps the scroll too.
+  await page.locator('[data-sync-filter]').uncheck();
+  expect(await list.evaluate(el => el.scrollTop)).toBe(before.list);
+  await expect(list.locator('input[value="u12"]')).toBeChecked();
 });

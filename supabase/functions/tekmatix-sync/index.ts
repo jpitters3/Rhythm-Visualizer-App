@@ -3,7 +3,9 @@
  *
  * Admin-only "Sync with Tekmatix" for the Clients page (js/clients-sync.js):
  *   { action: 'check' }                      → { missing, unlinked, tekmatixOnly, counts, canWrite }
- *   { action: 'push', userIds }              → Panafide accounts → Tekmatix contacts
+ *   { action: 'push', people: [{ userId, firstName?, lastName? }] }
+ *                                            → Panafide accounts → Tekmatix contacts, with the
+ *                                              names the admin confirmed (blank = keep)
  *   { action: 'invite', contactIds, redirectTo } → emails Panafide invites to Tekmatix contacts
  *
  * Staging shares the real Tekmatix account, so push and invite only run on
@@ -59,12 +61,20 @@ async function inBatches<T, R>(items: T[], work: (item: T) => Promise<R>) {
   return results
 }
 
-async function push(supabase: Supabase, api: Tekmatix, userIds: string[]) {
-  const wanted = new Set(userIds)
-  const users = (await panafideUsers(supabase)).filter(u => wanted.has(u.id))
+interface Person { userId: string, firstName?: string, lastName?: string }
+
+async function push(supabase: Supabase, api: Tekmatix, people: Person[]) {
+  const byId = new Map(people.map(p => [p.userId, p]))
+  const users = (await panafideUsers(supabase)).filter(u => byId.has(u.id))
   const results = await inBatches(users, async (u) => {
+    const names = byId.get(u.id)!
+    const clean = (s?: string) => (typeof s === 'string' ? s.trim().slice(0, 80) : '')
     try {
-      await upsertContact(api, u)
+      await upsertContact(api, {
+        ...u,
+        first_name: clean(names.firstName) || u.first_name,
+        last_name: clean(names.lastName) || u.last_name,
+      })
       return { userId: u.id, ok: true }
     } catch (err) {
       console.error('[tekmatix-sync] push failed', u.id, err)
@@ -128,11 +138,15 @@ Deno.serve(async (req) => {
 
     if (body?.action === 'push' || body?.action === 'invite') {
       if (!canWrite()) return reply({ error: 'Syncing only runs on panafide.com: staging shares the real Tekmatix account.' }, 409)
-      const ids = idList(body.action === 'push' ? body.userIds : body.contactIds)
+      const people: Person[] = body.action === 'push'
+        ? (Array.isArray(body.people) ? body.people : idList(body.userIds).map(userId => ({ userId })))
+          .filter((p: Person) => p && typeof p.userId === 'string')
+        : []
+      const ids = body.action === 'push' ? people.map(p => p.userId) : idList(body.contactIds)
       if (!ids.length) return reply({ error: 'Nothing chosen' }, 400)
       if (ids.length > MAX_PER_CALL) return reply({ error: `At most ${MAX_PER_CALL} at a time` }, 400)
       const result = body.action === 'push'
-        ? await push(supabase, api, ids)
+        ? await push(supabase, api, people)
         : await invite(supabase, api, ids, typeof body.redirectTo === 'string' ? body.redirectTo : undefined)
       console.log('[tekmatix-sync]', body.action, ids.length, result)
       return reply(result)
