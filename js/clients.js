@@ -5,6 +5,7 @@ import { supabase } from './supabase-client.js';
 import { currentUser, isAdminUser } from './state.js';
 import { navigate } from './router.js';
 import { Bus, BUS_EVENT } from './bus.js';
+import { syncButtonHtml, syncDialogHtml, wireSync } from './clients-sync.js';
 
 const SORT_KEY = 'clients_sort';
 const PROGRAM_LABELS = { mentorship: 'Mentorship', group: 'Group' };
@@ -117,7 +118,10 @@ function render(view) {
           <p class="cl-eyebrow">Tekmatix</p>
           <h1 class="cl-title">Clients</h1>
         </div>
-        <button type="button" class="cl-refresh" ${loading ? 'disabled' : ''}>${loading ? 'Loading…' : '↻ Refresh'}</button>
+        <div class="cl-header-actions">
+          ${syncButtonHtml()}
+          <button type="button" class="cl-refresh" ${loading ? 'disabled' : ''}>${loading ? 'Loading…' : '↻ Refresh'}</button>
+        </div>
       </header>
       <div class="cl-toolbar">
         <div class="cl-chips">
@@ -147,6 +151,7 @@ function render(view) {
       <div class="cl-reader-body"></div>
     </dialog>
     ${accessDialogHtml()}
+    ${syncDialogHtml()}
   `;
 
   const select = view.querySelector('.cl-sort select');
@@ -160,7 +165,7 @@ function render(view) {
     program = btn.dataset.program;
     render(view);
   }));
-  view.querySelector('.cl-refresh').addEventListener('click', () => load(view));
+  view.querySelector('.cl-refresh:not(.cl-sync-open)').addEventListener('click', () => load(view));
   view.querySelectorAll('[data-summary]').forEach(btn => btn.addEventListener('click', () => {
     openReader(view, clients.find(c => c.id === btn.dataset.summary));
   }));
@@ -173,6 +178,7 @@ function render(view) {
     openAccess(view, clients.find(c => c.id === btn.dataset.access));
   }));
   wireAccessDialog(view);
+  wireSync(view);
 }
 
 function card(c) {

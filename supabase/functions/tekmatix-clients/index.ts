@@ -10,8 +10,8 @@
  */
 
 import { isAdmin } from '../_shared/admin.ts'
+import { locationId as defaultLocationId, tekmatix, type Tekmatix } from '../_shared/tekmatix.ts'
 
-const API = 'https://services.leadconnectorhq.com'
 const PROGRAM_TAGS: Record<string, string> = {
   'client mentorship': 'mentorship',
   'client group': 'group',
@@ -31,22 +31,6 @@ const jsonResponse = (body: unknown, status = 200) =>
   })
 
 type Json = Record<string, any>
-
-function tekmatix(token: string) {
-  return async (path: string, init: RequestInit = {}): Promise<Json> => {
-    const res = await fetch(`${API}${path}`, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Version: '2021-07-28',
-        Accept: 'application/json',
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      },
-    })
-    if (!res.ok) throw new Error(`${path.split('?')[0]} → ${res.status} ${(await res.text()).slice(0, 200)}`)
-    return res.json()
-  }
-}
 
 // Offset (ms) of a timezone from UTC at a given instant.
 function tzOffset(ms: number, timeZone: string) {
@@ -88,7 +72,7 @@ function latestNote(notes: Json[]) {
 }
 
 // The location's own timezone; needs the Private Integration's locations.readonly scope.
-async function locationTimeZone(api: ReturnType<typeof tekmatix>, locationId: string) {
+async function locationTimeZone(api: Tekmatix, locationId: string) {
   try {
     const { location } = await api(`/locations/${locationId}`)
     if (location?.timezone) return location.timezone as string
@@ -98,7 +82,7 @@ async function locationTimeZone(api: ReturnType<typeof tekmatix>, locationId: st
   return Deno.env.get('TEKMATIX_TIMEZONE') ?? 'America/Toronto'
 }
 
-async function loadClient(api: ReturnType<typeof tekmatix>, locationId: string, timeZone: string, id: string) {
+async function loadClient(api: Tekmatix, locationId: string, timeZone: string, id: string) {
   const [detail, appts, notes] = await Promise.all([
     api(`/contacts/${id}`),
     api(`/contacts/${id}/appointments`),
@@ -125,7 +109,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const token = Deno.env.get('TEKMATIX_API_TOKEN')
-  const locationId = Deno.env.get('TEKMATIX_LOCATION_ID') ?? 'UoK8VlrzTaf0VmOFilzH'
+  const locationId = defaultLocationId()
   if (!token) return jsonResponse({ error: 'TEKMATIX_API_TOKEN not set' }, 500)
   if (!await isAdmin(req)) return jsonResponse({ error: 'Admins only' }, 403)
 
