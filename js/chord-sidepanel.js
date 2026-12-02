@@ -26,12 +26,19 @@ let activeSectionId = null;
 let targetSlot = null; // { sectionId, index } — empty slot picked for the next tap-to-add
 let playTimers = [];
 let els = {};
+let loadedKey = null; // the storage key `song` was loaded from
 
 // --- Persistence (per scale: chords are tied to the scale's notes) ---
+
+const DEFAULT_KEY = 'chord_song_v1_default'; // used before the pan's scale is known
 
 function storageKey() {
   const scale = (getSelectedScaleName() || 'default').toLowerCase().replace(/\s+/g, '_');
   return `chord_song_v1_${scale}`;
+}
+
+function hasStoredSong(key) {
+  try { return !!localStorage.getItem(key); } catch { return false; }
 }
 
 function newId() {
@@ -54,6 +61,7 @@ function loadSong() {
     song = emptySong();
   }
   if (!song.sections?.length) song = emptySong();
+  loadedKey = storageKey();
   activeSectionId = song.sections[0].id;
   targetSlot = null;
 }
@@ -458,8 +466,18 @@ function onScaleChanged() {
   // Same 100ms settle delay as js/chord-ui.js, for currentScale to update.
   setTimeout(() => {
     stopPlayback();
-    loadSong();
-    render();
+    const key = storageKey();
+    if (key === loadedKey) {
+      render(); // same scale reloaded: keep the song as it is
+    } else if (loadedKey === DEFAULT_KEY && !hasStoredSong(key)) {
+      // Started before the pan's scale was known: it belongs to this scale
+      loadedKey = key;
+      saveSong();
+      render();
+    } else {
+      loadSong();
+      render();
+    }
   }, 100);
 }
 

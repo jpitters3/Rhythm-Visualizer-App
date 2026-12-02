@@ -152,11 +152,13 @@ test('Send to Studio saves a new phrase, never over one of the same name', { tag
     await page.keyboard.press('Escape');
     await page.locator('.measure-row .cell').nth(1).click();
     await page.keyboard.press('7');
-    await page.waitForTimeout(3500);
 
-    const { data: rows } = await supabaseAdmin.from('patterns').select('name, data').eq('user_id', user.user.id);
-    expect(rows.find(r => r.name === 'Beautiful').data).toEqual(beautiful); // untouched
-    expect(rows.find(r => r.name === 'Beautiful (2)').data.labels[1]).toBe('7');
+    // Auto-save waits 2s after the last edit; under load it lands later.
+    const savedRows = async () =>
+      (await supabaseAdmin.from('patterns').select('name, data').eq('user_id', user.user.id)).data;
+    await expect.poll(async () => (await savedRows()).find(r => r.name === 'Beautiful (2)')?.data.labels[1],
+      { timeout: 15000 }).toBe('7');
+    expect((await savedRows()).find(r => r.name === 'Beautiful').data).toEqual(beautiful); // untouched
   } finally {
     await deleteTestUser(user.user.id);
   }

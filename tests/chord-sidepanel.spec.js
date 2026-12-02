@@ -42,6 +42,40 @@ test.describe('Chords sidepanel', () => {
       .forEach(k => localStorage.removeItem(k)));
   });
 
+  // Slow loads (Mobile Safari under a full run) can open the panel before the
+  // pan's scale is known; the song used to vanish when the scale arrived.
+  test('a song started before the scale is known survives the pan loading', async ({ page }) => {
+    const scale = await page.evaluate(async () => {
+      const state = await import('/js/state.js');
+      const name = state.getSelectedScaleName();
+      state.setSelectedScaleName('');
+      return name;
+    });
+    await openChordPanel(page);
+    await page.fill('#csSongTitle', 'Early song');
+    const item = page.locator('#chordList .cs-chord-item').first();
+    await item.hover();
+    await item.locator('.cs-chord-add-btn').click();
+    await expect(slots(page, 0).locator('.cs-slot-name')).toHaveCount(1);
+
+    await page.evaluate(async (name) => {
+      const state = await import('/js/state.js');
+      state.setSelectedScaleName(name);
+      dispatchEvent(new Event('handpan-loaded'));
+    }, scale);
+    await page.waitForTimeout(300); // past the panel's 100ms settle delay
+
+    await expect(page.locator('#csSongTitle')).toHaveValue('Early song');
+    await expect(slots(page, 0).locator('.cs-slot-name')).toHaveCount(1);
+    const key = `chord_song_v1_${scale.toLowerCase().replace(/\s+/g, '_')}`;
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k))?.title, key)).toBe('Early song');
+
+    // The same scale loading again leaves the song alone.
+    await page.evaluate(() => dispatchEvent(new Event('handpan-loaded')));
+    await page.waitForTimeout(300);
+    await expect(page.locator('#csSongTitle')).toHaveValue('Early song');
+  });
+
   test('cards show a flat chord shape and highlight the pan', async ({ page, isMobile }) => {
     await openChordPanel(page);
     const item = page.locator('#chordList .cs-chord-item').first();
