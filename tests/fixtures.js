@@ -6,6 +6,7 @@
 // used to go unnoticed. A test that expects one can allow it:
 //   test.use({ allowedPageErrors: [/Expected failure/] });
 const base = require('@playwright/test');
+const { trackedTestUsers, deleteTestUser } = require('./utils/auth-helper');
 
 const ALWAYS_ALLOWED = [
   // Cross-origin scripts report only this, with no detail to act on
@@ -45,6 +46,16 @@ const test = base.test.extend({
 
     if (errors.size && testInfo.status === testInfo.expectedStatus) {
       throw new Error(`The page reported ${errors.size} error(s):\n\n${[...errors].join('\n\n')}`);
+    }
+  }, { auto: true }],
+
+  // Deletes test users a test created but didn't delete (e.g. it timed out
+  // before its own cleanup). Users created before the test, in beforeAll, stay.
+  testUserCleanup: [async ({}, use) => {
+    const before = new Set(trackedTestUsers());
+    await use();
+    for (const id of trackedTestUsers()) {
+      if (!before.has(id)) await deleteTestUser(id);
     }
   }, { auto: true }],
 });

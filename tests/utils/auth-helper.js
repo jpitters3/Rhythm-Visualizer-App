@@ -8,6 +8,14 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+// Users this worker created and hasn't deleted yet; tests/fixtures.js deletes
+// any a test leaves behind, even when it times out.
+const liveTestUsers = new Set();
+const trackedTestUsers = () => [...liveTestUsers];
+
+const TEST_USER_EMAIL = /^test\.user\.\d{13}\.\d+@example\.com$/;
+const PRODUCTION_PROJECT = 'ycdlqkaymkgpbpgtqubs';
+
 async function createTestUser(isAdmin = false) {
   const timestamp = Date.now();
   const random = Math.floor(Math.random() * 10000);
@@ -26,6 +34,7 @@ async function createTestUser(isAdmin = false) {
   if (error) {
     throw new Error(`Failed to create test user: ${error.message}`);
   }
+  liveTestUsers.add(data.user.id);
 
   // No DB trigger creates this row on signup — only the app's own in-browser
   // signUp() flow does (js/auth.js), which admin.createUser() bypasses.
@@ -51,9 +60,29 @@ async function createTestUser(isAdmin = false) {
 
 async function deleteTestUser(userId) {
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-  if (error) {
+  if (error && !/not.found/i.test(error.message)) {
     console.error(`Failed to delete test user ${userId}:`, error.message);
+    return;
   }
+  liveTestUsers.delete(userId);
+}
+
+// Safety net for killed runs: deletes test users older than `olderThanMinutes`,
+// so a run going on elsewhere keeps its own. Never runs against production.
+async function sweepTestUsers({ olderThanMinutes = 60 } = {}) {
+  if (String(process.env.VITE_SUPABASE_URL).includes(PRODUCTION_PROJECT)) return 0;
+  const cutoff = Date.now() - olderThanMinutes * 60000;
+  const stale = [];
+  for (let page = 1; page <= 100; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    stale.push(...data.users.filter(u => TEST_USER_EMAIL.test(u.email || '') && Date.parse(u.created_at) < cutoff));
+    if (data.users.length < 1000) break;
+  }
+  for (let i = 0; i < stale.length; i += 10) {
+    await Promise.all(stale.slice(i, i + 10).map(u => supabaseAdmin.auth.admin.deleteUser(u.id)));
+  }
+  return stale.length;
 }
 
 async function loginAsTestUser(page, testUser) {
@@ -89,4 +118,4 @@ async function loginAsTestUser(page, testUser) {
   }
 }
 
-module.exports = { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin };
+module.exports = { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin, trackedTestUsers, sweepTestUsers };
