@@ -4,6 +4,7 @@ import { alert } from './alert.js';
 import { applyStudioFrame } from './studio-frame.js';
 import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
+import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -15,6 +16,8 @@ let lastAssignedPitchIndex = 2; // Default starting at D (Index 2)
 let lastAssignedOctave = 3;     // Default starting at 3
 
 let saveTimeout = null;
+let pendingSave = null;
+let saveInFlight = Promise.resolve();
 let onCalibrationDone = null; // Callback for when "Done" is clicked
 
 let currentWizardStep = 1;
@@ -329,6 +332,7 @@ function selectTonefield(id) {
     if (el) el.classList.add('selected');
 
     const tf = currentNoteMap.find(t => t.id === id);
+    showTonefieldSound(tf ? { handpan: currentHandpanData, tf, beforeSave: flushAutoSave } : null);
     if (tf) {
       if (calPitchSelect) calPitchSelect.value = tf.note;
       if (calOctaveSelect) calOctaveSelect.value = tf.octave;
@@ -356,6 +360,7 @@ function selectTonefield(id) {
     }
   } else {
     // === GLOBAL MODE ===
+    showTonefieldSound(null);
     if (calPropTitle) calPropTitle.textContent = "Handpan Settings";
     if (calNoteProps) calNoteProps.style.display = 'none';
     if (calGlobalProps) calGlobalProps.style.display = 'block';
@@ -452,6 +457,7 @@ export function initCalibration() {
   autoDetectBtn = document.getElementById('autoDetectBtn');
   deleteTonefieldBtn = document.getElementById('deleteTonefieldBtn');
   calDoneBtn = document.getElementById('calDoneBtn');
+  document.getElementById('calSoundRow')?.addEventListener('click', onSoundAction);
 
   // Wizard Nav
   const wizardBack = document.getElementById('wizardBack');
@@ -605,7 +611,8 @@ export function initCalibration() {
   });
 
   calDoneBtn?.addEventListener('click', async () => {
-    // Exit calibration
+    stopTonefieldSound();
+    await flushAutoSave(); // a reload right after mustn't lose the last change
     if (calOverlay) {
       calOverlay.style.display = 'none';
       calOverlay.setAttribute('aria-hidden', 'true');
@@ -744,7 +751,7 @@ function triggerAutoSave(saveHandpanRecord = false) {
 
   if (saveTimeout) clearTimeout(saveTimeout);
 
-  saveTimeout = setTimeout(async () => {
+  const run = async () => {
     if (!currentHandpanId) return;
 
     let error = null;
@@ -792,7 +799,25 @@ function triggerAutoSave(saveHandpanRecord = false) {
         }, 2000);
       }
     }
+  };
+  pendingSave = run;
+  saveTimeout = setTimeout(() => {
+    saveTimeout = null;
+    pendingSave = null;
+    saveInFlight = run();
   }, 1000); // 1 sec debounce
+}
+
+// Save now instead of after the debounce, and wait for any save in flight
+async function flushAutoSave() {
+  if (saveTimeout) {
+    clearTimeout(saveTimeout);
+    saveTimeout = null;
+    const run = pendingSave;
+    pendingSave = null;
+    saveInFlight = run();
+  }
+  await saveInFlight;
 }
 
 
