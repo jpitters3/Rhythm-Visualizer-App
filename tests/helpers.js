@@ -58,13 +58,15 @@ async function clickMetroToggle(page, containerSelector = '#mainTransport-A') {
  * these live now.
  */
 async function phraseAction(page, label) {
-  const item = page.locator('#gridPhraseContextMenu button', { hasText: label });
-  // Mobile Safari sometimes drops the tap; the button toggles, so only re-tap while it's closed.
+  // Judge "open" by the class, not by item visibility: a closing menu fades out
+  // with its items still in place, so they look visible for a moment, and the
+  // button toggles, so tapping it then would reopen the menu over what comes next.
+  const menu = page.locator('#gridPhraseContextMenu.open');
+  const item = menu.locator('button', { hasText: label });
   await expect(async () => {
-    if (!await item.isVisible()) await page.click('#gridPhraseNameBtn');
-    await expect(item).toBeVisible({ timeout: 2000 });
+    if (await menu.count() === 0) await page.click('#gridPhraseNameBtn'); // Mobile Safari can drop the tap
+    await item.click({ timeout: 2000 });
   }).toPass({ timeout: 15000 });
-  await item.click();
 }
 
 async function openMobileControlsIfNeeded(page) {
