@@ -1,6 +1,7 @@
 import { setCaret } from './range-selection.js';
-import { spellNote } from './utils.js';
+import { spellNote, escapeHtml } from './utils.js';
 import { Modal } from './modal.js';
+import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from './sidepanel.js';
 import { updateUserLabelPreference, currentProfile, loadCurrentProfile } from './profile.js';
 import { writeToSession, clampIndex, getAutoAdvance, advanceSelection } from './compose-mode.js';
 import { preloadScaleSamples, noteForLabel, isDownbeatStep, registerHighlighter, playNoteByLabel, intervalMs } from './noteplayer.js';
@@ -256,7 +257,7 @@ async function renderCustomOptions() {
   if (customHandpansCache.length > 0) {
     const header = document.createElement('option');
     header.disabled = true;
-    header.textContent = '── MY SCALES ──';
+    header.textContent = '── MY HANDPANS ──';
     scaleSelect.appendChild(header);
 
     customHandpansCache.forEach(hp => {
@@ -592,11 +593,16 @@ let myScalesBtn, myScalesModal, myScalesPanel, closeMyScalesBtn, myScalesList;
 
 function closeMyScalesModal() {
   myScalesPanel.close();
+  updateBodySidebarClass();
 }
 
-
 async function openMyScalesModal(view = 'list') {
+  // One sidepanel at a time (same as Courses, Chords…)
+  setLastSidebarType('handpans');
+  Sidepanel.closeAll({ except: ['myScalesModal'] });
+  Bus.emit(BUS_EVENT.SIDEBAR_CLOSE_ALL, { reason: 'handpans-open', source: 'handpans' });
   myScalesPanel.open();
+  updateBodySidebarClass();
 
   // View Switching
   if (view === 'form') {
@@ -673,128 +679,121 @@ function openHandpanForm(data = null) {
 }
 
 
+// My Handpans: one card per handpan, with its photo, details and actions.
 function renderMyScalesList() {
-  console.log('Rendering scales list:', customHandpansCache);
   myScalesList.innerHTML = '';
 
-  // Add "Create New" button at the top
-  const createContainer = document.createElement('div');
-  createContainer.id = 'createNewHandpan';
-  createContainer.style.paddingBottom = '20px';
-  createContainer.style.textAlign = 'center';
-  createContainer.style.borderBottom = '1px solid var(--panel-border)';
   const createBtn = document.createElement('button');
   createBtn.id = 'createHandpanBtn';
-  createBtn.className = 'primary-btn small-btn';
-  createBtn.textContent = '+ Create New Handpan';
+  createBtn.className = 'primary-btn small-btn hp-create-btn';
+  createBtn.textContent = '+ Create new handpan';
   createBtn.onclick = () => {
     if (!canAccess(FEATURE.CUSTOM_SCALES, { count: customHandpansCache.length })) {
-      Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, {
-        feature: FEATURE.CUSTOM_SCALES,
-        featureId: 'feat-scales'
-      });
+      Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.CUSTOM_SCALES, featureId: 'feat-scales' });
       return;
     }
     openHandpanForm(null);
   };
-  createContainer.appendChild(createBtn);
+  myScalesList.appendChild(createBtn);
+
   if (customHandpansCache.length === 0) {
-    const emptyMsg = document.createElement('div');
-    emptyMsg.style.padding = '20px';
-    emptyMsg.style.textAlign = 'center';
-    emptyMsg.style.color = '#888';
-    emptyMsg.textContent = 'No custom handpans yet.';
-    myScalesList.appendChild(emptyMsg);
-    myScalesList.appendChild(createContainer);
+    const empty = document.createElement('p');
+    empty.className = 'hp-list-empty';
+    empty.textContent = 'No custom handpans yet. Photograph your pan and map its notes to play it in the Studio.';
+    myScalesList.appendChild(empty);
     return;
   }
 
-  myScalesList.appendChild(createContainer);
-
+  const activeId = getActiveCustomHandpan()?.id;
   customHandpansCache.forEach((hp, index) => {
-    const item = document.createElement('div');
-    item.className = 'scale-list-item';
-
-    // --- Name Section (View Only) ---
-    const nameDiv = document.createElement('div');
-    nameDiv.className = 'scale-info';
-    nameDiv.innerHTML = `
-            <div class="scale-name-row">
-                <span class="scale-name-text">${hp.name}</span>
-            </div>
-            <div class="scale-meta">${hp.builder} • ${hp.scale_name}</div>
-        `;
-
-    // --- Actions Section ---
-    const actionsDiv = document.createElement('div');
-    actionsDiv.className = 'scale-actions';
-
-    // Edit Details Button
-    const editBtn = document.createElement('button');
-    editBtn.innerHTML = '✏️';
-    editBtn.className = 'icon-btn';
-    editBtn.title = 'Edit Details';
-    editBtn.setAttribute('aria-label', 'Edit Details');
-    editBtn.onclick = () => {
-      openHandpanForm(hp);
-    };
-
-    const duplicateBtn = document.createElement('button');
-    duplicateBtn.innerHTML = '⧉';
-    duplicateBtn.className = 'icon-btn';
-    duplicateBtn.title = 'Duplicate';
-    duplicateBtn.setAttribute('aria-label', `Duplicate ${hp.name}`);
-    duplicateBtn.onclick = () => duplicateHandpan(hp);
-
-    // Reorder Buttons
-    const isFirst = index === 0;
-    const isLast = index === customHandpansCache.length - 1;
-
-    const upBtn = document.createElement('button');
-    upBtn.innerHTML = '&#9650;';
-    upBtn.className = 'icon-btn';
-    upBtn.disabled = isFirst;
-    upBtn.onclick = () => swapHandpanOrder(index, index - 1);
-
-    const downBtn = document.createElement('button');
-    downBtn.innerHTML = '&#9660;';
-    downBtn.className = 'icon-btn';
-    downBtn.disabled = isLast;
-    downBtn.onclick = () => swapHandpanOrder(index, index + 1);
-
-    // Edit Map Button (Calibration)
-    const mapBtn = document.createElement('button');
-    mapBtn.textContent = 'Map';
-    mapBtn.className = 'edit-map-btn';
-    mapBtn.onclick = () => {
-      // Free members can map their first scale.
-      if (!canAccess(FEATURE.CUSTOM_SCALES, { count: index })) {
-        Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, {
-          feature: FEATURE.CUSTOM_SCALES,
-          featureId: 'feat-scales'
-        });
-        return;
-      }
-      closeMyScalesModal();
-      if (enterCalibrationMode) {
-        enterCalibrationMode(hp, () => {
-          openMyScalesModal();
-          loadAllUserCustomHandpans().then(renderMyScalesList);
-        });
-      }
-    };
-
-    // Delete Button
-    const delBtn = document.createElement('button');
-    delBtn.innerHTML = '&times;';
-    delBtn.className = 'icon-btn danger-text';
-    delBtn.title = 'Delete';
-    delBtn.onclick = () => deleteUserHandpan(hp.id);
-
-    actionsDiv.append(editBtn, duplicateBtn, upBtn, downBtn, mapBtn, delBtn);
-    item.append(nameDiv, actionsDiv);
-    myScalesList.appendChild(item);
+    myScalesList.appendChild(handpanCard(hp, index, String(hp.id) === String(activeId)));
   });
+}
+
+function iconButton(label, html, onClick, extraClass = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `icon-btn hp-card-icon ${extraClass}`.trim();
+  btn.innerHTML = html;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.onclick = onClick;
+  return btn;
+}
+
+function handpanCard(hp, index, inUse) {
+  const notes = (hp.note_map || []).filter(t => t.note && !['T_R', 'T_L', 'S_R', 'S_L'].includes(t.assignedNumber));
+  const bottom = notes.filter(t => t.side === 'bottom').length;
+  const recorded = notes.filter(t => t.audio_url).length;
+  const badges = [
+    `${notes.length} note${notes.length === 1 ? '' : 's'}`,
+    bottom ? `${bottom} bottom` : '',
+    recorded ? `🎙 ${recorded} recorded` : '',
+    hp.copied_from ? 'Copy' : '',
+  ].filter(Boolean);
+
+  const card = document.createElement('div');
+  card.className = `scale-list-item hp-card${inUse ? ' in-use' : ''}`;
+  card.innerHTML = `
+    <div class="hp-card-photo" aria-hidden="true">
+      <img src="${escapeHtml(hp.top_image_url || '')}" alt="" loading="lazy" style="rotate: ${Number(hp.image_rotation) || 0}deg">
+    </div>
+    <div class="hp-card-body">
+      <div class="hp-card-name">${escapeHtml(hp.name || 'Untitled handpan')}</div>
+      <div class="hp-card-meta">${escapeHtml([hp.builder, hp.scale_name].filter(Boolean).join(' · '))}</div>
+      <div class="hp-card-badges">${badges.map(b => `<span>${escapeHtml(b)}</span>`).join('')}</div>
+    </div>`;
+
+  const useBtn = document.createElement('button');
+  useBtn.type = 'button';
+  useBtn.className = inUse ? 'secondary-btn small-btn hp-card-use' : 'primary-btn small-btn hp-card-use';
+  useBtn.textContent = inUse ? 'In use' : 'Use';
+  useBtn.disabled = inUse;
+  useBtn.onclick = () => useHandpan(hp);
+  card.querySelector('.hp-card-body').appendChild(useBtn);
+
+  const calibrateBtn = document.createElement('button');
+  calibrateBtn.type = 'button';
+  calibrateBtn.className = 'edit-map-btn';
+  calibrateBtn.textContent = 'Calibrate';
+  calibrateBtn.onclick = () => {
+    // Free members can calibrate their first handpan
+    if (!canAccess(FEATURE.CUSTOM_SCALES, { count: index })) {
+      Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.CUSTOM_SCALES, featureId: 'feat-scales' });
+      return;
+    }
+    closeMyScalesModal();
+    enterCalibrationMode(hp, () => {
+      openMyScalesModal();
+      loadAllUserCustomHandpans().then(renderMyScalesList);
+    });
+  };
+
+  const actions = document.createElement('div');
+  actions.className = 'scale-actions hp-card-actions';
+  const up = iconButton('Move up', '&#9650;', () => swapHandpanOrder(index, index - 1));
+  up.disabled = index === 0;
+  const down = iconButton('Move down', '&#9660;', () => swapHandpanOrder(index, index + 1));
+  down.disabled = index === customHandpansCache.length - 1;
+  actions.append(
+    calibrateBtn,
+    iconButton('Edit details', '✏️', () => openHandpanForm(hp)),
+    iconButton(`Duplicate ${hp.name || 'handpan'}`, '⧉', () => duplicateHandpan(hp)),
+    up,
+    down,
+    iconButton('Delete', '&times;', () => deleteUserHandpan(hp.id), 'danger-text'),
+  );
+  card.appendChild(actions);
+  return card;
+}
+
+// Switch the Studio to this handpan (the same path as picking it in the scale menu)
+function useHandpan(hp) {
+  const value = `custom:${hp.id}`;
+  if (![...scaleSelect.options].some(o => o.value === value)) renderCustomOptions();
+  scaleSelect.value = value;
+  scaleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  closeMyScalesModal();
 }
 
 
@@ -827,6 +826,7 @@ async function duplicateHandpan(hp) {
     return;
   }
   customHandpansCache = [...customHandpansCache, data];
+  renderCustomOptions();
   renderMyScalesList();
 }
 
@@ -1770,7 +1770,9 @@ export function initHandpanMap() {
   handpanOverlay = document.getElementById('handpanOverlay');
   myScalesBtn = document.getElementById('myScalesBtn');
   myScalesModal = document.getElementById('myScalesModal');
-  myScalesPanel = new Modal(myScalesModal);
+  // My Handpans: a left sidepanel, like Courses (one sidepanel open at a time)
+  myScalesPanel = new Sidepanel(myScalesModal, { onClose: updateBodySidebarClass });
+  registerPanelOpener('handpans', () => openMyScalesModal('list'));
   closeMyScalesBtn = document.getElementById('closeMyScalesBtn');
   myScalesList = document.getElementById('myScalesList');
   calBtn = document.getElementById('calBtn');
@@ -1804,14 +1806,6 @@ export function initHandpanMap() {
   // Listeners
   myScalesBtn?.addEventListener('click', openMyScalesModal);
   closeMyScalesBtn?.addEventListener('click', closeMyScalesModal);
-  myScalesModal?.addEventListener('click', (e) => {
-    if (e.target === myScalesModal) closeMyScalesModal();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && myScalesModal?.classList.contains('open')) {
-      closeMyScalesModal();
-    }
-  });
 
   function handleHandpanTap(e) {
     if (calibrating) {

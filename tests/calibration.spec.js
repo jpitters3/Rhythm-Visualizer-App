@@ -142,8 +142,8 @@ test.describe('Calibration Feature', () => {
     const scaleItem = page.locator('.scale-list-item').filter({ hasText: 'Test Handpan For Calibration' });
     await expect(scaleItem).toBeVisible();
 
-    // 3. Click "Map"
-    await page.getByRole('button', { name: 'Map' }).first().click();
+    // 3. Click "Calibrate"
+    await scaleItem.getByRole('button', { name: 'Calibrate' }).click();
 
     // 4. Verify Calibration Overlay
     const overlay = page.locator('#calibrationOverlay');

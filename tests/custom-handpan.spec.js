@@ -135,10 +135,17 @@ test('first-time setup can add bottom notes, numbered after the top ones', async
 
 // Where a tonefield sits as a fraction of the photo under it: the number that
 // has to match between the Studio and the Calibrate Handpan screen.
+// Retries: the Studio can redraw its dots just after loading a handpan, which
+// briefly detaches the one being measured.
 async function onPhoto(page, tonefield, photo) {
-  const t = await page.locator(tonefield).boundingBox();
-  const p = await page.locator(photo).boundingBox();
-  return { x: (t.x + t.width / 2 - p.x) / p.width, y: (t.y + t.height / 2 - p.y) / p.height, w: t.width / p.width };
+  let result;
+  await expect(async () => {
+    const t = await page.locator(tonefield).boundingBox();
+    const p = await page.locator(photo).boundingBox();
+    expect(t && p).toBeTruthy();
+    result = { x: (t.x + t.width / 2 - p.x) / p.width, y: (t.y + t.height / 2 - p.y) / p.height, w: t.width / p.width };
+  }).toPass({ timeout: 10000 });
+  return result;
 }
 
 test('Calibrate Handpan shows tonefields exactly where the Studio does', async ({ page }, testInfo) => {

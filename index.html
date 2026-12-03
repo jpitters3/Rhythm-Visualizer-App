@@ -221,7 +221,7 @@
             <button id="togglePracticeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>Practice plan</button>
             <button id="coachModeBtn" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Coach</button>
             <button id="gamesModeBtn" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"></circle><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"></circle><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"></circle><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"></circle></svg>Games</button>
-            <button id="myScalesBtn" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="6.5" r="1"></circle><circle cx="17" cy="14" r="1"></circle><circle cx="7" cy="14" r="1"></circle></svg>My scales</button>
+            <button id="myScalesBtn" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="6.5" r="1"></circle><circle cx="17" cy="14" r="1"></circle><circle cx="7" cy="14" r="1"></circle></svg>My handpans</button>
             <div class="dropdown-divider"></div>
             <button id="plansBtn" data-open-plans><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"></path></svg>Plans</button>
             <button id="manageSubBtn" data-open-manage-sub hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>Subscription</button>
@@ -2055,13 +2055,13 @@
   </div>
 
   <!-- My Scales Management Modal -->
-  <div id="myScalesModal" class="modal-overlay" aria-hidden="true">
-    <div class="modal-content hp-drawer-modal">
-      <div class="modal-header">
-        <h3 class="modal-title">My Scale</h3>
-        <button id="closeMyScalesBtn" class="close-btn">&times;</button>
+  <!-- My Handpans: a left sidepanel (js/handpanmap.js) -->
+  <div id="myScalesModal" class="sidebar handpans-sidebar" aria-hidden="true" data-panel-type="sidepanel">
+      <div class="sidebar-header">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="6.5" r="1"></circle><circle cx="17" cy="14" r="1"></circle><circle cx="7" cy="14" r="1"></circle></svg>My Handpans</h3>
+        <button id="closeMyScalesBtn" class="close-btn" aria-label="Close My Handpans">&times;</button>
       </div>
-      <div id="myScalesList" class="my-scales-list drawer-content">
+      <div id="myScalesList" class="my-scales-list">
         <!-- Dynamically populated -->
       </div>
 
@@ -2118,7 +2118,6 @@
         <button id="saveNewHandpanBtn" class="primary-btn small-btn" style="margin-top:5px;">Next:
           Calibrate</button>
       </div>
-    </div>
   </div>
 
   <!-- Profile Editor Modal -->

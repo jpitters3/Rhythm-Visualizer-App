@@ -1585,3 +1585,131 @@ body.free-play .free-play-exit:hover:not(:disabled) {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ==== My Handpans sidepanel (js/handpanmap.js renderMyScalesList) ==== */
+
+.handpans-sidebar .my-scales-list {
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 24px;
+}
+
+.handpans-sidebar .hp-create-btn {
+  width: 100%;
+  min-height: 40px;
+}
+
+.hp-list-empty {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+  text-align: center;
+}
+
+.handpans-sidebar .scale-list-item.hp-card {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 10px 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--panel);
+}
+
+.hp-card.in-use {
+  border-color: var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--accent-glow) inset;
+}
+
+.hp-card-photo {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hp-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hp-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hp-card-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.hp-card-meta {
+  font-size: 12px;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}
+
+.hp-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.hp-card-badges span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ui-tint);
+  font-size: 11px;
+  color: var(--ui-ink);
+}
+
+.hp-card-body .hp-card-use {
+  align-self: flex-start;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 4px 16px;
+}
+
+.hp-card-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.hp-card-actions .edit-map-btn {
+  margin-right: auto;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.hp-card-actions .hp-card-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.hp-card-actions .hp-card-icon:disabled {
+  opacity: 0.3;
+}
+
+.handpans-sidebar #hpCreationForm {
+  padding: 16px !important;
+}
