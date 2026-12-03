@@ -5,7 +5,7 @@ import { supabase } from './supabase-client.js';
 import { currentUser, isAdminUser } from './state.js';
 import { navigate } from './router.js';
 import { Bus, BUS_EVENT } from './bus.js';
-import { syncButtonHtml, syncDialogHtml, wireSync } from './clients-sync.js';
+import { bindSyncButton, initSyncDialog, syncButtonHtml, syncDialogHtml } from './clients-sync.js';
 
 const SORT_KEY = 'clients_sort';
 const PROGRAM_LABELS = { mentorship: 'Mentorship', group: 'Group' };
@@ -111,7 +111,14 @@ function render(view) {
   const chip = (value, label) =>
     `<button type="button" class="cl-chip${program === value ? ' active' : ''}" data-program="${value}">${label}</button>`;
 
-  view.innerHTML = `
+  // The page re-renders into .cl-page; the Sync dialog beside it is built once.
+  let page = view.querySelector(':scope > .cl-page');
+  if (!page) {
+    view.innerHTML = `<div class="cl-page"></div>${syncDialogHtml()}`;
+    page = view.querySelector('.cl-page');
+    initSyncDialog(view);
+  }
+  page.innerHTML = `
     <div class="cl-container">
       <header class="cl-header">
         <div>
@@ -151,7 +158,6 @@ function render(view) {
       <div class="cl-reader-body"></div>
     </dialog>
     ${accessDialogHtml()}
-    ${syncDialogHtml()}
   `;
 
   const select = view.querySelector('.cl-sort select');
@@ -178,7 +184,7 @@ function render(view) {
     openAccess(view, clients.find(c => c.id === btn.dataset.access));
   }));
   wireAccessDialog(view);
-  wireSync(view);
+  bindSyncButton(view);
 }
 
 function card(c) {

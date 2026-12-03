@@ -93,10 +93,20 @@ export function compareAccounts(users: PanafideUser[], contacts: Contact[]) {
       const c = contactByEmail.get(lower(u.email))!
       return { ...person(u), contactId: c.id, tekmatixFirstName: c.firstName ?? null, tekmatixLastName: c.lastName ?? null }
     })
+  // Linked correctly, but Tekmatix is missing a first or last name.
+  const unnamed = users
+    .filter(u => {
+      const c = contactByEmail.get(lower(u.email))
+      return c && panafideIdOf(c) === u.id && (!filled(c.firstName) || !filled(c.lastName))
+    })
+    .map(u => {
+      const c = contactByEmail.get(lower(u.email))!
+      return { ...person(u), contactId: c.id, tekmatixFirstName: c.firstName ?? null, tekmatixLastName: c.lastName ?? null }
+    })
   const tekmatixOnly = contacts
     .filter(c => !userEmails.has(lower(c.email)))
     .map(c => ({ contactId: c.id, name: contactName(c), email: c.email || null, isClient: isClient(c), tags: c.tags ?? [] }))
     .sort((a, b) => Number(b.isClient) - Number(a.isClient) || a.name.localeCompare(b.name))
 
-  return { missing, unlinked, tekmatixOnly }
+  return { missing, unlinked, unnamed, tekmatixOnly }
 }

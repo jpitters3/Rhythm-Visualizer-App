@@ -547,8 +547,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--panel-border);
 }
 
 .cl-sync-section-head {
@@ -768,4 +766,104 @@ label.cl-sync-row {
 
 @media (max-width: 480px) {
   .cl-review-row { grid-template-columns: 1fr; }
+}
+
+/* Sync sections: each one a clearly outlined card of its own */
+.cl-sync .cl-sync-section {
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--bg);
+  scroll-margin-top: 12px;
+}
+
+.cl-sync .cl-sync-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cl-sync-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cl-sync .cl-sync-section .cl-sync-count {
+  margin-left: 0;
+}
+
+.cl-sync .cl-sync-list {
+  background: var(--panel);
+}
+
+/* Nothing to do: fold to one quiet line */
+.cl-sync .cl-sync-section.is-empty {
+  padding: 10px 16px;
+  opacity: 0.65;
+}
+
+.cl-sync .cl-sync-section.is-empty h3 {
+  font-size: 14px;
+}
+
+.cl-sync .cl-sync-section.is-empty .cl-sync-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+/* Jump-to chips */
+.cl-sync-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.clients-view button.cl-sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.clients-view button.cl-sync-chip strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.clients-view button.cl-sync-chip[data-zero] {
+  opacity: 0.5;
+}
+
+.clients-view button.cl-sync-chip:hover {
+  border-color: var(--accent-glow);
+}
+
+@media (max-width: 640px) {
+  .cl-sync .cl-sync-section { padding: 12px; }
+}
+
+/* Re-rendered page content; the Sync dialog sits beside it (js/clients.js) */
+.cl-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
 }

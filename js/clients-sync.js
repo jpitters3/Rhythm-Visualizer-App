@@ -31,18 +31,28 @@ export const syncDialogHtml = () => `
     <div class="cl-sync-body"></div>
   </dialog>`;
 
-export function wireSync(view) {
+let dialogEl = null;
+
+// Once per dialog element: it sits outside the part of the Clients page that
+// re-renders, so an open dialog survives the client list loading behind it.
+export function initSyncDialog(view) {
   const dialog = view.querySelector('.cl-sync');
   if (!dialog) return;
-  view.querySelector('.cl-sync-open')?.addEventListener('click', () => {
-    dialog.showModal();
-    if (!report && !loading) check(dialog);
-    else draw(dialog);
-  });
+  dialogEl = dialog;
   dialog.querySelector('.cl-reader-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => onClick(dialog, e));
   dialog.addEventListener('change', (e) => onChange(dialog, e));
   dialog.addEventListener('input', onReviewInput);
+}
+
+// After each Clients page render: the header's button opens the dialog.
+export function bindSyncButton(view) {
+  view.querySelector('.cl-sync-open')?.addEventListener('click', () => {
+    if (!dialogEl) return;
+    dialogEl.showModal();
+    if (!report && !loading) check(dialogEl);
+    else draw(dialogEl);
+  });
 }
 
 async function call(body) {
@@ -76,22 +86,46 @@ async function check(dialog) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const shortDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
+// What Tekmatix calls them now, for the "missing names" list.
+const currentName = (u) => [u.tekmatixFirstName, u.tekmatixLastName].filter(Boolean).join(' ') || '';
+
 function person(name, email, extra = '') {
   return `<span class="cl-sync-who"><strong>${escapeHtml(name || email || 'Unnamed')}</strong>
     ${name && email ? `<span class="cl-sync-email">${escapeHtml(email)}</span>` : ''}${extra}</span>`;
 }
 
-function section(title, hint, rows, actions, after = '') {
+// One outlined card per kind of mismatch; empty ones fold to a line.
+const SECTIONS = {
+  missing: { icon: '＋', title: 'Missing from Tekmatix', chip: 'Missing' },
+  unnamed: { icon: '✎', title: 'Synced, missing names', chip: 'No names' },
+  unlinked: { icon: '⛓', title: 'Not linked', chip: 'Not linked' },
+  invite: { icon: '✉', title: 'In Tekmatix, no Panafide account', chip: 'No account' },
+};
+
+function section(kind, { count, hint, rows, actions, after = '', empty = 'Nothing here. ✓' }) {
+  const { icon, title } = SECTIONS[kind];
+  const isEmpty = count === 0;
   return `
-    <section class="cl-sync-section">
+    <section class="cl-sync-section${isEmpty ? ' is-empty' : ''}" id="clSync-${kind}">
       <div class="cl-sync-section-head">
-        <h3>${title}</h3>
-        <div class="cl-sync-actions">${actions}</div>
+        <h3><span class="cl-sync-icon" aria-hidden="true">${icon}</span>${title}
+          <span class="cl-sync-count">${count}</span></h3>
+        ${isEmpty ? '<span class="cl-sync-none">Nothing here. ✓</span>' : `<div class="cl-sync-actions">${actions}</div>`}
       </div>
-      <p class="cl-hint">${hint}</p>
-      ${after}
-      ${rows.length ? `<ul class="cl-sync-list">${rows.join('')}</ul>` : '<p class="cl-sync-none">Nothing here. ✓</p>'}
+      ${isEmpty ? '' : `
+        <p class="cl-hint">${hint}</p>
+        ${after}
+        ${rows.length ? `<ul class="cl-sync-list">${rows.join('')}</ul>` : `<p class="cl-sync-none">${empty}</p>`}`}
     </section>`;
+}
+
+function jumpChips(counts) {
+  return `<nav class="cl-sync-jump" aria-label="Sections">
+    ${Object.entries(SECTIONS).map(([kind, { icon, chip }]) => `
+      <button type="button" class="cl-sync-chip" data-jump="${kind}" ${counts[kind] ? '' : 'data-zero'}>
+        <span aria-hidden="true">${icon}</span> ${chip} <strong>${counts[kind]}</strong>
+      </button>`).join('')}
+  </nav>`;
 }
 
 // Redraws keep the dialog's and each list's scroll position.
@@ -118,7 +152,7 @@ function drawBody(dialog) {
     return;
   }
 
-  const { missing, unlinked, tekmatixOnly, counts, canWrite, checkedAt } = report;
+  const { missing, unlinked, unnamed = [], tekmatixOnly, counts, canWrite, checkedAt } = report;
   const off = (canWrite && !busy) ? '' : 'disabled';
   const idle = busy ? 'disabled' : ''; // opening the review is safe anywhere; its Send is prod-only
   const invitable = tekmatixOnly.filter(c => (!clientsOnly || c.isClient));
@@ -145,28 +179,44 @@ function drawBody(dialog) {
     <p class="cl-sync-status" role="status">${status}</p>
     ${error ? `<p class="cl-error">${escapeHtml(error)}</p>` : ''}
 
-    ${section(`Missing from Tekmatix <span class="cl-sync-count">${missing.length}</span>`,
-      'Panafide accounts with no Tekmatix contact. Sending creates the contact with their Panafide details.',
-      missingRows,
-      `<button type="button" class="cl-btn" data-sync="push-chosen" ${chosen.missing.size ? idle : 'disabled'}>Send selected (${chosen.missing.size})</button>
-       <button type="button" class="cl-btn cl-btn-primary" data-sync="push-all" ${missing.length ? idle : 'disabled'}>Send all</button>`)}
+    ${jumpChips({ missing: missing.length, unnamed: unnamed.length, unlinked: unlinked.length, invite: tekmatixOnly.length })}
 
-    ${section(`Not linked <span class="cl-sync-count">${unlinked.length}</span>`,
-      'Same email on both sides, but the contact doesn’t carry the Panafide User ID yet. Linking fills it in.',
-      unlinkedRows,
-      `<button type="button" class="cl-btn cl-btn-primary" data-sync="link-all" ${unlinked.length ? idle : 'disabled'}>Link all</button>`)}
+    ${section('missing', {
+      count: missing.length,
+      hint: 'Panafide accounts with no Tekmatix contact. Sending creates the contact with their Panafide details.',
+      rows: missingRows,
+      actions: `<button type="button" class="cl-btn" data-sync="push-chosen" ${chosen.missing.size ? idle : 'disabled'}>Send selected (${chosen.missing.size})</button>
+        <button type="button" class="cl-btn cl-btn-primary" data-sync="push-all" ${idle}>Send all</button>`,
+    })}
 
-    ${section(`In Tekmatix, no Panafide account <span class="cl-sync-count">${tekmatixOnly.length}</span>`,
-      'Inviting creates their Panafide account and emails them a link to sign in.',
-      inviteRows,
-      `<label class="cl-sync-filter"><input type="checkbox" data-sync-filter ${clientsOnly ? 'checked' : ''}> Clients only</label>
-       <button type="button" class="cl-btn cl-btn-primary" data-sync="invite" ${chosen.invite.size ? off : 'disabled'}>Invite selected (${chosen.invite.size})</button>`,
-      confirmingInvite ? `
+    ${section('unnamed', {
+      count: unnamed.length,
+      hint: 'Linked contacts with a blank first or last name in Tekmatix. Names already there are kept; only the blanks are filled in.',
+      rows: unnamed.map(u => `<li class="cl-sync-row">${person(currentName(u), u.email)}</li>`),
+      actions: `<button type="button" class="cl-btn cl-btn-primary" data-sync="name-all" ${idle}>Fix names</button>`,
+    })}
+
+    ${section('unlinked', {
+      count: unlinked.length,
+      hint: 'Same email on both sides, but the contact doesn’t carry the Panafide User ID yet. Linking fills it in.',
+      rows: unlinkedRows,
+      actions: `<button type="button" class="cl-btn cl-btn-primary" data-sync="link-all" ${idle}>Link all</button>`,
+    })}
+
+    ${section('invite', {
+      count: tekmatixOnly.length,
+      hint: 'Inviting creates their Panafide account and emails them a link to sign in.',
+      rows: inviteRows,
+      empty: 'No clients here. Untick “Clients only” to see everyone.',
+      actions: `<label class="cl-sync-filter"><input type="checkbox" data-sync-filter ${clientsOnly ? 'checked' : ''}> Clients only</label>
+        <button type="button" class="cl-btn cl-btn-primary" data-sync="invite" ${chosen.invite.size ? off : 'disabled'}>Invite selected (${chosen.invite.size})</button>`,
+      after: confirmingInvite ? `
         <div class="cl-sync-confirm" role="alert">
           <span>Create Panafide accounts for ${plural(chosen.invite.size, 'contact')} and email each an invite to sign in?</span>
           <button type="button" class="cl-btn" data-sync="invite-cancel">Cancel</button>
           <button type="button" class="cl-btn cl-btn-primary" data-sync="invite-send" ${off}>Send invites</button>
-        </div>` : '')}
+        </div>` : '',
+    })}
   `;
 }
 
@@ -177,17 +227,28 @@ const SOURCE_LABELS = {
   mixed: 'Profile + email',
   guess: 'Guessed from email',
   tekmatix: 'Already in Tekmatix',
+  'tekmatix-filled': 'Tekmatix + filled in',
   edited: 'Edited',
   none: 'No guess',
 };
 
 // Contacts already in Tekmatix keep the names they have there.
+// Names Tekmatix already has are kept; only its blanks are filled in.
 function reviewPerson(row) {
-  if (row.tekmatixFirstName || row.tekmatixLastName) {
-    return { firstName: row.tekmatixFirstName ?? '', lastName: row.tekmatixLastName ?? '', source: 'tekmatix' };
-  }
-  return proposeName(row);
+  const first = row.tekmatixFirstName ?? '';
+  const last = row.tekmatixLastName ?? '';
+  if (!first && !last) return proposeName(row);
+  if (first && last) return { firstName: first, lastName: last, source: 'tekmatix' };
+  const proposal = proposeName(row);
+  const filledIn = (!first && proposal.firstName) || (!last && proposal.lastName);
+  return {
+    firstName: first || proposal.firstName,
+    lastName: last || proposal.lastName,
+    source: filledIn ? 'tekmatix-filled' : 'tekmatix',
+  };
 }
+
+const REVIEW_BUTTON = { Sent: 'Send', Linked: 'Link', Updated: 'Update' };
 
 function openReview(dialog, rows, verb) {
   if (!rows.length) return;
@@ -225,7 +286,7 @@ function drawReview(body) {
       <ul class="cl-review-list">${rows}</ul>
       <div class="cl-review-foot">
         <button type="button" class="cl-btn" data-sync="review-back" ${busy ? 'disabled' : ''}>Back</button>
-        <button type="button" class="cl-btn cl-btn-primary" data-sync="review-send" ${off}>${busy ? 'Sending…' : `${review.verb === 'Linked' ? 'Link' : 'Send'} ${plural(review.people.length, 'account')}`}</button>
+        <button type="button" class="cl-btn cl-btn-primary" data-sync="review-send" ${off}>${busy ? 'Sending…' : `${REVIEW_BUTTON[review.verb]} ${plural(review.people.length, 'account')}`}</button>
       </div>
     </div>`;
 }
@@ -280,6 +341,11 @@ function onChange(dialog, e) {
 
 function onClick(dialog, e) {
   if (e.target === dialog) { dialog.close(); return; } // backdrop
+  const jump = e.target.closest('[data-jump]');
+  if (jump) {
+    dialog.querySelector(`#clSync-${jump.dataset.jump}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const action = e.target.closest('[data-sync]')?.dataset.sync;
   if (!action || !report) {
     if (action === 'check') check(dialog);
@@ -289,6 +355,7 @@ function onClick(dialog, e) {
   else if (action === 'push-chosen') openReview(dialog, report.missing.filter(u => chosen.missing.has(u.userId)), 'Sent');
   else if (action === 'push-all') openReview(dialog, report.missing, 'Sent');
   else if (action === 'link-all') openReview(dialog, report.unlinked, 'Linked');
+  else if (action === 'name-all') openReview(dialog, report.unnamed ?? [], 'Updated');
   else if (action === 'review-back') { review = null; error = ''; draw(dialog); }
   else if (action === 'review-send') push(dialog, review.people, review.verb);
   else if (action === 'invite') { confirmingInvite = true; draw(dialog); }
@@ -327,7 +394,12 @@ async function push(dialog, people, verb) {
     }
     people.forEach(p => chosen.missing.delete(p.userId));
     review = null;
-    return `${verb} ${plural(sent, 'account')} to Tekmatix.${failed ? ` ${failed} failed; try again.` : ''}`;
+    const done = {
+      Sent: `Sent ${plural(sent, 'account')} to Tekmatix.`,
+      Linked: `Linked ${plural(sent, 'contact')} in Tekmatix.`,
+      Updated: `Updated names for ${plural(sent, 'contact')} in Tekmatix.`,
+    }[verb];
+    return `${done}${failed ? ` ${failed} failed; try again.` : ''}`;
   });
 }
 
