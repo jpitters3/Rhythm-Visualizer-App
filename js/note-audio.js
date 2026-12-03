@@ -4,6 +4,7 @@
 // guided calibration tool and Chord listen's Note sounds.
 import { supabase } from './supabase-client.js';
 import { sha256Hex } from './utils.js';
+import { noteMapEntryIs, updateNoteMap } from './note-map.js';
 
 const BUCKET = 'handpan-audio';
 
@@ -132,21 +133,11 @@ async function registerSound(handpan, note, storagePath, blob) {
   }
 }
 
-// Whether a note_map entry is the note the pan calls `label` (js/handpanmap.js
-// applyCustomHandpan: the assigned number, 'Ding'/'D', or else its pitch)
-export function noteMapEntryIs(tf, label) {
-  if (label === 'Ding' || label === 'D') return tf.assignedNumber === 'Ding' || tf.assignedNumber === 'D';
-  return tf.assignedNumber ? tf.assignedNumber === label : `${tf.note}${tf.octave}` === label;
-}
-
-// Links a recording to one note of the handpan. Reads the saved note_map first
-// so nothing else edited elsewhere is overwritten. Returns the new note_map.
-export async function setNoteAudio(handpanId, label, storagePath) {
-  const { data, error } = await supabase.from('user_handpans').select('note_map').eq('id', handpanId).single();
-  if (error) throw error;
-  const noteMap = (data.note_map || []).map(tf => (noteMapEntryIs(tf, label) ? { ...tf, audio_url: storagePath } : tf));
-  if (!noteMap.some(tf => noteMapEntryIs(tf, label))) throw new Error(`No note ${label} on this handpan`);
-  const { error: saveError } = await supabase.from('user_handpans').update({ note_map: noteMap }).eq('id', handpanId);
-  if (saveError) throw saveError;
-  return noteMap;
+// Links a recording to one note of the handpan; the rest stays as saved.
+// Returns the new note_map.
+export function setNoteAudio(handpanId, label, storagePath) {
+  return updateNoteMap(handpanId, (saved) => {
+    if (!saved.some(tf => noteMapEntryIs(tf, label))) throw new Error(`No note ${label} on this handpan`);
+    return saved.map(tf => (noteMapEntryIs(tf, label) ? { ...tf, audio_url: storagePath } : tf));
+  });
 }

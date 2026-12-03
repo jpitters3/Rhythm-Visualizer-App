@@ -19,6 +19,7 @@ import { alert, confirm } from './alert.js';
 import { setChordShapeLayout } from './chord-shape-diagram.js';
 import { preparePhoto, uploadHandpanPhoto, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
 import { importHandpanFromLink } from './handpan-import.js';
+import { updateNoteMap, withPositions } from './note-map.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 
 // DOM Elements (previously globals)
@@ -1541,43 +1542,28 @@ async function saveHandpanPositions() {
   // Verify ownership? (RLS handles it, but good to check)
   if (!currentUser || customHp.user_id !== currentUser.id) return;
 
-  let changed = false;
-
-  // Update the data model from the Visual Map
+  // What moved, compared with this handpan as loaded
+  const moved = [];
   for (const [note, p] of Object.entries(HANDPAN_MAP)) {
     if (p.id) {
-      // Standard custom tonefield — find by id and update position
       const tf = customHp.note_map.find(t => t.id === p.id);
-      if (tf && (tf.x !== p.x || tf.y !== p.y)) {
-        tf.x = p.x;
-        tf.y = p.y;
-        changed = true;
-      }
-    } else if (note === 'T_R' || note === 'T_L' || note === 'S_R' || note === 'S_L') {
-      // Injected overlay dot — persist position as a special entry in note_map
-      const existing = customHp.note_map.find(t => t.assignedNumber === note);
-      if (existing) {
-        if (existing.x !== p.x || existing.y !== p.y) {
-          existing.x = p.x;
-          existing.y = p.y;
-          changed = true;
-        }
-      } else {
-        customHp.note_map.push({ assignedNumber: note, note: note, octave: '', x: p.x, y: p.y, r: p.r || 7, side: 'top' });
-        changed = true;
+      if (tf && (tf.x !== p.x || tf.y !== p.y)) moved.push({ id: p.id, x: p.x, y: p.y });
+    } else if (['T_R', 'T_L', 'S_R', 'S_L'].includes(note)) {
+      // Tak/slap markers: saved as special note_map entries once moved
+      const tf = customHp.note_map.find(t => t.assignedNumber === note);
+      if (!tf || tf.x !== p.x || tf.y !== p.y) {
+        moved.push({ assignedNumber: note, note, octave: '', x: p.x, y: p.y, r: p.r || 7, side: 'top' });
       }
     }
   }
+  if (!moved.length) return;
+  customHp.note_map = withPositions(customHp.note_map, moved); // at once, so a redraw keeps them
 
-  if (changed) {
-    console.log('Saving handpan positions...', customHp.name);
-    const { error } = await supabase
-      .from('user_handpans')
-      .update({ note_map: customHp.note_map })
-      .eq('id', hpId);
-
-    if (error) console.error('Failed to save handpan:', error);
-    else console.log('Handpan saved.');
+  // Only the positions: sizes, pitches and sounds edited elsewhere stay as saved
+  try {
+    customHp.note_map = await updateNoteMap(hpId, (saved) => withPositions(saved, moved));
+  } catch (error) {
+    console.error('Failed to save handpan positions:', error);
   }
 }
 

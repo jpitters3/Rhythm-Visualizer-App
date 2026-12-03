@@ -3,6 +3,7 @@ import { supabase } from './supabase-client.js';
 import { alert } from './alert.js';
 import { applyStudioFrame } from './studio-frame.js';
 import { edgeFunctionError } from './utils.js';
+import { updateNoteMap, withSavedSounds } from './note-map.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -759,12 +760,16 @@ function triggerAutoSave(saveHandpanRecord = false) {
         .eq('id', currentHandpanId);
       error = hpErr;
     } else {
-      // Save Tonefields
-      const { error: tfErr } = await supabase
-        .from('user_handpans')
-        .update({ note_map: currentNoteMap })
-        .eq('id', currentHandpanId);
-      error = tfErr;
+      // Save Tonefields, keeping sounds recorded elsewhere since this opened
+      try {
+        const saved = await updateNoteMap(currentHandpanId, (savedMap) => withSavedSounds(currentNoteMap, savedMap));
+        currentNoteMap.forEach(tf => {
+          const audio = tf.id != null && saved.find(s => s.id === tf.id)?.audio_url;
+          if (audio) tf.audio_url = audio; else delete tf.audio_url;
+        });
+      } catch (err) {
+        error = err;
+      }
     }
 
     if (error) {
