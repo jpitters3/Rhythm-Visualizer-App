@@ -97,6 +97,10 @@ h2 {
   --ui-brass: linear-gradient(180deg, #e2c27d 0%, #c9a052 100%);
   --ui-brass-solid: #d7b46a;
   --ui-brass-ink: #1b2033;
+  --ui-btn-edge: rgba(var(--accent-rgb), 0.28); /* secondary buttons */
+  --ui-danger: #c62828;
+  --ui-danger-tint: rgba(198, 40, 40, 0.08);
+  --ui-danger-edge: rgba(198, 40, 40, 0.3);
   --ui-radius-sm: 10px;
   --ui-radius-md: 14px;
   --ui-radius-lg: 20px;
@@ -143,6 +147,10 @@ body.dark {
   --ui-ring: #d7b46a;
   --ui-ring-halo: rgba(215, 180, 106, 0.18);
   --ui-edge: rgba(215, 180, 106, 0.22);
+  --ui-btn-edge: rgba(215, 180, 106, 0.32);
+  --ui-danger: #f87171;
+  --ui-danger-tint: rgba(248, 113, 113, 0.1);
+  --ui-danger-edge: rgba(248, 113, 113, 0.35);
 }
 
 /* ── Accent colour presets ──
@@ -183,6 +191,7 @@ body.accent-zen:not(.dark) {
   --ui-surface-solid: #f7f5f0;
   --ui-tint: rgba(98, 88, 70, 0.09);
   --ui-tint-hover: rgba(98, 88, 70, 0.15);
+  --ui-btn-edge: rgba(98, 88, 70, 0.28);
   --ui-ink: #34322e;
   --ui-icon: #3e3b36;
   --ui-muted: #6c675f;

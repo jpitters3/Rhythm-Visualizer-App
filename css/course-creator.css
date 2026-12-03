@@ -213,26 +213,54 @@ button {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Add Section Button (Moved to footer, secondary style) */
+/* Secondary actions, app-wide: a soft tint with a thin edge, beside .primary-btn */
 .secondary-btn {
-  background: rgba(255, 255, 255, 0.5);
-  border: 2px dashed var(--panel-border);
-  color: var(--text);
-  padding: 12px 24px;
-  border-radius: 999px;
+  background: var(--ui-tint);
+  border: 1px solid var(--ui-btn-edge);
+  color: var(--ui-ink);
+  padding: 8px 20px;
+  border-radius: var(--ui-radius-md);
   font-size: 14px;
-  opacity: 0.7;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 
-.secondary-btn:hover {
-  border-color: var(--text);
-  background: rgba(255, 255, 255, 0.8);
-  transform: translateY(-4px);
-  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.4);
+.secondary-btn:hover:not(:disabled) {
+  background: var(--ui-tint-hover);
+  border-color: var(--ui-ring);
+}
+
+.secondary-btn:focus-visible {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 2px;
+}
+
+.secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* On (e.g. "Done adjusting") */
+.secondary-btn.active {
+  background: var(--ui-on);
+  border-color: transparent;
+  color: var(--ui-on-ink);
+}
+
+/* Destructive: red on a faint red tint, not red on grey */
+.secondary-btn.danger-text {
+  background: var(--ui-danger-tint);
+  border-color: var(--ui-danger-edge);
+  color: var(--ui-danger) !important;
+}
+
+.secondary-btn.danger-text:hover:not(:disabled) {
+  background: var(--ui-danger-tint);
+  border-color: var(--ui-danger);
+  text-decoration: none;
 }
 
 /* Save Course (Primary) */
