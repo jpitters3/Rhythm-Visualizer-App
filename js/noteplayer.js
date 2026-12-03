@@ -1,5 +1,5 @@
 /* ==== Audio and musical functionality including scales ==== */
-import { keepSoundOnInSilentMode } from './ios-audio.js';
+import { audioIsPaused, keepSoundOnInSilentMode, reclaimMediaPlayback } from './ios-audio.js';
 import { gridA, gridB } from './grid-context.js';
 import { setBeatsState, setSubdivisionState } from './rhythm-core.js';
 import { supabase } from './supabase-client.js';
@@ -139,6 +139,7 @@ export async function unlockAudio() {
   console.log('[Audio] unlockAudio called');
   audioUnlocked = true;
   keepSoundOnInSilentMode(); // needs this user gesture on older iOS
+  watchForInterruptions();
   await ensureAudio();
   startAudioHardwareKeepAlive();
   return preloadAudioSamples();
@@ -170,7 +171,7 @@ export async function ensureAudio() {
       // Safari aggressively auto-suspends AudioContexts after inactivity.
       // Re-resume immediately so the next note plays without a 1-2s delay.
       audioCtx.addEventListener('statechange', () => {
-        if (audioCtx.state === 'suspended' && audioUnlocked) {
+        if (audioIsPaused(audioCtx) && audioUnlocked) {
           audioCtx.resume().catch(() => {});
           // Hardware will need to re-initialize on next play after a suspend.
           audioHardwareReady = false;
@@ -179,15 +180,40 @@ export async function ensureAudio() {
     }
   }
 
-  // Resume if suspended (including newly created contexts)
-  if (audioCtx && audioCtx.state === 'suspended') {
-    console.log('[Audio] Resuming suspended AudioContext');
+  // Resume if suspended or interrupted (including newly created contexts)
+  if (audioIsPaused(audioCtx)) {
+    console.log('[Audio] Resuming paused AudioContext:', audioCtx.state);
+    reclaimMediaPlayback();
     return audioCtx.resume()
       .then(() => console.log('[Audio] AudioContext resumed successfully, state:', audioCtx.state))
       .catch((err) => console.error('[Audio] Failed to resume AudioContext:', err));
   }
 
   return Promise.resolve();
+}
+
+// A phone call (or Siri, or another app's audio) pauses the AudioContext, and
+// iOS only lets it restart inside a user gesture: try on every gesture, and
+// when the app comes back to the foreground, until it's running again.
+let watchingInterruptions = false;
+
+function recoverAfterInterruption() {
+  if (!audioUnlocked || !audioIsPaused(audioCtx)) return;
+  reclaimMediaPlayback();
+  audioHardwareReady = false;
+  audioCtx.resume().catch(() => {});
+}
+
+function watchForInterruptions() {
+  if (watchingInterruptions) return;
+  watchingInterruptions = true;
+  for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
+    document.addEventListener(type, recoverAfterInterruption, { capture: true, passive: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') recoverAfterInterruption();
+  });
+  window.addEventListener('pageshow', recoverAfterInterruption);
 }
 
 // Plays an inaudible single-sample buffer just to keep the actual output
@@ -924,7 +950,7 @@ export function playNoteSample(n, delay = 0) {
 
   // Safari fix: if still suspended after ensureAudio(), defer scheduling until
   // after the resume resolves so the note plays at the correct current time.
-  if (audioCtx.state === 'suspended') {
+  if (audioIsPaused(audioCtx)) {
     audioCtx.resume().then(() => scheduleNoteSample(n, buffer, 0)).catch(() => {});
     return;
   }

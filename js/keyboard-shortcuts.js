@@ -1,4 +1,5 @@
 // ===== KEYBOARD LABELING + SHORTCUTS =====
+import { audioIsPaused } from './ios-audio.js';
 import { gridA } from './grid-context.js';
 import { activeGrid, isEditFlam, setIsEditFlam } from './state.js';
 import { start, stop, ensureAudio, getAudioCtx } from './noteplayer.js';
@@ -178,7 +179,7 @@ export function initShortcuts() {
 
   document.addEventListener('click', (ev) => {
     // Unlock audio if anything is clicked
-    const locked = getAudioCtx()?.state === 'suspended';
+    const locked = audioIsPaused(getAudioCtx());
     if (locked) ensureAudio(); // includes resume logic
 
     // Clear selection when clicking / tapping anywhere except

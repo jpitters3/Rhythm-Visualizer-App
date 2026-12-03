@@ -4,7 +4,7 @@
 // (tied to the shared `isListening` flag), which would run in parallel and
 // fight over the same grid. This keeps its own mic stream/analyser so the
 // two systems never interact.
-import { openMic as requestMic } from './ios-audio.js';
+import { audioIsPaused, openMic as requestMic } from './ios-audio.js';
 import { getAudioCtx } from './noteplayer.js';
 
 const BUFSIZE = 2048;
@@ -134,7 +134,7 @@ function loop() {
 export async function startClapListening(onClap, { calibrateUntilAudioTime = 0 } = {}) {
   const audioCtx = getAudioCtx();
   if (!audioCtx) return false;
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  if (audioIsPaused(audioCtx)) await audioCtx.resume();
 
   try {
     micStream = await openMic(audioCtx);

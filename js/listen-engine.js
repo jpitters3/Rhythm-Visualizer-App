@@ -8,7 +8,7 @@
 // after a strike every pitch heard gets a vote, and only the strongest counts.
 // While it rings, its other octaves are ignored unless clearly struck. Multi-note
 // (beta) instead counts everything heard in the strike.
-import { openMic as requestMic } from './ios-audio.js';
+import { audioIsPaused, openMic as requestMic } from './ios-audio.js';
 import { getAudioCtx } from './noteplayer.js';
 import { autoCorrelate, findClosestScaleNote } from './transcription.js';
 import { getScale } from './state.js';
@@ -341,7 +341,7 @@ function attach(source, nextHandlers) {
 export async function startListening(nextHandlers) {
   const audioCtx = getAudioCtx();
   if (!audioCtx) return false;
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  if (audioIsPaused(audioCtx)) await audioCtx.resume();
   stopListening();
   try {
     micStream = await openMic(audioCtx);
@@ -360,7 +360,7 @@ const clipNodes = new WeakMap();
 export async function startListeningToClip(mediaEl, nextHandlers) {
   const audioCtx = getAudioCtx();
   if (!audioCtx) return false;
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  if (audioIsPaused(audioCtx)) await audioCtx.resume();
   stopListening();
   let node = clipNodes.get(mediaEl);
   if (!node) {

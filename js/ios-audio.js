@@ -87,5 +87,16 @@ export async function openMic(constraints) {
   return stream;
 }
 
+// A phone call or Siri puts iOS audio in an extra 'interrupted' state, which
+// needs resume() just like 'suspended'.
+export const audioIsPaused = (ctx) => ctx?.state === 'suspended' || ctx?.state === 'interrupted';
+
+// After an interruption: ask for media playback again (older iOS: restart the
+// silent loop, which the call paused).
+export function reclaimMediaPlayback() {
+  preferMediaPlayback();
+  if (!session && silentLoop?.paused) silentLoop.play().catch(() => {});
+}
+
 // For tests.
 export const audioSessionType = () => session?.type ?? null;

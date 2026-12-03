@@ -1,4 +1,4 @@
-import { openMic } from './ios-audio.js';
+import { audioIsPaused, openMic } from './ios-audio.js';
 import { unlockAudio, getAudioCtx, addTickObserver, stop, start } from './noteplayer.js';
 import { Modal } from './modal.js';
 import { activeGrid } from './grid-context.js';
@@ -97,7 +97,7 @@ export async function turnOnMic() {
         }
 
         // 2. Resume if suspended
-        if (audioCtx.state === 'suspended') {
+        if (audioIsPaused(audioCtx)) {
             await audioCtx.resume();
         }
 

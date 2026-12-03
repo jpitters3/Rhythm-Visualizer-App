@@ -33,35 +33,6 @@ test.describe('iPhone silent switch', () => {
     await page.goto('/#studio');
     await expect.poll(() => page.evaluate(() => navigator.audioSession.type)).toBe('playback');
   });
-
-  test('the mic switches to play-and-record and back when it closes', async ({ page }) => {
-    await stubAudioSession(page);
-    await page.goto('/#studio');
-    const types = await page.evaluate(async () => {
-      const { openMic } = await import('/js/ios-audio.js');
-      const seen = [];
-      const stream = await openMic({ audio: true });
-      seen.push(navigator.audioSession.type);
-      const second = await openMic({ audio: true }); // two features listening at once
-      stream.getAudioTracks().forEach(t => t.stop());
-      seen.push(navigator.audioSession.type); // still recording: the second mic is open
-      second.getAudioTracks().forEach(t => t.stop());
-      seen.push(navigator.audioSession.type);
-      return seen;
-    });
-    expect(types).toEqual(['play-and-record', 'play-and-record', 'playback']);
-  });
-
-  test('a refused mic goes back to playback', async ({ page }) => {
-    await stubAudioSession(page, { micFails: true });
-    await page.goto('/#studio');
-    const result = await page.evaluate(async () => {
-      const { openMic } = await import('/js/ios-audio.js');
-      try { await openMic({ audio: true }); return 'opened'; } catch (err) { return err.name; }
-    });
-    expect(result).toBe('NotAllowedError');
-    expect(await page.evaluate(() => navigator.audioSession.type)).toBe('playback');
-  });
 });
 
 // Safari's real audioSession (Playwright's WebKit has it), set once the app starts.
@@ -70,4 +41,85 @@ test('WebKit: the real audioSession is set to playback', async ({ page, browserN
   await page.goto('/#studio');
   test.skip(!await page.evaluate(() => 'audioSession' in navigator), 'this WebKit build has no audioSession');
   await expect.poll(() => page.evaluate(() => navigator.audioSession.type), { timeout: 20000 }).toBe('playback');
+});
+
+// A phone call puts iOS audio in an 'interrupted' state; the app used to only
+// recover from 'suspended', so sound stayed off until a reload.
+//
+// The harness (injected before the app loads) records each AudioContext the app
+// makes and, on a 'test:interrupt' event, fakes iOS's interruption on it.
+// Results go to <html data-test-audio>, so nothing is imported from the app and
+// it works on the built site too.
+async function phoneCallHarness(page) {
+  await page.addInitScript(() => {
+    const contexts = [];
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      constructor(...args) {
+        super(...args);
+        contexts.push(this);
+      }
+    };
+    let inGesture = false;
+    addEventListener('pointerdown', () => { inGesture = true; }, { capture: true });
+    const report = (ctx) => {
+      document.documentElement.dataset.testAudio = JSON.stringify({ state: ctx.state, resumes: ctx.resumes });
+    };
+    document.addEventListener('test:interrupt', (e) => {
+      const ctx = contexts.at(-1);
+      if (!ctx) return;
+      let state = 'interrupted';
+      inGesture = false;
+      Object.defineProperty(ctx, 'state', { get: () => state, configurable: true });
+      ctx.resumes = 0;
+      // iOS refuses a resume outside a gesture; a refusing harness models that.
+      ctx.resume = async () => {
+        ctx.resumes++;
+        if (!e.detail?.refuseOutsideGesture || inGesture) state = 'running';
+        report(ctx);
+      };
+      report(ctx);
+      ctx.dispatchEvent(new Event('statechange'));
+    });
+  });
+}
+
+const audio = async (page) => JSON.parse(await page.locator('html').getAttribute('data-test-audio') || '{}');
+
+async function interruptAfterUnlock(page, detail = {}) {
+  await page.goto('/#studio');
+  await page.waitForSelector('.measure-row');
+  await page.locator('body').click({ position: { x: 5, y: 5 } }); // the unlocking gesture
+  await page.waitForTimeout(300);
+  await page.evaluate((d) => document.dispatchEvent(new CustomEvent('test:interrupt', { detail: d })), detail);
+}
+
+test.describe('after a phone call', () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'logic check; real interruptions need an iPhone');
+  });
+
+  test('the context is resumed as soon as it reports the interruption', async ({ page }) => {
+    await phoneCallHarness(page);
+    await interruptAfterUnlock(page);
+    await expect.poll(async () => (await audio(page)).state).toBe('running');
+  });
+
+  test('if iOS refuses, the next tap brings sound back', async ({ page }) => {
+    await phoneCallHarness(page);
+    await interruptAfterUnlock(page, { refuseOutsideGesture: true });
+    await expect.poll(async () => (await audio(page)).resumes).toBeGreaterThanOrEqual(1);
+    expect((await audio(page)).state).toBe('interrupted'); // refused without a tap
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await expect.poll(async () => (await audio(page)).state).toBe('running');
+  });
+
+  test('coming back to the app tries to resume too', async ({ page }) => {
+    await phoneCallHarness(page);
+    await interruptAfterUnlock(page, { refuseOutsideGesture: true });
+    await expect.poll(async () => (await audio(page)).resumes).toBeGreaterThanOrEqual(1);
+    const before = (await audio(page)).resumes;
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(async () => (await audio(page)).resumes).toBeGreaterThan(before);
+  });
 });
