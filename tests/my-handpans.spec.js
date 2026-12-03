@@ -15,7 +15,8 @@ test.describe('My Handpans', () => {
   let user;
 
   test.beforeEach(async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium' && testInfo.project.name !== 'Mobile Chrome', 'chromium and one phone are enough');
+    // Mobile Safari too: photos and dialogs have had Safari-only problems
+    test.skip(!['chromium', 'Mobile Chrome', 'Mobile Safari'].includes(testInfo.project.name), 'chromium and two phones are enough');
     user = await createTestUser(true); // admin: Panafide+ features, so Duplicate isn't gated
     const { error } = await supabaseAdmin.from('user_handpans').insert({
       user_id: user.user.id, name: 'Test Makers D Kurd', builder: 'Test Makers', scale_name: 'D Kurd',
@@ -81,7 +82,36 @@ test.describe('My Handpans', () => {
     expect(data.top_image_url).toContain('/handpan-images/');
     const photo = await fetch(data.top_image_url);
     expect(photo.ok).toBe(true);
-    await supabaseAdmin.storage.from('handpan-images').remove([data.top_image_url.split('/handpan-images/')[1]]);
+    expect(photo.headers.get('content-type')).toBe('image/jpeg'); // re-encoded, whatever was picked
+    const name = data.top_image_url.split('/handpan-images/')[1];
+    const thumbName = name.replace(/\.jpg$/, '_thumb.webp');
+    const thumb = await fetch(data.top_image_url.replace(name, thumbName));
+    expect(thumb.ok).toBe(true);
+    // WebP where the browser can make it; Safari's canvas falls back to PNG, still far smaller
+    expect(Number(thumb.headers.get('content-length'))).toBeLessThan(Number(photo.headers.get('content-length')) / 2);
+    await supabaseAdmin.storage.from('handpan-images').remove([name, thumbName]);
+  });
+
+  test('a photo the browser can\'t read (e.g. HEIC) is refused with a clear way forward', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'Mobile Safari', 'Safari can read HEIC; this is about the others');
+    await page.route('**/functions/v1/remove-background', route => route.fulfill({
+      status: 500, contentType: 'application/json',
+      body: JSON.stringify({ error: 'remove.bg error (400): Unknown image format' }),
+    }));
+    await page.evaluate(() => document.getElementById('myScalesBtn')?.click());
+    await page.locator('#createHandpanBtn').click();
+    await page.fill('#hpBuilderName', 'Heic Makers');
+    await page.fill('#hpScaleName', 'D Kurd');
+    await page.setInputFiles('#hpTopImage', { name: 'IMG_0001.HEIC', mimeType: 'image/heic', buffer: Buffer.from('not an image the browser can decode') });
+    await page.locator('#saveNewHandpanBtn').click();
+
+    const notice = page.locator('#confirmModal');
+    await expect(notice).toHaveClass(/open/, { timeout: 15000 });
+    await expect(notice).toContainText("format can't be used here");
+    await expect(notice).toContainText('Most Compatible');
+    await page.locator('#confirmOkBtn').click();
+    const { data } = await supabaseAdmin.from('user_handpans').select('id').eq('user_id', user.user.id).eq('builder', 'Heic Makers');
+    expect(data).toEqual([]);
   });
 
   test('Duplicate adds a copy, and Use switches the Studio to it', async ({ page }) => {

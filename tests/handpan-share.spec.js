@@ -31,10 +31,12 @@ const canPlay = async (client, p) => {
 
 test.describe('Sharing a handpan', () => {
   let owner, friend, handpan, audioPath, soundId;
+  let extraAudio = [];
 
   test.beforeEach(async ({ page }, testInfo) => {
     test.slow(); // two people signing in
-    test.skip(testInfo.project.name !== 'chromium' && testInfo.project.name !== 'Mobile Chrome', 'chromium and one phone are enough');
+    // Mobile Safari too: photos and dialogs have had Safari-only problems
+    test.skip(!['chromium', 'Mobile Chrome', 'Mobile Safari'].includes(testInfo.project.name), 'chromium and two phones are enough');
     owner = await createTestUser(true);
     friend = await createTestUser(false); // free plan, no handpans yet: may add one
 
@@ -67,6 +69,11 @@ test.describe('Sharing a handpan', () => {
     for (const u of [owner, friend]) if (u) await deleteTestUser(u.user.id);
     if (soundId) await supabaseAdmin.from('sound_samples').delete().eq('id', soundId);
     if (audioPath) await supabaseAdmin.storage.from('handpan-audio').remove([audioPath]);
+    for (const p of extraAudio) {
+      await supabaseAdmin.from('sound_samples').delete().eq('storage_path', p);
+      await supabaseAdmin.storage.from('handpan-audio').remove([p]);
+    }
+    extraAudio = [];
     owner = friend = handpan = audioPath = soundId = undefined;
   });
 
@@ -182,6 +189,49 @@ test.describe('Sharing a handpan', () => {
     const { data: mine } = await supabaseAdmin.from('user_handpans').select('id').eq('user_id', friend.user.id);
     expect(mine).toHaveLength(1); // nothing added
     await friendPage.context().close();
+  });
+
+  test('the database holds a free member to one handpan, however they add it', async ({ page }) => {
+    const link = await shareFromPanel(page, { withSounds: false });
+    const token = new URL(link).searchParams.get('handpan');
+    const asFriend = await clientFor(friend);
+
+    // The first is fine…
+    const first = await asFriend.rpc('add_shared_handpan', { p_token: token });
+    expect(first.error).toBeNull();
+    // …a second isn't, by link or by inserting directly
+    const second = await asFriend.rpc('add_shared_handpan', { p_token: token });
+    expect(second.error?.hint).toBe('upgrade');
+    const direct = await asFriend.from('user_handpans').insert({ user_id: friend.user.id, name: 'Sneaky second', top_image_url: handpan.top_image_url, note_map: [] });
+    expect(direct.error?.hint).toBe('upgrade');
+    const { data: mine } = await supabaseAdmin.from('user_handpans').select('id').eq('user_id', friend.user.id);
+    expect(mine).toHaveLength(1);
+
+    // Admins (and Player+) aren't limited
+    const asOwner = await clientFor(owner);
+    const extra = await asOwner.from('user_handpans').insert({ user_id: owner.user.id, name: 'Owner second', top_image_url: handpan.top_image_url, note_map: [] });
+    expect(extra.error).toBeNull();
+  });
+
+  test('a recording the app never registered still becomes a sound once a handpan uses it', async () => {
+    const asOwner = await clientFor(owner);
+    const p = `C4_unregistered_${Date.now()}_${Math.floor(Math.random() * 1e4)}.wav`;
+    extraAudio.push(p);
+    const wav = fs.readFileSync(path.join(__dirname, '../public/assets/audio/A3.wav'));
+    const up = await asOwner.storage.from('handpan-audio').upload(p, wav, { contentType: 'audio/wav' });
+    expect(up.error).toBeNull();
+    const { data: before } = await supabaseAdmin.from('sound_samples').select('id').eq('storage_path', p);
+    expect(before).toEqual([]); // as if registerSound had failed
+
+    const map = handpan.note_map.map(t => t.assignedNumber === '2' ? { ...t, audio_url: p } : t);
+    const { error } = await asOwner.from('user_handpans').update({ note_map: map }).eq('id', handpan.id);
+    expect(error).toBeNull();
+
+    const { data: sound } = await supabaseAdmin.from('sound_samples')
+      .select('id, note, octave, recorded_by, recorded_on_handpan').eq('storage_path', p).single();
+    expect(sound).toMatchObject({ note: 'C', octave: 4, recorded_by: owner.user.id, recorded_on_handpan: handpan.id });
+    const { data: links } = await supabaseAdmin.from('handpan_sounds').select('note_label').eq('sound_id', sound.id);
+    expect(links).toEqual([{ note_label: '2' }]);
   });
 
   test('an invitation notification opens the share dialog for its handpan', async ({ page }) => {

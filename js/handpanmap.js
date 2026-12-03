@@ -17,6 +17,7 @@ import { isAuthed } from './auth.js';
 import { canAccess, FEATURE } from './gated-feature.js';
 import { alert, confirm } from './alert.js';
 import { setChordShapeLayout } from './chord-shape-diagram.js';
+import { preparePhoto, makeThumbnail, thumbnailUrl, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 
 // DOM Elements (previously globals)
@@ -678,8 +679,9 @@ function showFormPhoto(id, url, rotation = 0, caption = 'Current photo. Choose a
   el.style.display = 'flex';
   el.classList.add('hp-form-photo');
   el.innerHTML = url
-    ? `<img src="${escapeHtml(url)}" alt=""${rotateStyle(rotation)}><span>${escapeHtml(caption)}</span>`
+    ? `<img alt=""${rotateStyle(rotation)}><span>${escapeHtml(caption)}</span>`
     : '<span>No photo yet</span>';
+  useThumbnail(el.querySelector('img'), url);
 }
 
 // Preview a newly chosen photo in place of the current one
@@ -748,13 +750,14 @@ function handpanCard(hp, index, inUse) {
   card.className = `scale-list-item hp-card${inUse ? ' in-use' : ''}`;
   card.innerHTML = `
     <div class="hp-card-photo" aria-hidden="true">
-      <img src="${escapeHtml(hp.top_image_url || '')}" alt="" loading="lazy"${rotateStyle(hp.image_rotation)}>
+      <img alt="" loading="lazy"${rotateStyle(hp.image_rotation)}>
     </div>
     <div class="hp-card-body">
       <div class="hp-card-name">${escapeHtml(hp.name || 'Untitled handpan')}</div>
       <div class="hp-card-meta">${escapeHtml([hp.builder, hp.scale_name].filter(Boolean).join(' · '))}</div>
       <div class="hp-card-badges">${badges.map(b => `<span>${escapeHtml(b)}</span>`).join('')}</div>
     </div>`;
+  useThumbnail(card.querySelector('.hp-card-photo img'), hp.top_image_url);
 
   const useBtn = document.createElement('button');
   useBtn.type = 'button';
@@ -854,6 +857,7 @@ async function addFromLink(token) {
   try {
     copy = await addSharedHandpan(token);
   } catch (err) {
+    if (showUpgradeIfAtLimit(err)) { closeSharedHandpanPreview(); return true; }
     await alert(`Couldn't add this handpan: ${err.message}`);
     return false;
   }
@@ -886,6 +890,13 @@ function useHandpan(hp) {
 }
 
 
+// The database's free-plan check (user_handpans_free_limit) refused it: same prompt as the app's own check
+function showUpgradeIfAtLimit(err) {
+  if (err?.hint !== 'upgrade') return false;
+  Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.CUSTOM_SCALES, featureId: 'feat-scales' });
+  return true;
+}
+
 // A copy of one of your own handpans, to try changes on. Its photos and
 // recorded sounds are shared with the original, not copied (the database
 // links the sounds; see 20261203000000_sound_samples.sql).
@@ -910,6 +921,7 @@ async function duplicateHandpan(hp) {
     copied_from: { env: 'self', id: hp.id },
   }).select().single();
   if (error) {
+    if (showUpgradeIfAtLimit(error)) return;
     console.error('Duplicate failed:', error);
     await alert(`Couldn't duplicate this handpan: ${error.message}`);
     return;
@@ -1738,19 +1750,20 @@ function attachCreationListeners() {
       let bottomUrl = null;
       let backgroundProblem = null; // why a photo kept its background, if one did
 
-      // Run a file through background removal then upload to storage.
-      // Camera blobs already had background removed at capture time — skip for those.
-      // Accepts a pre-read ArrayBuffer (for file inputs) or a Blob (for camera captures).
-      // If removal fails, the original photo is used: a background never blocks a handpan.
+      // Background removal, then upload with a thumbnail. Camera captures already had
+      // their background removed. Files are re-encoded first (never HEIC, ≤2000px);
+      // if removal fails the re-encoded photo is used: a background never blocks a handpan.
       async function processAndUpload(bufferOrBlob, isCamera, suffix, fileType) {
         let blobToUpload;
         if (isCamera) {
           blobToUpload = bufferOrBlob;
         } else {
+          const original = new Blob([bufferOrBlob], { type: fileType || 'application/octet-stream' });
+          const prepared = await preparePhoto(original); // null if this browser can't read it
           try {
             // Must send as ArrayBuffer — SDK serializes Blob/File as JSON otherwise.
             const { data: result, error: fnError } = await supabase.functions.invoke('remove-background', {
-              body: bufferOrBlob,
+              body: prepared ? await prepared.arrayBuffer() : bufferOrBlob,
               headers: { 'Content-Type': 'application/octet-stream' },
             });
             if (fnError) throw new Error(await edgeFunctionError(fnError, 'Background removal failed'));
@@ -1759,15 +1772,24 @@ function attachCreationListeners() {
             const res = await fetch(result.image);
             blobToUpload = await res.blob();
           } catch (err) {
+            if (!prepared) throw new Error(UNREADABLE_PHOTO);
             console.warn('Background removal failed; using the original photo:', err);
             backgroundProblem = err.message;
-            blobToUpload = new Blob([bufferOrBlob], { type: fileType || 'image/jpeg' });
+            blobToUpload = prepared;
           }
         }
-        const fileName = `${currentUser.id}_${Date.now()}_${suffix}.png`;
-        const { error: uploadError } = await supabase.storage.from('handpan-images').upload(fileName, blobToUpload);
+        const base = `${currentUser.id}_${Date.now()}_${suffix}`;
+        const fileName = `${base}.${blobToUpload.type === 'image/jpeg' ? 'jpg' : 'png'}`;
+        const bucket = supabase.storage.from('handpan-images');
+        const { error: uploadError } = await bucket.upload(fileName, blobToUpload, { contentType: blobToUpload.type || 'image/png' });
         if (uploadError) throw uploadError;
-        const { data: { publicUrl } } = supabase.storage.from('handpan-images').getPublicUrl(fileName);
+        const { data: { publicUrl } } = bucket.getPublicUrl(fileName);
+        // Lists show the thumbnail and fall back to the photo, so a failure here is harmless
+        const thumb = await makeThumbnail(blobToUpload);
+        if (thumb) {
+          const { error: thumbError } = await bucket.upload(thumbnailUrl(fileName), thumb, { contentType: thumb.type });
+          if (thumbError) console.warn('Thumbnail upload failed:', thumbError);
+        }
         return publicUrl;
       }
 
@@ -1845,6 +1867,7 @@ function attachCreationListeners() {
       }
 
     } catch (err) {
+      if (showUpgradeIfAtLimit(err)) return;
       console.error('Error saving handpan:', err);
       await alert('Error: ' + err.message);
     } finally {

@@ -7,6 +7,7 @@ import { supabase } from './supabase-client.js';
 import { Modal } from './modal.js';
 import { alert, confirm } from './alert.js';
 import { escapeHtml } from './utils.js';
+import { useThumbnail } from './handpan-photo.js';
 
 const TAP_LABELS = ['T_R', 'T_L', 'S_R', 'S_L'];
 const COPY_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -164,7 +165,7 @@ export async function showSharedHandpanPreview(token, { onAdd, onUseOwn } = {}) 
   body.innerHTML = `
     <div class="modal-title vibrant-text" id="sharedHpTitle">${escapeHtml(hp.name || 'Shared handpan')}</div>
     <div class="shared-hp-card">
-      <div class="hp-card-photo"><img src="${escapeHtml(hp.top_image_url || '')}" alt=""${rotateStyle(hp.image_rotation)}></div>
+      <div class="hp-card-photo"><img alt=""${rotateStyle(hp.image_rotation)}></div>
       <div>
         <div class="hp-card-meta">${escapeHtml([hp.builder, hp.scale_name].filter(Boolean).join(' · '))}</div>
         <div class="hp-card-badges">${badges.map(b => `<span>${escapeHtml(b)}</span>`).join('')}</div>
@@ -189,14 +190,16 @@ export async function showSharedHandpanPreview(token, { onAdd, onUseOwn } = {}) 
       addBtn.disabled = false;
     }
   };
-  // Photos can be large: open now, pulse until the photo arrives, then fade it in
+  // Open now, pulse until the photo arrives, then fade it in
   const photo = body.querySelector('.hp-card-photo img');
-  const frame = photo.parentElement;
-  if (photo.getAttribute('src') && !photo.complete) {
+  if (hp.top_image_url) {
+    const frame = photo.parentElement;
     frame.classList.add('is-loading');
     const done = () => frame.classList.remove('is-loading');
     photo.addEventListener('load', done, { once: true });
-    photo.addEventListener('error', done, { once: true });
+    // Before useThumbnail's fallback: a missing thumbnail isn't the end, a missing photo is
+    photo.addEventListener('error', () => { if (!photo.src.endsWith('_thumb.webp')) done(); });
+    useThumbnail(photo, hp.top_image_url);
   }
   previewModal.open();
   return true;
