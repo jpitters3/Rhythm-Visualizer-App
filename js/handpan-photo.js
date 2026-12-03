@@ -2,6 +2,8 @@
 // always displays everywhere (never HEIC), at a sensible size, with a small
 // thumbnail beside it for lists and previews (`<name>_thumb.webp`).
 
+import { supabase } from './supabase-client.js';
+
 const MAX_SIDE = 2000;
 const THUMB_SIDE = 320;
 
@@ -47,3 +49,19 @@ export function useThumbnail(img, url) {
 
 export const UNREADABLE_PHOTO = "This photo's format can't be used here. Please choose a JPEG or PNG. "
   + '(On iPhone: Settings → Camera → Formats → Most Compatible, or share the photo as JPEG.)';
+
+// Upload a finished photo (and its thumbnail) as the player's; returns its public URL
+export async function uploadHandpanPhoto(blob, userId, suffix) {
+  const base = `${userId}_${Date.now()}_${suffix}`;
+  const fileName = `${base}.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`;
+  const bucket = supabase.storage.from('handpan-images');
+  const { error } = await bucket.upload(fileName, blob, { contentType: blob.type || 'image/png' });
+  if (error) throw error;
+  // Lists show the thumbnail and fall back to the photo, so a failure here is harmless
+  const thumb = await makeThumbnail(blob);
+  if (thumb) {
+    const { error: thumbError } = await bucket.upload(thumbnailUrl(fileName), thumb, { contentType: thumb.type });
+    if (thumbError) console.warn('Thumbnail upload failed:', thumbError);
+  }
+  return bucket.getPublicUrl(fileName).data.publicUrl;
+}

@@ -5,6 +5,13 @@
 // Access the 'base' from vite.config.js
 export const BASE_PATH = import.meta.env.BASE_URL;
 
+// The two Supabase projects and the sites that use them (handpan import
+// between them: js/handpan-import.js). Netlify previews count as staging.
+export const ENVIRONMENTS = {
+  prod: { name: 'Panafide', supabaseUrl: 'https://ycdlqkaymkgpbpgtqubs.supabase.co', hosts: ['panafide.com', 'www.panafide.com'] },
+  staging: { name: 'Staging', supabaseUrl: 'https://mececymulqnvmaqbcnok.supabase.co', hosts: ['panafide-staging.netlify.app', 'localhost', '127.0.0.1'] },
+};
+
 export const ADMIN_EMAILS = new Set([
   "jpitters3@gmail.com",
 ]);

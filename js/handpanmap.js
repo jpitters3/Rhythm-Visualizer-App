@@ -6,7 +6,7 @@ import { updateUserLabelPreference, currentProfile, loadCurrentProfile } from '.
 import { writeToSession, clampIndex, getAutoAdvance, advanceSelection } from './compose-mode.js';
 import { preloadScaleSamples, noteForLabel, isDownbeatStep, registerHighlighter, playNoteByLabel, intervalMs } from './noteplayer.js';
 import { SCALES, SCALE_KEY_LOCAL, BASE_PATH } from './config.js';
-import { currentUser, getScale, getSelectedScaleName, setSelectedScaleName, setCurrentScale } from './state.js';
+import { currentUser, isAdminUser, getScale, getSelectedScaleName, setSelectedScaleName, setCurrentScale } from './state.js';
 import { supabase } from './supabase-client.js';
 import { enterCalibrationMode } from './calibration.js';
 import { startGuidedCalibration } from './guided-calibration.js';
@@ -17,7 +17,8 @@ import { isAuthed } from './auth.js';
 import { canAccess, FEATURE } from './gated-feature.js';
 import { alert, confirm } from './alert.js';
 import { setChordShapeLayout } from './chord-shape-diagram.js';
-import { preparePhoto, makeThumbnail, thumbnailUrl, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
+import { preparePhoto, uploadHandpanPhoto, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
+import { importHandpanFromLink } from './handpan-import.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 
 // DOM Elements (previously globals)
@@ -708,6 +709,7 @@ function renderMyScalesList() {
     openHandpanForm(null);
   };
   myScalesList.appendChild(createBtn);
+  if (isAdminUser(currentUser)) myScalesList.appendChild(addFromLinkRow());
 
   if (customHandpansCache.length === 0) {
     const empty = document.createElement('p');
@@ -721,6 +723,37 @@ function renderMyScalesList() {
   customHandpansCache.forEach((hp, index) => {
     myScalesList.appendChild(handpanCard(hp, index, String(hp.id) === String(activeId)));
   });
+}
+
+// Admins: paste a share link from either environment (staging ↔ production)
+function addFromLinkRow() {
+  const row = document.createElement('form');
+  row.className = 'hp-add-link';
+  row.innerHTML = `
+    <label for="hpAddLinkInput">Add from a link <span>(admin: works across staging and production)</span></label>
+    <div class="share-link-row">
+      <input id="hpAddLinkInput" type="text" placeholder="Paste a handpan share link" autocomplete="off" required>
+      <button type="submit" class="secondary-btn small-btn" id="hpAddLinkBtn">Add</button>
+    </div>`;
+  row.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = row.querySelector('#hpAddLinkInput');
+    const btn = row.querySelector('#hpAddLinkBtn');
+    btn.disabled = true;
+    btn.textContent = 'Adding…';
+    try {
+      const copy = await importHandpanFromLink(input.value, { userId: currentUser.id, sortOrder: customHandpansCache.length });
+      await loadAllUserCustomHandpans();
+      renderMyScalesList();
+      useHandpan(copy);
+    } catch (err) {
+      if (!showUpgradeIfAtLimit(err)) await alert(`Couldn't add this handpan: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Add';
+    }
+  });
+  return row;
 }
 
 function iconButton(label, html, onClick, extraClass = '') {
@@ -1778,19 +1811,7 @@ function attachCreationListeners() {
             blobToUpload = prepared;
           }
         }
-        const base = `${currentUser.id}_${Date.now()}_${suffix}`;
-        const fileName = `${base}.${blobToUpload.type === 'image/jpeg' ? 'jpg' : 'png'}`;
-        const bucket = supabase.storage.from('handpan-images');
-        const { error: uploadError } = await bucket.upload(fileName, blobToUpload, { contentType: blobToUpload.type || 'image/png' });
-        if (uploadError) throw uploadError;
-        const { data: { publicUrl } } = bucket.getPublicUrl(fileName);
-        // Lists show the thumbnail and fall back to the photo, so a failure here is harmless
-        const thumb = await makeThumbnail(blobToUpload);
-        if (thumb) {
-          const { error: thumbError } = await bucket.upload(thumbnailUrl(fileName), thumb, { contentType: thumb.type });
-          if (thumbError) console.warn('Thumbnail upload failed:', thumbError);
-        }
-        return publicUrl;
+        return uploadHandpanPhoto(blobToUpload, currentUser.id, suffix);
       }
 
       // 1. Upload Top Image (prioritize camera capture)

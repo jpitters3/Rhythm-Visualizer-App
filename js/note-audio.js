@@ -3,6 +3,7 @@
 // which noteplayer.js then plays instead of the built-in sample. Shared by the
 // guided calibration tool and Chord listen's Note sounds.
 import { supabase } from './supabase-client.js';
+import { sha256Hex } from './utils.js';
 
 const BUCKET = 'handpan-audio';
 
@@ -115,8 +116,7 @@ export async function uploadNoteAudio(handpan, note, wavBlob) {
 // needs the file and its handpan_audio_recordings row above.
 async function registerSound(handpan, note, storagePath, blob) {
   try {
-    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-    const sha256 = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+    const sha256 = await sha256Hex(blob);
     const { error } = await supabase.from('sound_samples').insert({
       storage_path: storagePath,
       sha256,

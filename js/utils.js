@@ -81,3 +81,9 @@ export async function edgeFunctionError(err, fallback = 'Something went wrong') 
   } catch { /* no JSON body */ }
   return err?.message || fallback;
 }
+
+// Hex SHA-256 of a blob's bytes (sound_samples.sha256)
+export async function sha256Hex(blob) {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}

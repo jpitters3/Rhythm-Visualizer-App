@@ -1822,3 +1822,19 @@ body.free-play .free-play-exit:hover:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .hp-card-photo.is-loading { animation: none; }
 }
+
+/* My Handpans: admins add from a link (js/handpanmap.js addFromLinkRow) */
+.hp-add-link label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+
+.hp-add-link label span {
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+
+.hp-add-link .share-link-row {
+  margin: 6px 0 0;
+}
