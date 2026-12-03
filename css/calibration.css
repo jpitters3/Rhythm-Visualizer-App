@@ -163,9 +163,12 @@
 
 .cal-canvas-container {
   position: relative;
-  width: 90vw;
-  max-width: 1000px;
-  max-height: 85vh;
+  /* Always exactly the photo's shape (--cal-aspect = width / height, set when
+     it loads): tonefields are stored as % of this box, and the Studio reads
+     them as % of the photo itself. A max-height here would squeeze the box
+     out of shape and letterbox the photo, shifting every tonefield. */
+  aspect-ratio: var(--cal-aspect, 1);
+  width: min(90vw, 1000px, calc(85vh * var(--cal-aspect, 1)));
   margin: 0 auto;
   background: #000;
   box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
@@ -173,6 +176,7 @@
 }
 
 .cal-bg-img {
+  display: block; /* inline would add a few px under it, stretching the box */
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -181,11 +185,13 @@
 }
 
 .cal-layer {
+  /* The Studio's frame: the photo plus its padding (js/studio-frame.js), so a
+     tonefield's % position means the same on both screens. */
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  top: calc(-1 * var(--cal-frame-pad, 0px));
+  left: calc(-1 * var(--cal-frame-pad, 0px));
+  width: calc(100% + 2 * var(--cal-frame-pad, 0px));
+  height: calc(100% + 2 * var(--cal-frame-pad, 0px));
 }
 
 /* Tonefields */
@@ -372,7 +378,7 @@
 
   .cal-canvas-container {
     transform: none;
-    max-height: 55vh;
+    width: min(90vw, calc(55vh * var(--cal-aspect, 1)));
     overflow: visible;
   }
 
@@ -499,4 +505,32 @@
 
 .danger-text:hover {
   text-decoration: underline;
+}
+/* Bottom side (js/calibration.js updateSideUI) */
+.cal-side-hint {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.cal-side-hint[hidden] {
+  display: none;
+}
+
+/* No bottom photo: the top photo mirrored and faded, as a stand-in */
+.cal-canvas-container.cal-mirrored .cal-bg-img {
+  opacity: 0.35;
+  filter: grayscale(0.6);
 }

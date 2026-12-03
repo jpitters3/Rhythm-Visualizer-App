@@ -15,14 +15,17 @@
 import { openMic } from './ios-audio.js';
 import { supabase } from './supabase-client.js';
 import { trimLeadIn, uploadNoteAudio } from './note-audio.js';
+import { applyStudioFrame } from './studio-frame.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let handpanData    = null;
 let onComplete     = null;
 let onCancel       = null;
-let placedNotes    = [];   // [{ id, freq, note, octave, x, y, isDing, audio_url? }]
+let placedNotes    = [];   // [{ id, freq, note, octave, x, y, isDing, side, audio_url? }]
 let currentDetected = null;
 let isListeningForDing = true;
+let currentSide    = 'top'; // 'bottom' while placing bottom notes
+let watchingResize = false;
 
 let recordingMode = 'system'; // 'system' | 'record'
 let tipsShown     = false;
@@ -81,9 +84,11 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
       x: tf.x,
       y: tf.y,
       isDing: tf.assignedNumber === 'Ding' || tf.assignedNumber === 'D',
+      side: tf.side || 'top',
       audio_url: tf.audio_url || null,
     }));
   isListeningForDing = !placedNotes.some(n => n.isDing);
+  currentSide = 'top';
 
   grabDOM();
 
@@ -93,10 +98,17 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
   // tap coordinates never need letterbox-offset correction.
   imageEl.onload = () => {
     if (imageEl.naturalWidth) {
-      canvasContainer.style.aspectRatio = `${imageEl.naturalWidth} / ${imageEl.naturalHeight}`;
+      canvasContainer.style.setProperty('--cal-aspect', String(imageEl.naturalWidth / imageEl.naturalHeight));
+      requestAnimationFrame(() => applyStudioFrame(canvasContainer, imageEl));
     }
   };
-  imageEl.src = data.top_image_url;
+  if (!watchingResize) {
+    watchingResize = true;
+    addEventListener('resize', () => {
+      if (overlay?.style.display === 'flex') applyStudioFrame(canvasContainer, imageEl);
+    });
+  }
+  showSide('top');
 
   overlay.style.display = 'flex';
   overlay.setAttribute('aria-hidden', 'false');
@@ -124,9 +136,40 @@ function grabDOM() {
   canvasContainer = document.getElementById('guidedCalCanvasContainer');
   closeBtn        = document.getElementById('guidedCalCloseBtn');
 
-  // Existing dots for already-placed (resumed) notes
+}
+
+// The photo and dots for one side. Without a bottom photo the bottom shows the
+// top photo mirrored (seen from below): the Studio draws bottom notes as arcs
+// around the rim, so only where each sits around the edge matters.
+function showSide(side) {
+  currentSide = side;
+  const noBottomPhoto = side === 'bottom' && !handpanData.bottom_image_url;
+  const src = side === 'bottom' && handpanData.bottom_image_url ? handpanData.bottom_image_url : handpanData.top_image_url;
+  if (imageEl.getAttribute('src') !== src) imageEl.src = src;
+  imageEl.style.transform = noBottomPhoto ? 'scaleX(-1)' : '';
+  canvasContainer.classList.toggle('cal-mirrored', noBottomPhoto);
   dotsLayer.innerHTML = '';
-  placedNotes.forEach((n, i) => renderDot(n, i));
+  placedNotes.filter(n => (n.side || 'top') === side).forEach((n, i) => renderDot(n, i));
+}
+
+const onBottom = () => currentSide === 'bottom';
+const sideNotes = () => placedNotes.filter(n => !n.isDing && (n.side || 'top') === currentSide);
+
+function startBottomNotes() {
+  showSide('bottom');
+  isListeningForDing = false;
+  goToNextPrompt();
+}
+
+function nextNoteHeading(extra = '') {
+  const count = sideNotes().length;
+  const noBottomPhoto = onBottom() && !handpanData.bottom_image_url;
+  return onBottom()
+    ? `<h2>Play a bottom note 🔽</h2>
+       <p>${count === 0 ? 'Turn your handpan over and play any note on the bottom.' : `${count} bottom note${count > 1 ? 's' : ''} added — keep going!`}${extra}</p>
+       ${noBottomPhoto ? '<p class="gcal-hint">No bottom photo, so this is the top seen from below: tap where the note sits around the edge.</p>' : ''}`
+    : `<h2>Play another note ✨</h2>
+       <p>${count === 0 ? 'Play any other note on your handpan.' : `${count} note${count > 1 ? 's' : ''} added — keep going!`}${extra}</p>`;
 }
 
 function closeOverlay() {
@@ -268,11 +311,7 @@ function promptDing() {
 }
 
 function promptNextNote() {
-  const count = placedNotes.filter(n => !n.isDing).length;
-  setStatus(
-    `<h2>Play another note ✨</h2>
-     <p>${count === 0 ? 'Play any other note on your handpan.' : `${count} note${count > 1 ? 's' : ''} added — keep going!`}</p>`
-  );
+  setStatus(nextNoteHeading());
   pitchEl.innerHTML = `<span class="gcal-listening">Listening…</span>`;
   renderManualEntry(`<button class="gcal-btn-secondary" id="gcalDoneBtn">All done →</button>`);
   document.getElementById('gcalDoneBtn').addEventListener('click', showSummary);
@@ -339,6 +378,7 @@ async function onNotePlaced(x, y) {
     octave: currentDetected.octave,
     x, y,
     isDing: isListeningForDing,
+    side: currentSide,
   };
   if (pendingClip) {
     note.audioBlob = pendingClip;
@@ -349,7 +389,7 @@ async function onNotePlaced(x, y) {
 
   canvasContainer.classList.remove('gcal-tappable');
 
-  const label = isListeningForDing ? 'Ding' : `${note.note}${note.octave}`;
+  const label = isListeningForDing ? 'Ding' : `${note.note}${note.octave}${onBottom() ? ' (bottom)' : ''}`;
   setStatus(`<h2>Saving…</h2>`);
   pitchEl.innerHTML = '';
   setActions('');
@@ -380,11 +420,11 @@ function showSummary() {
   // matches the manual "Add Tonefield" button's Ding-then-max+1 numbering
   // in js/calibration.js, so nothing needs manual reordering afterward.
   const ding = placedNotes.find(n => n.isDing);
-  const rest = placedNotes.filter(n => !n.isDing);
+  const rest = numberedNotes();
 
   const rows = [];
   if (ding) rows.push(`<li><strong>Ding</strong> — ${ding.note}${ding.octave}</li>`);
-  rest.forEach((n, i) => rows.push(`<li><strong>${i + 1}</strong> — ${n.note}${n.octave}</li>`));
+  rest.forEach((n, i) => rows.push(`<li><strong>${i + 1}</strong> — ${n.note}${n.octave}${n.side === 'bottom' ? ' <span class="gcal-side-tag">bottom</span>' : ''}</li>`));
 
   setStatus(
     `<h2>Looking great! 🙌</h2>
@@ -393,11 +433,14 @@ function showSummary() {
      <p class="gcal-hint">You can fine-tune positions and sizes after saving.</p>`
   );
   pitchEl.innerHTML = '';
+  const hasBottom = placedNotes.some(n => n.side === 'bottom');
   setActions(`
-    <button class="gcal-btn-secondary" id="gcalAddMoreBtn">← Add more</button>
+    <button class="gcal-btn-secondary" id="gcalAddMoreBtn">← Add more ${onBottom() ? 'bottom ' : ''}notes</button>
+    ${onBottom() ? '' : `<button class="gcal-btn-secondary" id="gcalBottomBtn">${hasBottom ? 'More bottom notes' : 'Add bottom notes'} 🔽</button>`}
     <button class="gcal-btn-primary" id="gcalSaveBtn">Save &amp; Fine-tune →</button>
   `);
   document.getElementById('gcalAddMoreBtn').addEventListener('click', goToNextPrompt);
+  document.getElementById('gcalBottomBtn')?.addEventListener('click', startBottomNotes);
   document.getElementById('gcalSaveBtn').addEventListener('click', showSharePrompt);
 }
 
@@ -443,6 +486,12 @@ async function finishAndSave(shareScale, shareAudio) {
 
 // ── Tonefield builder ──────────────────────────────────────────────────────────
 
+// Top notes are numbered first, in the order placed, then bottom notes.
+function numberedNotes() {
+  const rest = placedNotes.filter(n => !n.isDing);
+  return [...rest.filter(n => (n.side || 'top') === 'top'), ...rest.filter(n => n.side === 'bottom')];
+}
+
 function buildNoteMap(ding, rest) {
   const noteMap = [];
   const defaultSize = 11; // percent
@@ -474,7 +523,7 @@ function buildNoteMap(ding, rest) {
       note:           n.note,
       octave:         n.octave,
       assignedNumber: String(i + 1),
-      side:           'top',
+      side:           n.side || 'top',
       ...(n.audio_url ? { audio_url: n.audio_url } : {}),
     });
   });
@@ -487,7 +536,7 @@ function buildNoteMap(ding, rest) {
 // not-yet-uploaded recorded clip first.
 async function saveProgress() {
   const ding = placedNotes.find(n => n.isDing);
-  const rest = placedNotes.filter(n => !n.isDing);
+  const rest = numberedNotes();
 
   for (const n of [ding, ...rest].filter(Boolean)) {
     if (n.audioBlob && !n.audio_url) {
@@ -514,7 +563,7 @@ async function saveProgress() {
 
 function handleTap(e) {
   e.preventDefault();
-  const coords = tapToContainerPercent(e, canvasContainer);
+  const coords = tapToContainerPercent(e, dotsLayer);
   if (!coords) {
     // Tapped outside container bounds — re-attach listener
     canvasContainer.addEventListener('pointerup', handleTap, { once: true });
@@ -523,10 +572,8 @@ function handleTap(e) {
   onNotePlaced(coords.x, coords.y);
 }
 
-// canvasContainer's aspect-ratio is locked to the image's natural size (see
-// startGuidedCalibration), so the container *is* the image's content box —
-// no object-fit:contain letterboxing to correct for, unlike before. Same
-// simple math the fine-tune screen's own tonefield placement relies on.
+// Taps are measured against the dots layer: the photo plus the Studio's
+// padding around it (js/studio-frame.js), the frame the Studio places notes in.
 function tapToContainerPercent(e, container) {
   const rect = container.getBoundingClientRect();
   const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
@@ -566,11 +613,7 @@ function promptDingRecord() {
 
 function promptNextNoteRecord() {
   isListeningForDing = false;
-  const count = placedNotes.filter(n => !n.isDing).length;
-  setStatus(
-    `<h2>Play another note ✨</h2>
-     <p>${count === 0 ? 'Play any other note on your handpan.' : `${count} note${count > 1 ? 's' : ''} added — keep going!`} Tap Ready, then play it.</p>`
-  );
+  setStatus(nextNoteHeading(' Tap Ready, then play it.'));
   pitchEl.innerHTML = '';
   setActions(`
     <button class="gcal-btn-primary" id="gcalReadyBtn">Ready →</button>

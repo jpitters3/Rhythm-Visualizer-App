@@ -328,7 +328,7 @@ function applyCustomHandpan(handpanData) {
   // Show/Hide Flip Button(s) — position is fixed via CSS (.flip-btn, in the
   // ghost-note row) now, so this only toggles visibility.
   getFlipButtons().forEach((flipBtn) => {
-    flipBtn.style.display = handpanData.bottom_image_url ? '' : 'none';
+    flipBtn.style.display = availableSides(handpanData).length > 1 ? '' : 'none';
     flipBtn.onclick = () => toggleHandpanSide();
   });
 
@@ -424,20 +424,25 @@ function applyCustomHandpan(handpanData) {
   dispatchEvent(new Event('handpan-loaded'));
 
   // Restore saved view or default to perimeter (merged view)
-  if (handpanData.bottom_image_url) {
+  if (availableSides(handpanData).length > 1) {
     let preferred = localStorage.getItem('gp_handpanSide') || 'perimeter';
     if (preferred === 'dual') preferred = 'perimeter'; // dual no longer exists
-    if (preferred !== 'top') {
-      const order = ['top', 'bottom', 'perimeter'];
-      const steps = order.indexOf(preferred);
-      for (let i = 0; i < steps && i < order.length; i++) toggleHandpanSide();
-    }
+    if (preferred !== 'top') setHandpanSide(preferred); // falls back to top if unavailable
   }
 }
 
-function hasBottomNotes() {
-  return mountedHandpanData && Array.isArray(mountedHandpanData.note_map) &&
-    mountedHandpanData.note_map.some(tf => (tf.side || 'top') === 'bottom');
+function hasBottomNotes(data = mountedHandpanData) {
+  return !!data && Array.isArray(data.note_map) &&
+    data.note_map.some(tf => (tf.side || 'top') === 'bottom');
+}
+
+// The faces a custom handpan can show: the bottom needs its photo; the merged
+// view (bottom notes as arcs around the top photo) only needs bottom notes.
+function availableSides(data = mountedHandpanData) {
+  if (!data) return ['top'];
+  return ['top',
+    ...(data.bottom_image_url ? ['bottom'] : []),
+    ...(hasBottomNotes(data) ? ['perimeter'] : [])];
 }
 
 // The mobile tile has icon + label spans; the desktop button is icon-only.
@@ -455,17 +460,11 @@ function updateFlipButtonLabel(icon, label, isFlipped) {
 }
 
 export function toggleHandpanSide() {
-  if (!mountedHandpanData || !mountedHandpanData.bottom_image_url) return;
+  const sides = availableSides();
+  if (sides.length < 2) return;
 
-  // Cycle: Top → Bottom → Merged (perimeter) → Top
-  if (currentHandpanSide === 'top') {
-    currentHandpanSide = 'bottom';
-  } else if (currentHandpanSide === 'bottom') {
-    currentHandpanSide = hasBottomNotes() ? 'perimeter' : 'top';
-  } else {
-    currentHandpanSide = 'top';
-  }
-
+  // Cycle through what this handpan has: Top → Bottom → Merged (perimeter) → Top
+  currentHandpanSide = sides[(sides.indexOf(currentHandpanSide) + 1) % sides.length];
   applyHandpanSide();
 }
 
@@ -477,11 +476,7 @@ export function toggleHandpanSide() {
  */
 export function setHandpanSide(side) {
   let target = ['top', 'bottom', 'perimeter'].includes(side) ? side : 'top';
-  if ((target === 'bottom' || target === 'perimeter') &&
-      (!mountedHandpanData || !mountedHandpanData.bottom_image_url)) {
-    target = 'top';
-  }
-  if (target === 'perimeter' && !hasBottomNotes()) target = 'top';
+  if (!availableSides().includes(target)) target = 'top';
   if (target === currentHandpanSide) return currentHandpanSide;
   // Nothing to re-parse without a mounted custom handpan (standard scales are
   // always 'top').
@@ -498,14 +493,11 @@ export function setHandpanSide(side) {
 function applyHandpanSide() {
   localStorage.setItem('gp_handpanSide', currentHandpanSide);
 
-  // Update toggle button
-  if (currentHandpanSide === 'perimeter') {
-    updateFlipButtonLabel('◎', 'Flip to Top', false);
-  } else if (currentHandpanSide === 'bottom') {
-    updateFlipButtonLabel('🔄', 'Flip to Merged View', true);
-  } else {
-    updateFlipButtonLabel('🔄', 'Flip to Bottom', false);
-  }
+  // The toggle names the face it flips to next
+  const sides = availableSides();
+  const next = sides[(sides.indexOf(currentHandpanSide) + 1) % sides.length];
+  const NEXT_LABEL = { top: 'Flip to Top', bottom: 'Flip to Bottom', perimeter: 'Flip to Merged View' };
+  updateFlipButtonLabel(currentHandpanSide === 'perimeter' ? '◎' : '🔄', NEXT_LABEL[next], currentHandpanSide === 'bottom');
 
   // Visuals — always single image, bottom wrap never shown
   if (handpanWrapBottom) handpanWrapBottom.style.display = 'none';
@@ -1224,11 +1216,33 @@ let calibrateHandpanBtn;
 let calibrating = false;
 let selectedHpNote = null;
 
+// A bar over the pan while adjusting: the drawer with the toggle is closed
+// by then, and phones have no Escape key.
+let adjustBar = null;
+
+function showAdjustBar(on) {
+  if (on && !adjustBar) {
+    adjustBar = document.createElement('div');
+    adjustBar.className = 'hp-adjust-bar';
+    adjustBar.setAttribute('role', 'status');
+    adjustBar.innerHTML = `
+      <span><strong>Adjusting tonefields</strong> · drag a note to move it</span>
+      <button type="button" class="hp-adjust-done">Done</button>`;
+    adjustBar.querySelector('.hp-adjust-done').addEventListener('click', () => setCalibrating(false));
+  }
+  // Above the scale/labels row, which overlaps the top of the pan itself
+  const wrap = document.getElementById('handpanWrap');
+  const anchor = wrap?.parentElement?.querySelector(':scope > .hp-top-row') || wrap;
+  if (on && anchor && adjustBar.nextElementSibling !== anchor) anchor.before(adjustBar);
+  if (adjustBar) adjustBar.hidden = !on;
+}
+
 function setCalibrating(on) {
   calibrating = on;
   document.body.classList.toggle('calibrating', on);
   if (calBtn) calBtn.classList.toggle('active', on);
-  if (calBtn) calBtn.textContent = on ? 'Calibrating…' : 'Calibrate Map';
+  if (calBtn) calBtn.textContent = on ? 'Done adjusting' : 'Adjust Tonefields';
+  showAdjustBar(on);
 
   if (!on) {
     // Clear selection
@@ -1995,7 +2009,12 @@ export function initHandpanMap() {
     hpMapSaveTimeout = setTimeout(saveHandpanPositions, 1000);
   });
 
-  calBtn?.addEventListener('click', () => setCalibrating(!calibrating));
+  calBtn?.addEventListener('click', () => {
+    const on = !calibrating;
+    setCalibrating(on);
+    // Out of the way, so the pan can be adjusted straight away
+    if (on) drawerModals['handpanSettingsDrawer']?.close();
+  });
 
   calibrateHandpanBtn?.addEventListener('click', async () => {
     const val = scaleSelect.value;

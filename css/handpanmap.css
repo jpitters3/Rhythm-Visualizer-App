@@ -1551,3 +1551,37 @@ body.free-play .free-play-exit:hover:not(:disabled) {
     margin: 0 auto;
   }
 }
+
+/* "Adjusting tonefields · Done" bar above the pan (js/handpanmap.js) */
+.hp-adjust-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 var(--hp-pad, 22px) 6px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--accent-glow);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.hp-adjust-bar[hidden] {
+  display: none;
+}
+
+.hp-adjust-bar .hp-adjust-done {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 9px;
+  background: var(--ui-on);
+  color: var(--ui-on-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}

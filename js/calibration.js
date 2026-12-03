@@ -1,6 +1,7 @@
 /* Handpan Calibration Logic */
 import { supabase } from './supabase-client.js';
 import { alert } from './alert.js';
+import { applyStudioFrame } from './studio-frame.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -74,26 +75,55 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
   // Helper to load image
   loadCalibrationImage(handpanData.top_image_url);
 
-  // Show/Hide Flip Button
+  // Bottom notes can be placed with or without a bottom photo
   const flipBtn = document.getElementById('calFlipBtn');
   if (flipBtn) {
-    flipBtn.style.display = handpanData.bottom_image_url ? 'block' : 'none';
+    flipBtn.style.display = 'block';
     flipBtn.onclick = () => toggleCalibrationSide();
   }
+  updateSideUI();
+}
+
+// Without a bottom photo the bottom side shows the top photo mirrored (as seen
+// from below): the Studio draws bottom notes as arcs around the rim, so only
+// where a note sits around the edge matters.
+const bottomPhotoMissing = () => currentCalibrationSide === 'bottom' && !currentHandpanData?.bottom_image_url;
+
+function updateSideUI() {
+  const flipBtn = document.getElementById('calFlipBtn');
+  if (flipBtn) flipBtn.textContent = currentCalibrationSide === 'top' ? 'Bottom notes' : 'Top notes';
+  const container = document.getElementById('calCanvasContainer');
+  if (!container) return;
+  container.classList.toggle('cal-mirrored', bottomPhotoMissing());
+  let hint = container.querySelector('.cal-side-hint');
+  if (!hint) {
+    hint = document.createElement('p');
+    hint.className = 'cal-side-hint';
+    container.appendChild(hint);
+  }
+  hint.hidden = currentCalibrationSide === 'top';
+  hint.textContent = bottomPhotoMissing()
+    ? 'Bottom notes · no bottom photo, so this is the top seen from below. Place each note where it sits around the edge.'
+    : 'Bottom notes';
+  if (autoDetectBtn) autoDetectBtn.disabled = bottomPhotoMissing();
+  if (calImgRotInput) calImgRotInput.disabled = bottomPhotoMissing();
 }
 
 let currentCalibrationSide = 'top';
 
 function toggleCalibrationSide() {
-  if (!currentHandpanData || !currentHandpanData.bottom_image_url) return;
+  if (!currentHandpanData) return;
 
   // Save current selection before flip?
   selectTonefield(null);
 
   currentCalibrationSide = (currentCalibrationSide === 'top') ? 'bottom' : 'top';
 
-  const imgUrl = (currentCalibrationSide === 'top') ? currentHandpanData.top_image_url : currentHandpanData.bottom_image_url;
+  const imgUrl = (currentCalibrationSide === 'top' || !currentHandpanData.bottom_image_url)
+    ? currentHandpanData.top_image_url
+    : currentHandpanData.bottom_image_url;
   loadCalibrationImage(imgUrl);
+  updateSideUI();
 
   renderTonefields();
 }
@@ -107,17 +137,20 @@ function loadCalibrationImage(src) {
       const container = document.getElementById('calCanvasContainer');
       if (!container) return;
 
-      // Sync container aspect ratio to image
-      container.style.aspectRatio = `${this.naturalWidth} / ${this.naturalHeight}`;
+      // The box takes the photo's exact shape (css/calibration.css)
+      container.style.setProperty('--cal-aspect', String(this.naturalWidth / this.naturalHeight));
+      requestAnimationFrame(() => applyStudioFrame(container, this));
     };
 
     calHandpanImage.src = src;
 
-    // Apply Image Rotation (separate per side)
-    const imgRot = currentCalibrationSide === 'bottom'
+    // Apply Image Rotation (separate per side; the mirrored stand-in uses the top's)
+    const imgRot = currentCalibrationSide === 'bottom' && currentHandpanData.bottom_image_url
       ? (currentHandpanData.bottom_image_rotation || 0)
       : (currentHandpanData.image_rotation || 0);
-    calHandpanImage.style.transform = `rotate(${imgRot}deg)`;
+    calHandpanImage.style.transform = bottomPhotoMissing()
+      ? `scaleX(-1) rotate(${imgRot}deg)`
+      : `rotate(${imgRot}deg)`;
     if (calImgRotInput) calImgRotInput.value = imgRot;
     if (valImgRot) valImgRot.textContent = imgRot + '°';
   }
@@ -174,9 +207,10 @@ function updateTonefieldVisuals(el, tf) {
   let h = tf.height || (tf.r * 2) || 12;
   let rot = tf.rotation || 0;
 
+  // Same as the Studio (handpanmap.js buildHandpanOverlay): width is % of the
+  // photo's width, height % of its height, so both screens show the same shape.
   el.style.width = `${w}%`;
-  el.style.height = 'auto'; // Let aspect-ratio handle height
-  el.style.aspectRatio = `${w} / ${h}`;
+  el.style.height = `${h}%`;
   el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
 }
 
@@ -200,8 +234,8 @@ function onTonefieldPointerDown(e, id) {
   const tf = currentNoteMap.find(t => t.id === id);
   if (!tf) return;
 
-  const container = document.getElementById('calCanvasContainer');
-  const rect = container.getBoundingClientRect();
+  // Positions are % of the tonefield layer (the Studio's frame), not the photo
+  const rect = calTonefieldsLayer.getBoundingClientRect();
 
   // Initial State for Dragging
   const startX = e.clientX;
@@ -389,6 +423,9 @@ export function initCalibration() {
   if (!calOverlay) return; // Guard if DOM not ready
 
   isInitialized = true;
+  addEventListener('resize', () => {
+    if (calOverlay?.style.display === 'flex') applyStudioFrame(document.getElementById('calCanvasContainer'), calHandpanImage);
+  });
 
   calHandpanName = document.getElementById('calHandpanName');
   calHandpanImage = document.getElementById('calHandpanImage');
