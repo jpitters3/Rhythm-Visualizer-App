@@ -28,7 +28,7 @@ import { HistoryManager } from './history.js';
 import ChordUI from './chord-ui.js';
 import { initChordPanel } from './chord-sidepanel.js';
 import { initPOTW } from './pattern-of-the-week.js';
-import { initHandpanMap, initScale } from './handpanmap.js';
+import { initHandpanMap, initScale, openSharedHandpanFromURL } from './handpanmap.js';
 import { initPanHero } from './pan-hero.js';
 import { initPlayAlongMode } from './play-along-mode.js';
 import { initDraggableDrawers } from './drawer-drag.js';
@@ -359,6 +359,7 @@ function safeInit() {
       if (loadedShared) navigate('studio');
       await loadSharedCompositionFromURL();
       openCourseFromURL();
+      if (await openSharedHandpanFromURL()) navigate('studio');
 
       // After login, open any composition the user was trying to view before auth
       Bus.on(BUS_EVENT.PROFILE_LOADED, resumePendingSharedComp);

@@ -1632,6 +1632,7 @@ body.free-play .free-play-exit:hover:not(:disabled) {
   border-radius: 12px;
   background: var(--bg);
   overflow: hidden;
+  isolation: isolate; /* Safari: keeps the clipped photo painted over blurred panels */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1678,11 +1679,17 @@ body.free-play .free-play-exit:hover:not(:disabled) {
   color: var(--ui-ink);
 }
 
-.hp-card-body .hp-card-use {
-  align-self: flex-start;
-  min-height: 30px;
+.hp-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 6px;
-  padding: 4px 16px;
+}
+
+.hp-card-buttons .small-btn {
+  min-height: 30px;
+  padding: 4px 14px;
+  white-space: nowrap;
 }
 
 .hp-card-actions {
@@ -1694,15 +1701,15 @@ body.free-play .free-play-exit:hover:not(:disabled) {
   border-top: 1px solid var(--panel-border);
 }
 
-.hp-card-actions .edit-map-btn {
-  margin-right: auto;
-  padding: 6px 12px;
-  font-size: 12px;
+/* Reordering sits apart, on the right */
+.hp-card-actions .hp-card-reorder {
+  margin-left: auto;
 }
 
 .hp-card-actions .hp-card-icon {
-  width: 32px;
-  height: 32px;
+  flex: 0 1 40px;
+  min-width: 0; /* the global 50px minimum doesn't fit six in a card */
+  height: 36px;
   padding: 0;
 }
 
@@ -1712,4 +1719,106 @@ body.free-play .free-play-exit:hover:not(:disabled) {
 
 .handpans-sidebar #hpCreationForm {
   padding: 16px !important;
+}
+
+/* Sharing a handpan (js/handpan-share.js) */
+.hp-share-modal {
+  max-width: 440px;
+  width: 92vw;
+}
+
+.hp-share-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.hp-share-option input:disabled + span {
+  opacity: 0.55;
+}
+
+.hp-share-count {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.shared-hp-card {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.shared-hp-card .hp-card-photo {
+  width: 120px;
+  height: 120px;
+}
+
+.shared-hp-owner {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+/* Edit form: the current (or newly chosen) photo */
+.hp-form-photo {
+  align-items: center;
+  gap: 10px;
+  font-style: normal !important;
+  color: var(--ui-muted) !important;
+}
+
+.hp-form-photo img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+/* Settings: My Handpans under the scale menu, inside the Scale row */
+.setting-scale-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 60%;
+  padding: 4px 0;
+}
+
+.hp-drawer-modal .setting-scale-controls select {
+  max-width: 100%;
+}
+
+#settingsMyHandpansBtn {
+  min-height: 30px;
+  padding: 4px 14px;
+}
+
+/* Shared handpan preview: pulse until the photo arrives */
+.hp-card-photo img {
+  transition: opacity 0.25s;
+}
+
+.hp-card-photo.is-loading {
+  animation: hp-photo-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.hp-card-photo.is-loading img {
+  opacity: 0;
+}
+
+@keyframes hp-photo-pulse {
+  from { background: var(--bg); }
+  to { background: var(--ui-tint); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-card-photo.is-loading { animation: none; }
 }

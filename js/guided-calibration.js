@@ -14,6 +14,7 @@
 
 import { openMic } from './ios-audio.js';
 import { supabase } from './supabase-client.js';
+import { openHandpanShareDialog, startSharingFields } from './handpan-share.js';
 import { trimLeadIn, uploadNoteAudio } from './note-audio.js';
 import { applyStudioFrame } from './studio-frame.js';
 
@@ -451,7 +452,7 @@ function showSharePrompt() {
     `<h2>Share your handpan? 🤝</h2>
      <p>Other players could explore your tuning — and if you recorded your own sounds, hear your actual instrument instead of a generic sample. Sharing is optional, but it genuinely helps.</p>
      <label class="gcal-share-row">
-       <input type="checkbox" id="gcalShareScale" checked>
+       <input type="checkbox" id="gcalShareScale">
        Share this handpan's scale (tuning &amp; note layout)
      </label>
      <label class="gcal-share-row">
@@ -468,10 +469,12 @@ function showSharePrompt() {
   });
 }
 
+// Sharing the scale makes its link and shows it; sounds alone just allow it later.
 async function finishAndSave(shareScale, shareAudio) {
+  const fields = shareScale ? startSharingFields(shareAudio) : { is_scale_shared: false, is_audio_shared: shareAudio };
   const { error } = await supabase
     .from('user_handpans')
-    .update({ is_scale_shared: shareScale, is_audio_shared: shareAudio })
+    .update(fields)
     .eq('id', handpanData.id);
 
   if (error) {
@@ -479,9 +482,10 @@ async function finishAndSave(shareScale, shareAudio) {
     return;
   }
 
-  handpanData = { ...handpanData, is_scale_shared: shareScale, is_audio_shared: shareAudio };
+  handpanData = { ...handpanData, ...fields };
   closeOverlay();
   onComplete?.(handpanData);
+  if (shareScale) openHandpanShareDialog(handpanData);
 }
 
 // ── Tonefield builder ──────────────────────────────────────────────────────────

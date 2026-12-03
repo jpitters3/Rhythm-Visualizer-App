@@ -17,6 +17,7 @@ import { isAuthed } from './auth.js';
 import { canAccess, FEATURE } from './gated-feature.js';
 import { alert, confirm } from './alert.js';
 import { setChordShapeLayout } from './chord-shape-diagram.js';
+import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 
 // DOM Elements (previously globals)
 let handpanImg, scaleSelect, scaleStatus, handpanColorSelect, showOctaveCheck, showOctaveRow, ghostBtn, ghostBackBtn, ghostFwdBtn, handpanSection, handpanOverlay;
@@ -662,22 +663,32 @@ function openHandpanForm(data = null) {
     document.getElementById('hpTopFileName').textContent = 'No file chosen';
     document.getElementById('hpBottomFileName').textContent = 'No file chosen';
 
-    // Show current file indicators (simplified)
-    const topCurrent = document.getElementById('hpTopCurrent');
-    if (topCurrent) {
-      topCurrent.style.display = 'block';
-      topCurrent.textContent = data.top_image_url ? 'Current image set (Upload to change)' : 'No image set';
-    }
-    const bottomCurrent = document.getElementById('hpBottomCurrent');
-    if (bottomCurrent) {
-      bottomCurrent.style.display = 'block';
-      bottomCurrent.textContent = data.bottom_image_url ? 'Current image set (Upload to change)' : 'No image set';
-    }
+    showFormPhoto('hpTopCurrent', data.top_image_url, data.image_rotation);
+    showFormPhoto('hpBottomCurrent', data.bottom_image_url, data.bottom_image_rotation);
 
     saveNewHandpanBtn.textContent = 'Save Changes';
   }
 }
 
+
+// The edit form's current photo, as a thumbnail (or a note when there's none)
+function showFormPhoto(id, url, rotation = 0, caption = 'Current photo. Choose a file to replace it.') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = 'flex';
+  el.classList.add('hp-form-photo');
+  el.innerHTML = url
+    ? `<img src="${escapeHtml(url)}" alt=""${rotateStyle(rotation)}><span>${escapeHtml(caption)}</span>`
+    : '<span>No photo yet</span>';
+}
+
+// Preview a newly chosen photo in place of the current one
+['Top', 'Bottom'].forEach(side => {
+  document.getElementById(`hp${side}Image`)?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) showFormPhoto(`hp${side}Current`, URL.createObjectURL(file), 0, 'New photo, saved when you save.');
+  });
+});
 
 // My Handpans: one card per handpan, with its photo, details and actions.
 function renderMyScalesList() {
@@ -729,14 +740,15 @@ function handpanCard(hp, index, inUse) {
     `${notes.length} note${notes.length === 1 ? '' : 's'}`,
     bottom ? `${bottom} bottom` : '',
     recorded ? `🎙 ${recorded} recorded` : '',
-    hp.copied_from ? 'Copy' : '',
+    hp.share_token ? 'Shared' : '',
+    hp.copied_from?.owner_name ? `From ${hp.copied_from.owner_name}` : (hp.copied_from ? 'Copy' : ''),
   ].filter(Boolean);
 
   const card = document.createElement('div');
   card.className = `scale-list-item hp-card${inUse ? ' in-use' : ''}`;
   card.innerHTML = `
     <div class="hp-card-photo" aria-hidden="true">
-      <img src="${escapeHtml(hp.top_image_url || '')}" alt="" loading="lazy" style="rotate: ${Number(hp.image_rotation) || 0}deg">
+      <img src="${escapeHtml(hp.top_image_url || '')}" alt="" loading="lazy"${rotateStyle(hp.image_rotation)}>
     </div>
     <div class="hp-card-body">
       <div class="hp-card-name">${escapeHtml(hp.name || 'Untitled handpan')}</div>
@@ -750,11 +762,9 @@ function handpanCard(hp, index, inUse) {
   useBtn.textContent = inUse ? 'In use' : 'Use';
   useBtn.disabled = inUse;
   useBtn.onclick = () => useHandpan(hp);
-  card.querySelector('.hp-card-body').appendChild(useBtn);
-
   const calibrateBtn = document.createElement('button');
   calibrateBtn.type = 'button';
-  calibrateBtn.className = 'edit-map-btn';
+  calibrateBtn.className = 'secondary-btn small-btn hp-card-calibrate';
   calibrateBtn.textContent = 'Calibrate';
   calibrateBtn.onclick = () => {
     // Free members can calibrate their first handpan
@@ -769,15 +779,21 @@ function handpanCard(hp, index, inUse) {
     });
   };
 
+  const buttons = document.createElement('div');
+  buttons.className = 'hp-card-buttons';
+  buttons.append(useBtn, calibrateBtn);
+  card.querySelector('.hp-card-body').appendChild(buttons);
+
   const actions = document.createElement('div');
   actions.className = 'scale-actions hp-card-actions';
   const up = iconButton('Move up', '&#9650;', () => swapHandpanOrder(index, index - 1));
   up.disabled = index === 0;
+  up.classList.add('hp-card-reorder');
   const down = iconButton('Move down', '&#9660;', () => swapHandpanOrder(index, index + 1));
   down.disabled = index === customHandpansCache.length - 1;
   actions.append(
-    calibrateBtn,
     iconButton('Edit details', '✏️', () => openHandpanForm(hp)),
+    iconButton(`Share ${hp.name || 'handpan'}`, SHARE_ICON, () => shareHandpan(hp)),
     iconButton(`Duplicate ${hp.name || 'handpan'}`, '⧉', () => duplicateHandpan(hp)),
     up,
     down,
@@ -785,6 +801,79 @@ function handpanCard(hp, index, inUse) {
   );
   card.appendChild(actions);
   return card;
+}
+
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+
+function shareHandpan(hp) {
+  openHandpanShareDialog(hp, {
+    onChange: (fields) => {
+      // The list may have reloaded since this card was drawn
+      const cached = customHandpansCache.find(h => String(h.id) === String(hp.id));
+      Object.assign(cached || hp, fields);
+      renderMyScalesList();
+    },
+  });
+}
+
+// ── Opening a ?handpan= link ──
+const PENDING_SHARED_HANDPAN = 'pendingSharedHandpan';
+
+// Shows the preview for a ?handpan= link, if there is one. True when shown.
+export async function openSharedHandpanFromURL() {
+  const url = new URL(location.href);
+  const token = url.searchParams.get('handpan');
+  if (!token) return false;
+  url.searchParams.delete('handpan');
+  history.replaceState(history.state, '', url.toString());
+  return previewSharedHandpan(token);
+}
+
+function previewSharedHandpan(token) {
+  return showSharedHandpanPreview(token, {
+    onAdd: () => addFromLink(token),
+    onUseOwn: (hp) => { useHandpan(hp); return true; },
+  });
+}
+
+// Signed out: remember the link, sign in, then show it again (PROFILE_LOADED).
+async function addFromLink(token) {
+  if (!currentUser) {
+    sessionStorage.setItem(PENDING_SHARED_HANDPAN, token);
+    Bus.emit(BUS_EVENT.OPEN_AUTH_MODAL);
+    return true;
+  }
+  sessionStorage.removeItem(PENDING_SHARED_HANDPAN);
+  await loadAllUserCustomHandpans();
+  if (!canAccess(FEATURE.CUSTOM_SCALES, { count: customHandpansCache.length })) {
+    closeSharedHandpanPreview(); // so the upgrade prompt isn't hidden behind it
+    Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.CUSTOM_SCALES, featureId: 'feat-scales' });
+    return true;
+  }
+  let copy;
+  try {
+    copy = await addSharedHandpan(token);
+  } catch (err) {
+    await alert(`Couldn't add this handpan: ${err.message}`);
+    return false;
+  }
+  await loadAllUserCustomHandpans();
+  useHandpan(copy);
+  return true;
+}
+
+function resumePendingSharedHandpan() {
+  const token = sessionStorage.getItem(PENDING_SHARED_HANDPAN);
+  if (!token || !currentUser) return;
+  sessionStorage.removeItem(PENDING_SHARED_HANDPAN);
+  previewSharedHandpan(token);
+}
+
+// A notification ("You can now share your handpan") opens its share dialog
+async function openShareFromNotification({ handpanId } = {}) {
+  await openMyScalesModal('list');
+  const hp = customHandpansCache.find(h => String(h.id) === String(handpanId));
+  if (hp) shareHandpan(hp);
 }
 
 // Switch the Studio to this handpan (the same path as picking it in the scale menu)
@@ -1773,6 +1862,8 @@ export function initHandpanMap() {
   // My Handpans: a left sidepanel, like Courses (one sidepanel open at a time)
   myScalesPanel = new Sidepanel(myScalesModal, { onClose: updateBodySidebarClass });
   registerPanelOpener('handpans', () => openMyScalesModal('list'));
+  Bus.on(BUS_EVENT.OPEN_HANDPAN_SHARE, (e) => openShareFromNotification(e.detail));
+  Bus.on(BUS_EVENT.PROFILE_LOADED, resumePendingSharedHandpan);
   closeMyScalesBtn = document.getElementById('closeMyScalesBtn');
   myScalesList = document.getElementById('myScalesList');
   calBtn = document.getElementById('calBtn');
@@ -2055,6 +2146,7 @@ export function initHandpanMap() {
       const id = val.split(':')[1];
       const customHp = customHandpansCache.find(hp => hp.id === id);
       if (customHp) {
+        drawerModals['handpanSettingsDrawer']?.close();
         if (hpSettingsPanel) hpSettingsPanel.style.display = 'none';
         hpSettingsToggle?.classList.remove('active');
         if (enterCalibrationMode) {
@@ -2240,9 +2332,22 @@ export function initHandpanMap() {
     el.querySelector('.close-modal-btn')?.addEventListener('click', () => modal.close());
   });
 
-  buildScaleBtn?.addEventListener('click', () => {
+  document.getElementById('settingsMyHandpansBtn')?.addEventListener('click', () => {
     drawerModals['handpanSettingsDrawer'].close();
+    if (!currentUser) { Bus.emit(BUS_EVENT.OPEN_AUTH_MODAL); return; }
     openMyScalesModal('list');
+  });
+
+  // Straight to the new-handpan builder
+  buildScaleBtn?.addEventListener('click', async () => {
+    drawerModals['handpanSettingsDrawer'].close();
+    if (!currentUser) { Bus.emit(BUS_EVENT.OPEN_AUTH_MODAL); return; }
+    await loadAllUserCustomHandpans();
+    if (!canAccess(FEATURE.CUSTOM_SCALES, { count: customHandpansCache.length })) {
+      Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.CUSTOM_SCALES, featureId: 'feat-scales' });
+      return;
+    }
+    openHandpanForm(null);
   });
 
   document.getElementById('scalePillBtn')?.addEventListener('click', () => {

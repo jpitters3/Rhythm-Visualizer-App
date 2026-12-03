@@ -2330,7 +2330,10 @@
       <div class="drawer-content">
         <div class="setting-row">
           <label class="setting-label" for="scaleSelect">Scale</label>
-          <select id="scaleSelect" title="Choose your handpan scale"></select>
+          <div class="setting-scale-controls">
+            <select id="scaleSelect" title="Choose your handpan scale"></select>
+            <button id="settingsMyHandpansBtn" type="button" class="secondary-btn small-btn">My Handpans</button>
+          </div>
         </div>
         <span id="scaleStatus" class="setting-note" style="display:none;"></span>
 
@@ -2387,7 +2390,7 @@
           <div class="hp-customize-title">Customize</div>
           <button id="calBtn" class="secondary-btn small-btn">Adjust Tonefields</button>
           <button id="calibrateHandpanBtn" class="secondary-btn small-btn">Calibrate Handpan</button>
-          <button id="buildScaleBtn" class="primary-btn small-btn">Build Custom Scale</button>
+          <button id="buildScaleBtn" class="primary-btn small-btn">Build Custom Handpan</button>
         </div>
       </div>
     </div>
@@ -3205,6 +3208,19 @@
         <button id="shareLinkCloseBtn" class="secondary-btn">Close</button>
         <button id="shareLinkPublishBtn" class="primary-btn active" style="display:none;">Publish to Feed</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Custom handpan sharing (js/handpan-share.js) -->
+  <div id="handpanShareModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal glass-panel hp-share-modal" role="dialog" aria-labelledby="hpShareTitle">
+      <div id="hpShareTitle" class="modal-title vibrant-text">Share handpan</div>
+      <div id="hpShareBody"></div>
+    </div>
+  </div>
+  <div id="sharedHandpanModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal glass-panel hp-share-modal" role="dialog" aria-labelledby="sharedHpTitle">
+      <div id="sharedHpBody"></div>
     </div>
   </div>
 

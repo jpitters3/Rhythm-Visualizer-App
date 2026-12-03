@@ -33,9 +33,13 @@ test.describe('Custom handpan calibration', () => {
     // Short and wide: the old max-height squeezed the box and letterboxed the photo
     await page.setViewportSize({ width: 1400, height: 600 });
     await openFineTune(page);
+    // The box takes the photo's shape just after it loads
+    await expect.poll(async () => {
+      const b = await page.locator('#calCanvasContainer').boundingBox();
+      return b && b.width / b.height;
+    }).toBeCloseTo(PHOTO_ASPECT, 1);
     const box = await page.locator('#calCanvasContainer').boundingBox();
     const img = await page.locator('#calHandpanImage').boundingBox();
-    expect(box.width / box.height).toBeCloseTo(PHOTO_ASPECT, 1);
     expect(Math.abs(img.width - box.width)).toBeLessThan(2);
     expect(Math.abs(img.height - box.height)).toBeLessThan(2);
   });
