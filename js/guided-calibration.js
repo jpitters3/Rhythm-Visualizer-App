@@ -15,7 +15,8 @@
 import { openMic } from './ios-audio.js';
 import { supabase } from './supabase-client.js';
 import { openHandpanShareDialog, startSharingFields } from './handpan-share.js';
-import { trimLeadIn, uploadNoteAudio } from './note-audio.js';
+import { uploadNoteAudio } from './note-audio.js';
+import { startNoteTake, TAKE_MS } from './note-take.js';
 import { applyStudioFrame } from './studio-frame.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
@@ -38,11 +39,8 @@ let audioCtx      = null;
 let analyser      = null;
 let rafId         = null;
 
-// Recording (record mode only)
-let mediaRecorder    = null;
-let recordedChunks   = [];
-let recordingStartTime = 0;
-let noteOnsetTime    = null;
+// Recording (record mode only): js/note-take.js
+let take = null;
 
 // Detection stability
 let stableKey   = null;
@@ -53,10 +51,6 @@ const GRACE_MS  = 220;  // brief dropouts/blips shorter than this don't reset th
                          // a real note's natural volume decay and harmonic wobble means a
                          // perfectly unbroken reading is unrealistic to ever require
 
-// Recording always runs the full countdown — no early-stop-on-silence.
-// Handpan decay/room noise made "is it actually silent yet" unreliable
-// enough that a fixed duration is simpler and more predictable to use.
-const COUNTDOWN_MS = 8000;
 
 // DOM refs
 let overlay, imageEl, dotsLayer, statusEl, pitchEl, actionsEl, canvasContainer, closeBtn;
@@ -627,95 +621,69 @@ function promptNextNoteRecord() {
   document.getElementById('gcalDoneBtn').addEventListener('click', showSummary);
 }
 
-// High-bitrate opus — MediaRecorder's default bitrate is low enough to
-// visibly dull a handpan's harmonics; this is a big step up in fidelity
-// for the intermediate compressed capture (before it gets decoded and
-// re-encoded as WAV, so this is the one place any lossy loss happens).
-const RECORDER_BITS_PER_SECOND = 256000;
-
-function createNoteRecorder() {
-  const mimeType = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))
-    ? 'audio/webm;codecs=opus' : '';
-  const recorder = new MediaRecorder(micStream, {
-    ...(mimeType ? { mimeType } : {}),
-    audioBitsPerSecond: RECORDER_BITS_PER_SECOND,
-  });
-  recordedChunks = [];
-  recorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
-  recorder.onstop = handleRecordingStopped;
-  return recorder;
-}
-
 function startNoteRecording() {
   setStatus(`<h2>Listening… 🔴</h2><p>Play the note now.</p>`);
   pitchEl.innerHTML = `<span class="gcal-listening">Waiting for your note…</span>`;
-  // Pitch detection can't always get a confident read from a single tap
-  // (background noise, a note that's hard to pin down, etc.) — this gets
-  // the user unstuck instead of leaving them stranded on "Listening…"
-  // forever, by splitting pitch ID and recording into two separate steps.
+  // Pitch detection can't always get a confident read from a single tap;
+  // this splits pitch ID and recording into two steps instead of leaving
+  // the player stuck on "Listening…"
   setActions(`<button class="gcal-btn-secondary" id="gcalRetryBtn">It's not detecting the note</button>`);
   document.getElementById('gcalRetryBtn').addEventListener('click', () => {
     abortCurrentAttempt();
     promptPhaseOneDetectPitch();
   });
-
-  mediaRecorder = createNoteRecorder();
-  recordingStartTime = performance.now();
-  noteOnsetTime = null;
-  mediaRecorder.start();
-
+  take = startNoteTake(micStream, { audioCtx, waitMs: Infinity, onChange: onTakeChange });
   startDetection(onNoteConfirmedForRecording);
 }
 
 function onNoteConfirmedForRecording(detected) {
   currentDetected = detected;
-  noteOnsetTime = performance.now();
   showCountdownUI();
-  runCountdown(noteOnsetTime);
+  take?.strike();
 }
 
 function showCountdownUI() {
   const { note, octave } = currentDetected;
   pitchEl.innerHTML = `
     <div class="gcal-record-note">${note}${octave}</div>
-    <div class="gcal-countdown" id="gcalCountdown">${Math.ceil(COUNTDOWN_MS / 1000)}</div>
+    <div class="gcal-countdown" id="gcalCountdown">${Math.ceil(TAKE_MS / 1000)}</div>
     <div class="gcal-countdown-label">stay quiet for a moment…</div>
   `;
   setActions('');
 }
 
-// Always runs the full COUNTDOWN_MS, regardless of when the sound actually
-// decays — no early stop.
-function runCountdown(anchorTime) {
-  function frame() {
-    if (!mediaRecorder || mediaRecorder.state !== 'recording') return;
-
-    const elapsed = performance.now() - anchorTime;
-    const remainingMs = Math.max(0, COUNTDOWN_MS - elapsed);
+// Always the full TAKE_MS: a pan's decay and room noise make "silent yet?" unreliable
+function onTakeChange(t) {
+  if (t !== take) return;
+  if (t.phase === 'recording') {
     const countdownEl = document.getElementById('gcalCountdown');
-    if (countdownEl) countdownEl.textContent = String(Math.ceil(remainingMs / 1000));
-
-    if (elapsed >= COUNTDOWN_MS) {
-      mediaRecorder.stop();
-      return;
-    }
-
-    rafId = requestAnimationFrame(frame);
+    if (countdownEl) countdownEl.textContent = String(Math.ceil(t.remainingMs() / 1000));
+  } else if (t.phase === 'processing') {
+    stopDetection();
+    setStatus(`<h2>Processing… ⏳</h2>`);
+    pitchEl.innerHTML = '';
+    setActions('');
+  } else if (t.phase === 'review') {
+    const blob = t.blob;
+    t.release();
+    take = null;
+    showConfirmScreen(blob);
+  } else if (t.phase === 'failed') {
+    console.error('[GuidedCal] Trim/process failed:', t.error);
+    take = null;
+    setStatus(`<h2>Recording didn't come through</h2><p>${t.error?.message || 'Please try again.'}</p>`);
+    setActions(`<button class="gcal-btn-secondary" id="gcalRetryRecordBtn">Try again</button>`);
+    document.getElementById('gcalRetryRecordBtn').addEventListener('click', () => {
+      isListeningForDing ? promptDingRecord() : promptNextNoteRecord();
+    });
   }
-  rafId = requestAnimationFrame(frame);
 }
 
-// Discards whatever attempt is currently in flight (recording and/or pitch
-// detection) without processing it — used when Retry is tapped.
+// Discards the attempt in flight (recording and/or pitch detection)
 function abortCurrentAttempt() {
   stopDetection();
-  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-    mediaRecorder.onstop = null; // don't run handleRecordingStopped on a discarded attempt
-    mediaRecorder.stop();
-  }
-  mediaRecorder = null;
-  recordedChunks = [];
-  noteOnsetTime = null;
+  take?.cancel();
+  take = null;
 }
 
 // ── Recovery flow (after Retry): pitch ID and recording split into two
@@ -751,40 +719,12 @@ function promptPhaseTwoRecord() {
   document.getElementById('gcalReadyBtn').addEventListener('click', startFixedRecording);
 }
 
-// Phase two of the recovery flow: pitch is already known, so this just
-// records for a fixed COUNTDOWN_MS with no detection running alongside it.
+// Phase two of the recovery flow: the pitch is known, so record straight away
 function startFixedRecording() {
   setStatus(`<h2>Recording… 🔴</h2><p>Play the note now.</p>`);
   showCountdownUI();
-
-  mediaRecorder = createNoteRecorder();
-
-  recordingStartTime = performance.now();
-  mediaRecorder.start();
-  runCountdown(recordingStartTime);
-}
-
-async function handleRecordingStopped() {
-  stopDetection();
-  const mimeType = mediaRecorder?.mimeType || 'audio/webm';
-  const rawBlob = new Blob(recordedChunks, { type: mimeType });
-  mediaRecorder = null;
-
-  setStatus(`<h2>Processing… ⏳</h2>`);
-  pitchEl.innerHTML = '';
-  setActions('');
-
-  try {
-    const trimmedBlob = await trimLeadIn(rawBlob, audioCtx);
-    showConfirmScreen(trimmedBlob);
-  } catch (err) {
-    console.error('[GuidedCal] Trim/process failed:', err);
-    setStatus(`<h2>Recording didn't come through</h2><p>${err.message || 'Please try again.'}</p>`);
-    setActions(`<button class="gcal-btn-secondary" id="gcalRetryRecordBtn">Try again</button>`);
-    document.getElementById('gcalRetryRecordBtn').addEventListener('click', () => {
-      isListeningForDing ? promptDingRecord() : promptNextNoteRecord();
-    });
-  }
+  take = startNoteTake(micStream, { audioCtx, waitMs: Infinity, onChange: onTakeChange });
+  take.strike();
 }
 
 function showConfirmScreen(trimmedBlob) {
@@ -821,11 +761,8 @@ function showConfirmScreen(trimmedBlob) {
 }
 
 function stopRecordingIfActive() {
-  if (mediaRecorder && mediaRecorder.state === 'recording') {
-    mediaRecorder.onstop = null; // don't process a clip nobody's waiting on
-    mediaRecorder.stop();
-  }
-  mediaRecorder = null;
+  take?.cancel(); // nobody's waiting on its clip
+  take = null;
 }
 
 // ── Pitch detection ────────────────────────────────────────────────────────────

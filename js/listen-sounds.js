@@ -7,12 +7,11 @@ import { currentTake, listening, session, setTask, soundsOpen, state } from './l
 import { els, renderMode, reply } from './listen-view.js';
 import { setVisible } from './dom.js';
 import { getActiveCustomHandpan, updateCustomHandpanNoteMap } from './handpanmap.js';
-import { setNoteAudio, trimLeadIn, uploadNoteAudio } from './note-audio.js';
+import { setNoteAudio, uploadNoteAudio } from './note-audio.js';
+import { startNoteTake } from './note-take.js';
 import { getAudioCtx, hasLibrarySample, reloadLabelSample } from './noteplayer.js';
 import { currentUser, getScale } from './state.js';
 import { parseNoteName } from './voice-commands.js';
-
-const TAKE_MS = 8000; // a note's sound: the strike and its long decay (as in guided calibration)
 
 const TAKE_WAIT_MS = 15000; // give up if no strike comes
 
@@ -84,7 +83,7 @@ function renderSounds() {
     text = `Strike ${name} once and let it ring…`;
     actions = '<button type="button" class="cl-btn" data-take="cancel">Cancel</button>';
   } else if (take.phase === 'recording') {
-    const left = Math.max(0, Math.ceil((TAKE_MS - (performance.now() - take.onsetAt)) / 1000));
+    const left = Math.ceil(take.remainingMs() / 1000);
     text = `Recording ${name}… stay quiet (${left})`;
     actions = '<button type="button" class="cl-btn" data-take="cancel">Cancel</button>';
   } else if (take.phase === 'review') {
@@ -113,72 +112,35 @@ export async function startTake(label) {
   if (!listening()) await startMic();
   const stream = getMicStream();
   if (!stream || !soundsOpen()) return;
-  const mimeType = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
-  const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 256000 });
-  const take = { label: normLabel(label), phase: 'waiting', recorder, chunks: [], startedAt: performance.now(), onsetAt: 0, timer: null, blob: null, url: null, heard: new Set() };
-  recorder.ondataavailable = (e) => { if (e.data.size) take.chunks.push(e.data); };
-  recorder.start();
-  take.timer = setInterval(tickTake, 250);
+  const take = startNoteTake(stream, { audioCtx: getAudioCtx(), waitMs: TAKE_WAIT_MS, onChange: onTakeChange });
+  take.label = normLabel(label);
+  take.heard = new Set(); // notes the listener heard during the take
   setTake(take);
   renderMode();
 }
 
-function startTakeCountdown() {
-  const take = currentTake();
-  take.phase = 'recording';
-  take.onsetAt = performance.now();
-  take.heard.clear();
-  renderMode();
-}
-
-function tickTake() {
-  const take = currentTake();
-  if (!take) return;
-  const now = performance.now();
-  if (take.phase === 'waiting' && now - take.startedAt > TAKE_WAIT_MS) {
-    cancelTake();
+function onTakeChange(take) {
+  if (currentTake() !== take || take.phase === 'cancelled') return; // cancelTake redraws
+  if (take.phase === 'timeout') {
+    setTake(null);
     reply('Didn’t hear a strike. Tap the note to try again.', { tone: 'warn' });
     renderMode();
-    return;
-  }
-  if (take.phase === 'recording' && now - take.onsetAt >= TAKE_MS) {
-    finishTake();
-    return;
-  }
-  renderSounds();
-}
-
-function finishTake() {
-  const take = currentTake();
-  clearInterval(take.timer);
-  take.phase = 'processing';
-  take.recorder.onstop = async () => {
-    if (currentTake() !== take) return;
-    try {
-      const raw = new Blob(take.chunks, { type: take.recorder.mimeType || 'audio/webm' });
-      take.blob = await trimLeadIn(raw, getAudioCtx());
-      take.url = URL.createObjectURL(take.blob);
-      take.phase = 'review';
-    } catch (err) {
-      console.error('Note sound processing failed', err);
-      setTake(null);
-      reply('That recording didn’t come through. Tap the note to try again.', { tone: 'warn' });
-    }
+  } else if (take.phase === 'failed') {
+    console.error('Note sound processing failed', take.error);
+    setTake(null);
+    reply('That recording didn’t come through. Tap the note to try again.', { tone: 'warn' });
     renderMode();
-  };
-  take.recorder.stop();
-  renderMode();
+  } else if (take.phase === 'waiting' || take.phase === 'recording') {
+    renderSounds();
+  } else {
+    renderMode();
+  }
 }
 
 function cancelTake() {
   const take = currentTake();
   if (!take) return;
-  clearInterval(take.timer);
-  if (take.recorder.state !== 'inactive') {
-    take.recorder.onstop = null;
-    take.recorder.stop();
-  }
-  if (take.url) URL.revokeObjectURL(take.url);
+  take.cancel();
   setTake(null);
 }
 
@@ -203,7 +165,7 @@ async function saveTake() {
     reply('Couldn’t save that sound. Check your connection and try again.', { tone: 'warn' });
   }
   if (currentTake() === take) {
-    URL.revokeObjectURL(take.url);
+    take.release();
     setTake(null);
   }
   renderMode();
@@ -215,7 +177,13 @@ export const soundsFeature = {
     if (take) take.heard.add(label); // a note's sound being recorded
     return !!take;
   },
-  onLevel: (rms) => { if (currentTake()?.phase === 'waiting' && rms > TAKE_ONSET_RMS) startTakeCountdown(); },
+  onLevel: (rms) => {
+    const take = currentTake();
+    if (take?.phase === 'waiting' && rms > TAKE_ONSET_RMS) {
+      take.heard.clear();
+      take.strike();
+    }
+  },
   beforeStop: cancelTake,
   beforeLive: cancelTake,
   render: renderSounds,

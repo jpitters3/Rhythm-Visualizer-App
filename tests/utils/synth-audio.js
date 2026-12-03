@@ -117,6 +117,12 @@ const RECORDINGS = {
     [2.5, 3.7, 4.9].forEach(t => note(buf, t, 'E4'));
     return buf;
   },
+  // One note struck every 1.5 s for a minute: whenever a screen listens, it hears it
+  strikes({ name = 'D3' } = {}) {
+    const buf = track(60);
+    for (let t = 0.5; t < 59; t += 1.5) note(buf, t, name);
+    return buf;
+  },
   silence() {
     return track(60);
   },
@@ -152,10 +158,11 @@ function recording(name, options = {}) {
   return file;
 }
 
-// Launch options that make Chromium's mic play the recording once
-function fakeMic(file) {
+// Launch options that make Chromium's mic play the recording once (from launch),
+// or over and over with loop (steady strikes, heard whenever a test listens)
+function fakeMic(file, { loop = false } = {}) {
   return {
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${file}%noloop`],
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${file}${loop ? '' : '%noloop'}`],
   };
 }
 
