@@ -46,6 +46,7 @@ import { initGames } from './games.js';
 import { initHandpanGames } from './handpan-games.js';
 import { initChordListen } from './chord-listen.js';
 import { initClients } from './clients.js';
+import { preferMediaPlayback } from './ios-audio.js';
 import { initManageCourses } from './manage-courses.js';
 import { initCourseLinks, openCourseFromURL } from './course-links.js';
 import { initPracticeReminders } from './practice-reminders.js';
@@ -200,6 +201,7 @@ export function restorePrefs() {
 
 function setupAudioUnlock() {
   console.log('[Init] setupAudioUnlock called - attaching listeners');
+  preferMediaPlayback(); // iPhone silent switch must not mute the app
   const unlock = () => {
     console.log('[Init] Global audio unlock triggered');
     unlockAudio();

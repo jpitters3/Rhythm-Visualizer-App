@@ -8,6 +8,7 @@
 // after a strike every pitch heard gets a vote, and only the strongest counts.
 // While it rings, its other octaves are ignored unless clearly struck. Multi-note
 // (beta) instead counts everything heard in the strike.
+import { openMic as requestMic } from './ios-audio.js';
 import { getAudioCtx } from './noteplayer.js';
 import { autoCorrelate, findClosestScaleNote } from './transcription.js';
 import { getScale } from './state.js';
@@ -91,11 +92,11 @@ const pitchClass = freq => ((Math.round(12 * Math.log2(freq / 440)) % 12) + 12 +
 
 async function openMic(audioCtx) {
   try {
-    return await navigator.mediaDevices.getUserMedia({
+    return await requestMic({
       audio: { sampleRate: audioCtx.sampleRate, echoCancellation: false, autoGainControl: false, noiseSuppression: false },
     });
   } catch {
-    return navigator.mediaDevices.getUserMedia({ audio: true });
+    return requestMic({ audio: true });
   }
 }
 

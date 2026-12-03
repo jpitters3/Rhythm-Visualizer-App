@@ -4,6 +4,7 @@
 // (tied to the shared `isListening` flag), which would run in parallel and
 // fight over the same grid. This keeps its own mic stream/analyser so the
 // two systems never interact.
+import { openMic as requestMic } from './ios-audio.js';
 import { getAudioCtx } from './noteplayer.js';
 
 const BUFSIZE = 2048;
@@ -55,9 +56,9 @@ async function openMic(audioCtx) {
     },
   };
   try {
-    return await navigator.mediaDevices.getUserMedia(constraints);
+    return await requestMic(constraints);
   } catch {
-    return await navigator.mediaDevices.getUserMedia({ audio: true });
+    return await requestMic({ audio: true });
   }
 }
 

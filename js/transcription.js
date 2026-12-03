@@ -1,3 +1,4 @@
+import { openMic } from './ios-audio.js';
 import { unlockAudio, getAudioCtx, addTickObserver, stop, start } from './noteplayer.js';
 import { Modal } from './modal.js';
 import { activeGrid } from './grid-context.js';
@@ -113,10 +114,10 @@ export async function turnOnMic() {
 
         let stream;
         try {
-            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            stream = await openMic(constraints);
         } catch (e) {
             console.warn("Could not get matching sample rate, trying default", e);
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream = await openMic({ audio: true });
         }
 
         micStream = stream;

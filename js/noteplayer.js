@@ -1,4 +1,5 @@
 /* ==== Audio and musical functionality including scales ==== */
+import { keepSoundOnInSilentMode } from './ios-audio.js';
 import { gridA, gridB } from './grid-context.js';
 import { setBeatsState, setSubdivisionState } from './rhythm-core.js';
 import { supabase } from './supabase-client.js';
@@ -137,6 +138,7 @@ export function setVolume(type, val) {
 export async function unlockAudio() {
   console.log('[Audio] unlockAudio called');
   audioUnlocked = true;
+  keepSoundOnInSilentMode(); // needs this user gesture on older iOS
   await ensureAudio();
   startAudioHardwareKeepAlive();
   return preloadAudioSamples();

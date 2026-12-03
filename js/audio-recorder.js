@@ -3,6 +3,7 @@
  * Handles the MediaRecorder API for capturing raw user audio clips directly from the microphone.
  */
 
+import { openMic } from './ios-audio.js';
 import fixWebmDuration from './fix-webm-duration.js';
 import { getAudioCtx, unlockAudio } from './noteplayer.js';
 import { micStream } from './transcription.js';
@@ -53,7 +54,7 @@ export async function startRawAudioRecording(onStop, { stream: givenStream = nul
     } else {
       try {
         // First try with exact sample rate to prevent CoreAudio reset freezes on Mac
-        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        stream = await openMic(constraints);
       } catch (e) {
         console.warn("Could not get matching sample rate, trying default settings", e);
         // Fallback 1: remove the sampleRate constraint
@@ -66,11 +67,11 @@ export async function startRawAudioRecording(onStop, { stream: givenStream = nul
         };
 
         try {
-          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          stream = await openMic(constraints);
         } catch (e2) {
           console.warn("Could not disable processing, trying bare minimum", e2);
           // Fallback 2: The device rejects specific processing constraints entirely
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream = await openMic({ audio: true });
         }
       }
     }

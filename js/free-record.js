@@ -1,3 +1,4 @@
+import { openMic } from './ios-audio.js';
 import { getAudioCtx, unlockAudio, playNoteByLabel, getVolume, setBeats, setSubdivision } from './noteplayer.js';
 import { getScale, isListening, activeGrid } from './state.js';
 import { turnOffMic, startCountdown } from './transcription.js';
@@ -297,7 +298,7 @@ async function startRecording() {
     const audioCtx = getAudioCtx();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
 
-    frStream = await navigator.mediaDevices.getUserMedia({
+    frStream = await openMic({
       audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false }
     });
     frAnalyser = audioCtx.createAnalyser();

@@ -7,6 +7,7 @@
 // reimplementing them — autoCorrelate (Hz) and findClosestScaleNote (Hz ->
 // the current scale's note label) are the exact functions transcription.js
 // itself uses.
+import { openMic as requestMic } from './ios-audio.js';
 import { getAudioCtx } from './noteplayer.js';
 import { autoCorrelate, findClosestScaleNote } from './transcription.js';
 
@@ -60,9 +61,9 @@ async function openMic(audioCtx) {
     },
   };
   try {
-    return await navigator.mediaDevices.getUserMedia(constraints);
+    return await requestMic(constraints);
   } catch {
-    return await navigator.mediaDevices.getUserMedia({ audio: true });
+    return await requestMic({ audio: true });
   }
 }
 

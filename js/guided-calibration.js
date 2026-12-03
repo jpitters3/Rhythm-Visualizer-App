@@ -12,6 +12,7 @@
 // Progress autosaves after every confirmed note, so closing partway through
 // and reopening later resumes instead of restarting.
 
+import { openMic } from './ios-audio.js';
 import { supabase } from './supabase-client.js';
 import { trimLeadIn, uploadNoteAudio } from './note-audio.js';
 
@@ -792,7 +793,7 @@ async function startMic() {
     // (looks exactly like "not listening"), even though it's fine for a
     // synthetic/fixed-level test signal that doesn't depend on real gain
     // staging the way an actual microphone does.
-    micStream = await navigator.mediaDevices.getUserMedia({
+    micStream = await openMic({
       audio: { echoCancellation: false, autoGainControl: true, noiseSuppression: false },
       video: false,
     });

@@ -3,6 +3,7 @@
 // (phrase, recording, note) with drag-and-drop reorder, mic recording,
 // and sequential playback that auto-advances after each phrase loop.
 
+import { openMic } from './ios-audio.js';
 import { migratePatternState } from './rhythm-core.js';
 import { ACCENT } from './brand.js';
 import { Sidepanel } from './sidepanel.js';
@@ -770,7 +771,7 @@ async function startRecording(sectionId) {
   if (mediaRecorder) return;
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
+    stream = await openMic({
       audio: {
         echoCancellation: false,
         autoGainControl: false,
