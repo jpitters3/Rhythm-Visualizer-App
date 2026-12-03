@@ -1,5 +1,6 @@
 // @ts-check
 const { test, expect } = require('./fixtures');
+const { appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
 const { checkPublish, compareCourses, courseSlug, isTestCourse, moveStorageUrl, planCopy } =
   require('../supabase/functions/course-sync/plan.ts');
 
@@ -17,11 +18,13 @@ test.describe('course-sync rules', () => {
     const titles = ['🍂 Fall Into Flow 2026 🍂', 'Rhythm & Flow • April 2026', 'Course 1: Basics', 'Café Grooves'];
     expect(titles.map(courseSlug)).toEqual(['fall-into-flow-2026', 'rhythm-flow-april-2026', 'course-1-basics', 'cafe-grooves']);
 
+    if (SOURCE_MODULES_ONLY) return; // the app half imports app modules: dev server only
     await page.goto('/');
-    const appSlugs = await page.evaluate(async (list) => {
-      const { courseSlug: appSlug } = await import('/js/course-links.js');
+    const url = await appModuleUrl(page, '/js/course-links.js');
+    const appSlugs = await page.evaluate(async ({ url, list }) => {
+      const { courseSlug: appSlug } = await import(url);
       return list.map(appSlug);
-    }, titles);
+    }, { url, list: titles });
     expect(appSlugs).toEqual(titles.map(courseSlug));
   });
 

@@ -2,6 +2,7 @@
 // A lesson can link to a Handpan Game or Panafide page (lessons.app_link,
 // js/app-links.js); the lesson player shows it as a button.
 const { test, expect } = require('./fixtures');
+const { appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
 const { seedCourse, enroll, deleteCourse } = require('./utils/seed-helper');
 const { supabaseAdmin } = require('./utils/auth-helper');
@@ -9,9 +10,11 @@ const { supabaseAdmin } = require('./utils/auth-helper');
 test.describe('Lesson app links', () => {
   test('link rules: only Panafide destinations, with readable button labels', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'pure logic; one project is enough');
+    test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
     await page.goto('/');
-    const result = await page.evaluate(async () => {
-      const { cleanCustomLink, appLinkLabel, isPickedLink } = await import('/js/app-links.js');
+    const url = await appModuleUrl(page, '/js/app-links.js');
+    const result = await page.evaluate(async (url) => {
+      const { cleanCustomLink, appLinkLabel, isPickedLink } = await import(url);
       return {
         hash: cleanCustomLink(' #library '),
         path: cleanCustomLink('/?course=fall-into-flow-2026'),
@@ -25,7 +28,7 @@ test.describe('Lesson app links', () => {
         unknownGame: appLinkLabel('game:nope'),
         picked: isPickedLink('game:rhythm-ear'),
       };
-    });
+    }, url);
     expect(result).toEqual({
       hash: '#library',
       path: '/?course=fall-into-flow-2026',

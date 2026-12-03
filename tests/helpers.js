@@ -215,4 +215,15 @@ async function toggleItemCard(card) {
   await card.locator('[data-action="item-toggle"]').evaluate((/** @type {HTMLElement} */ el) => el.click());
 }
 
-module.exports = { phraseAction, clearGrid, gotoStudio, openMobileControlsIfNeeded, closeMobileControlsIfNeeded, setBpm, clickMetroToggle, openNavIfNeeded, toggleItemCard, navigateTo, openNavPanel };
+// Tests that import app source modules in the page only work on the dev
+// server: CI tests the built site, where /js/*.js doesn't exist.
+const SOURCE_MODULES_ONLY = !!process.env.CI;
+
+// The URL the page loaded a source module from: Vite adds ?t=… once a file
+// has changed, and importing the bare path would give a second, separate copy.
+async function appModuleUrl(page, path) {
+  return page.evaluate((p) => performance.getEntriesByType('resource')
+    .map(e => e.name).find(n => new URL(n).pathname === p) ?? p, path);
+}
+
+module.exports = { SOURCE_MODULES_ONLY, appModuleUrl, phraseAction, clearGrid, gotoStudio, openMobileControlsIfNeeded, closeMobileControlsIfNeeded, setBpm, clickMetroToggle, openNavIfNeeded, toggleItemCard, navigateTo, openNavPanel };

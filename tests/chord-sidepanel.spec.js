@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('./fixtures');
-const { gotoStudio, openMobileControlsIfNeeded } = require('./helpers');
+const { gotoStudio, openMobileControlsIfNeeded, appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
 
 // Chords sidepanel (js/chord-sidepanel.js) + full-screen stage (js/chord-stage.js).
 
@@ -45,12 +45,14 @@ test.describe('Chords sidepanel', () => {
   // Slow loads (Mobile Safari under a full run) can open the panel before the
   // pan's scale is known; the song used to vanish when the scale arrived.
   test('a song started before the scale is known survives the pan loading', async ({ page }) => {
-    const scale = await page.evaluate(async () => {
-      const state = await import('/js/state.js');
+    test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
+    const stateUrl = await appModuleUrl(page, '/js/state.js');
+    const scale = await page.evaluate(async (url) => {
+      const state = await import(url);
       const name = state.getSelectedScaleName();
       state.setSelectedScaleName('');
       return name;
-    });
+    }, stateUrl);
     await openChordPanel(page);
     await page.fill('#csSongTitle', 'Early song');
     const item = page.locator('#chordList .cs-chord-item').first();
@@ -58,11 +60,11 @@ test.describe('Chords sidepanel', () => {
     await item.locator('.cs-chord-add-btn').click();
     await expect(slots(page, 0).locator('.cs-slot-name')).toHaveCount(1);
 
-    await page.evaluate(async (name) => {
-      const state = await import('/js/state.js');
+    await page.evaluate(async ({ url, name }) => {
+      const state = await import(url);
       state.setSelectedScaleName(name);
       dispatchEvent(new Event('handpan-loaded'));
-    }, scale);
+    }, { url: stateUrl, name: scale });
     await page.waitForTimeout(300); // past the panel's 100ms settle delay
 
     await expect(page.locator('#csSongTitle')).toHaveValue('Early song');

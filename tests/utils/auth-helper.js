@@ -12,6 +12,9 @@ const supabaseAdmin = createClient(
 // any a test leaves behind, even when it times out.
 const liveTestUsers = new Set();
 const trackedTestUsers = () => [...liveTestUsers];
+// For a user shared by many tests (a worker fixture): the per-test cleanup
+// leaves it alone, and whoever shares it deletes it.
+const shareTestUser = (userId) => { liveTestUsers.delete(userId); };
 
 const TEST_USER_EMAIL = /^test\.user\.\d{13}\.\d+@example\.com$/;
 const PRODUCTION_PROJECT = 'ycdlqkaymkgpbpgtqubs';
@@ -118,4 +121,4 @@ async function loginAsTestUser(page, testUser) {
   }
 }
 
-module.exports = { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin, trackedTestUsers, sweepTestUsers };
+module.exports = { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin, trackedTestUsers, shareTestUser, sweepTestUsers };

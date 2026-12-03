@@ -5,7 +5,7 @@
 const base = require('./fixtures');
 const { recording, fakeMic } = require('./utils/synth-audio');
 const { createClient } = require('@supabase/supabase-js');
-const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
+const { createTestUser, deleteTestUser, loginAsTestUser, shareTestUser, supabaseAdmin } = require('./utils/auth-helper');
 
 // A browser plays its fake-mic file once, and launch options can't change per
 // group, so `listen` is a page in a browser of its own, with that group's
@@ -17,6 +17,7 @@ const test = base.test.extend({
   asAdmin: [true, { option: true }],
   adminSession: [async ({}, use) => {
     const admin = await createTestUser(true);
+    shareTestUser(admin.user.id); // used by every test in this worker; deleted below
     const client = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
     const { data, error } = await client.auth.signInWithPassword({ email: admin.email, password: admin.password });
     if (error) throw error;
