@@ -17,7 +17,9 @@ async function setNote(page, index, note) {
   // Signed out, the first note brings up a one-time "create an account" notice
   const notice = page.locator('#confirmModal.open', { hasText: "isn't lost" });
   if (await notice.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
-    await page.click('#confirmCancelBtn');
+    // gotoStudio()'s locator handler also closes this notice (it shows "Sign Up /
+    // Sign In") and can win the race, leaving no button to click.
+    await page.locator('#confirmCancelBtn').click({ timeout: 2000 }).catch(() => {});
     await expect(notice).toBeHidden();
   }
 }
