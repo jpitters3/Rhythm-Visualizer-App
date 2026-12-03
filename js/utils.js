@@ -72,3 +72,12 @@ export function escapeHtml(text) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
+
+// The reason an edge function gave, not supabase-js's generic "non-2xx status code"
+export async function edgeFunctionError(err, fallback = 'Something went wrong') {
+  try {
+    const body = await err?.context?.json?.();
+    if (body?.error) return String(body.error);
+  } catch { /* no JSON body */ }
+  return err?.message || fallback;
+}

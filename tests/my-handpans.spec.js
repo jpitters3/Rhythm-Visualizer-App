@@ -1,6 +1,7 @@
 // @ts-check
 // My Handpans: the left sidepanel listing a player's custom handpans (was the
 // My Scales modal), with photo cards, Use and Duplicate.
+const path = require('path');
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
 
@@ -54,6 +55,33 @@ test.describe('My Handpans', () => {
 
     await page.locator('#closeMyScalesBtn').click();
     await expect(panel).not.toHaveClass(/open/);
+  });
+
+  test('a failed background removal still creates the handpan, with the real reason', async ({ page }) => {
+    // As remove.bg answers when the account is out of credits
+    await page.route('**/functions/v1/remove-background', route => route.fulfill({
+      status: 500, contentType: 'application/json',
+      body: JSON.stringify({ error: 'remove.bg error (402): Insufficient credits' }),
+    }));
+    await page.evaluate(() => document.getElementById('myScalesBtn')?.click());
+    await page.locator('#createHandpanBtn').click();
+    await page.fill('#hpBuilderName', 'Fallback Makers');
+    await page.fill('#hpScaleName', 'C Major');
+    await page.setInputFiles('#hpTopImage', path.join(__dirname, '../public/assets/images/handpan-for-groovepan.png'));
+    await page.locator('#saveNewHandpanBtn').click();
+
+    const notice = page.locator('#confirmModal');
+    await expect(notice).toHaveClass(/open/, { timeout: 15000 });
+    await expect(notice).toContainText("couldn't remove your photo's background");
+    await expect(notice).toContainText('Insufficient credits'); // not "non-2xx status code"
+    await page.locator('#confirmOkBtn').click();
+
+    await expect(page.locator('#guidedCalOverlay')).toBeVisible({ timeout: 15000 }); // on to setup
+    const { data } = await supabaseAdmin.from('user_handpans').select('top_image_url').eq('user_id', user.user.id).eq('builder', 'Fallback Makers').single();
+    expect(data.top_image_url).toContain('/handpan-images/');
+    const photo = await fetch(data.top_image_url);
+    expect(photo.ok).toBe(true);
+    await supabaseAdmin.storage.from('handpan-images').remove([data.top_image_url.split('/handpan-images/')[1]]);
   });
 
   test('Duplicate adds a copy, and Use switches the Studio to it', async ({ page }) => {

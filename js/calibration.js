@@ -2,6 +2,7 @@
 import { supabase } from './supabase-client.js';
 import { alert } from './alert.js';
 import { applyStudioFrame } from './studio-frame.js';
+import { edgeFunctionError } from './utils.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -655,7 +656,7 @@ async function autoDetectTonefields() {
       if (fnError.message?.includes('GOOGLE_AI_API_KEY')) {
         throw new Error("AI Setup Required: Please set your GOOGLE_AI_API_KEY in Supabase secrets.");
       }
-      throw new Error(fnError.message || 'Server AI failed');
+      throw new Error(await edgeFunctionError(fnError, 'Server AI failed'));
     }
 
     if (!data || !data.tonefields || data.tonefields.length === 0) {

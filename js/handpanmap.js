@@ -1,5 +1,5 @@
 import { setCaret } from './range-selection.js';
-import { spellNote, escapeHtml } from './utils.js';
+import { spellNote, escapeHtml, edgeFunctionError } from './utils.js';
 import { Modal } from './modal.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from './sidepanel.js';
 import { updateUserLabelPreference, currentProfile, loadCurrentProfile } from './profile.js';
@@ -1736,25 +1736,33 @@ function attachCreationListeners() {
     try {
       let topUrl = null;
       let bottomUrl = null;
+      let backgroundProblem = null; // why a photo kept its background, if one did
 
       // Run a file through background removal then upload to storage.
       // Camera blobs already had background removed at capture time — skip for those.
       // Accepts a pre-read ArrayBuffer (for file inputs) or a Blob (for camera captures).
-      async function processAndUpload(bufferOrBlob, isCamera, suffix) {
+      // If removal fails, the original photo is used: a background never blocks a handpan.
+      async function processAndUpload(bufferOrBlob, isCamera, suffix, fileType) {
         let blobToUpload;
         if (isCamera) {
           blobToUpload = bufferOrBlob;
         } else {
-          // Must send as ArrayBuffer — SDK serializes Blob/File as JSON otherwise.
-          const { data: result, error: fnError } = await supabase.functions.invoke('remove-background', {
-            body: bufferOrBlob,
-            headers: { 'Content-Type': 'application/octet-stream' },
-          });
-          if (fnError) throw new Error(fnError.message || 'Background removal failed');
-          if (result?.error) throw new Error(result.error);
-          if (!result?.image) throw new Error('Unexpected response from background removal service');
-          const res = await fetch(result.image);
-          blobToUpload = await res.blob();
+          try {
+            // Must send as ArrayBuffer — SDK serializes Blob/File as JSON otherwise.
+            const { data: result, error: fnError } = await supabase.functions.invoke('remove-background', {
+              body: bufferOrBlob,
+              headers: { 'Content-Type': 'application/octet-stream' },
+            });
+            if (fnError) throw new Error(await edgeFunctionError(fnError, 'Background removal failed'));
+            if (result?.error) throw new Error(result.error);
+            if (!result?.image) throw new Error('Unexpected response from background removal service');
+            const res = await fetch(result.image);
+            blobToUpload = await res.blob();
+          } catch (err) {
+            console.warn('Background removal failed; using the original photo:', err);
+            backgroundProblem = err.message;
+            blobToUpload = new Blob([bufferOrBlob], { type: fileType || 'image/jpeg' });
+          }
         }
         const fileName = `${currentUser.id}_${Date.now()}_${suffix}.png`;
         const { error: uploadError } = await supabase.storage.from('handpan-images').upload(fileName, blobToUpload);
@@ -1766,15 +1774,18 @@ function attachCreationListeners() {
       // 1. Upload Top Image (prioritize camera capture)
       if (capturedTopBlob || topFileBuffer) {
         saveNewHandpanBtn.textContent = 'Removing background...';
-        topUrl = await processAndUpload(capturedTopBlob || topFileBuffer, !!capturedTopBlob, 'top');
+        topUrl = await processAndUpload(capturedTopBlob || topFileBuffer, !!capturedTopBlob, 'top', topImageFile?.type);
       }
 
       // 2. Upload Bottom Image (prioritize camera capture)
       if (capturedBottomBlob || bottomFileBuffer) {
         saveNewHandpanBtn.textContent = 'Removing background...';
-        bottomUrl = await processAndUpload(capturedBottomBlob || bottomFileBuffer, !!capturedBottomBlob, 'bottom');
+        bottomUrl = await processAndUpload(capturedBottomBlob || bottomFileBuffer, !!capturedBottomBlob, 'bottom', bottomImageFile?.type);
       }
 
+      if (backgroundProblem) {
+        await alert(`We couldn't remove your photo's background, so it's saved as taken. Your handpan works the same.\n\n(${backgroundProblem})`);
+      }
 
       if (editingHandpanId) {
         // --- UPDATE ---
@@ -2575,7 +2586,7 @@ function initCameraUI() {
         body: await blob.arrayBuffer(),
         headers: { 'Content-Type': 'application/octet-stream' },
       });
-      if (fnError) throw new Error(fnError.message || 'Server AI failed');
+      if (fnError) throw new Error(await edgeFunctionError(fnError, 'Server AI failed'));
       if (result?.error) throw new Error(result.error);
       if (!result?.image) throw new Error('Server returned invalid data format.');
       const dataUrlToUse = result.image;
