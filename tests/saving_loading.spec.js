@@ -42,10 +42,12 @@ test.describe('Pattern Management', () => {
 
     // 1. Create a Pattern
     const cell0 = page.locator('.cell').nth(0);
-    await cell0.click();
-    // Wait for the cell to actually take the selection before typing — on
-    // Mobile Safari a keypress right after the tap can land before it does.
-    await expect(cell0).toHaveClass(/selected/);
+    // Tap until the selection holds: on Mobile Safari the grid can redraw just
+    // after sign-in (the profile arriving) and drop a selection made before it.
+    await expect(async () => {
+      await cell0.click();
+      await expect(cell0).toHaveClass(/selected/, { timeout: 1500 });
+    }).toPass({ timeout: 10000 });
     await page.keyboard.press('1');
     await expect(cell0.locator('.inner')).toHaveText('1');
 
