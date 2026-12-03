@@ -739,6 +739,13 @@ function renderMyScalesList() {
       openHandpanForm(hp);
     };
 
+    const duplicateBtn = document.createElement('button');
+    duplicateBtn.innerHTML = '⧉';
+    duplicateBtn.className = 'icon-btn';
+    duplicateBtn.title = 'Duplicate';
+    duplicateBtn.setAttribute('aria-label', `Duplicate ${hp.name}`);
+    duplicateBtn.onclick = () => duplicateHandpan(hp);
+
     // Reorder Buttons
     const isFirst = index === 0;
     const isLast = index === customHandpansCache.length - 1;
@@ -784,12 +791,44 @@ function renderMyScalesList() {
     delBtn.title = 'Delete';
     delBtn.onclick = () => deleteUserHandpan(hp.id);
 
-    actionsDiv.append(editBtn, upBtn, downBtn, mapBtn, delBtn);
+    actionsDiv.append(editBtn, duplicateBtn, upBtn, downBtn, mapBtn, delBtn);
     item.append(nameDiv, actionsDiv);
     myScalesList.appendChild(item);
   });
 }
 
+
+// A copy of one of your own handpans, to try changes on. Its photos and
+// recorded sounds are shared with the original, not copied (the database
+// links the sounds; see 20261203000000_sound_samples.sql).
+async function duplicateHandpan(hp) {
+  if (!canAccess(FEATURE.CUSTOM_SCALES, { count: customHandpansCache.length })) {
+    Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.CUSTOM_SCALES, featureId: 'feat-scales' });
+    return;
+  }
+  const scaleName = `${hp.scale_name || hp.name} (copy)`;
+  const { data, error } = await supabase.from('user_handpans').insert({
+    user_id: currentUser.id,
+    name: hp.builder ? `${hp.builder} ${scaleName}` : scaleName,
+    builder: hp.builder,
+    scale_name: scaleName,
+    top_image_url: hp.top_image_url,
+    bottom_image_url: hp.bottom_image_url,
+    image_rotation: hp.image_rotation || 0,
+    bottom_image_rotation: hp.bottom_image_rotation || 0,
+    note_map: structuredClone(hp.note_map || []),
+    sort_order: customHandpansCache.length,
+    is_active: true,
+    copied_from: { env: 'self', id: hp.id },
+  }).select().single();
+  if (error) {
+    console.error('Duplicate failed:', error);
+    await alert(`Couldn't duplicate this handpan: ${error.message}`);
+    return;
+  }
+  customHandpansCache = [...customHandpansCache, data];
+  renderMyScalesList();
+}
 
 async function swapHandpanOrder(indexA, indexB) {
   if (indexA < 0 || indexB < 0 || indexA >= customHandpansCache.length || indexB >= customHandpansCache.length) return;

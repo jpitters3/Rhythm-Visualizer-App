@@ -105,7 +105,31 @@ export async function uploadNoteAudio(handpan, note, wavBlob) {
     .insert({ user_handpan_id: handpan.id, storage_path: fileName });
   if (linkError) throw linkError;
 
+  await registerSound(handpan, note, fileName, wavBlob);
   return fileName;
+}
+
+// Every recording is also a sound of its own (sound_samples), kept for good
+// and shared by reference between a handpan and its copies. The note_map's
+// audio_url is linked to it by a database trigger. Never fatal: playback only
+// needs the file and its handpan_audio_recordings row above.
+async function registerSound(handpan, note, storagePath, blob) {
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    const sha256 = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+    const { error } = await supabase.from('sound_samples').insert({
+      storage_path: storagePath,
+      sha256,
+      note: note.note,
+      octave: Number(note.octave),
+      recorded_on_handpan: handpan.id,
+      builder: handpan.builder || null,
+      scale_name: handpan.scale_name || null,
+    });
+    if (error) throw error;
+  } catch (err) {
+    console.warn('[note-audio] Sound not added to the library:', err.message || err);
+  }
 }
 
 // Whether a note_map entry is the note the pan calls `label` (js/handpanmap.js

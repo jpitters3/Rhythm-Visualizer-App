@@ -581,9 +581,22 @@ test.describe('Note sounds', () => {
       saved = row.note_map.find(t => t.assignedNumber === '5').audio_url;
       expect(saved).toMatch(/^E4_dkurd_[0-9a-f]{8}_\d{5}\.wav$/);
       expect(row.note_map.filter(t => t.audio_url?.startsWith('test-placeholder'))).toHaveLength(7);
+
+      // The recording joined the sound library, linked to this handpan's note 5
+      const { data: sound } = await supabaseAdmin.from('sound_samples')
+        .select('id, note, octave, sha256, recorded_on_handpan, recorded_by').eq('storage_path', saved).single();
+      expect(sound).toMatchObject({ note: 'E', octave: 4, recorded_on_handpan: hp.id, recorded_by: user.user.id });
+      expect(sound.sha256).toMatch(/^[0-9a-f]{64}$/);
+      const { data: link } = await supabaseAdmin.from('handpan_sounds')
+        .select('sound_id').eq('user_handpan_id', hp.id).eq('note_label', '5').single();
+      expect(link.sound_id).toBe(sound.id);
     } finally {
-      if (saved) await supabaseAdmin.storage.from('handpan-audio').remove([saved]);
-      await deleteTestUser(user.user.id);
+      await deleteTestUser(user.user.id); // its handpan and links go with it
+      if (saved) {
+        // A test recording isn't a real sound: take it out of the library too
+        await supabaseAdmin.from('sound_samples').delete().eq('storage_path', saved);
+        await supabaseAdmin.storage.from('handpan-audio').remove([saved]);
+      }
     }
   });
 });
