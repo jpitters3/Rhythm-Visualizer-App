@@ -5,6 +5,7 @@ import { applyStudioFrame } from './studio-frame.js';
 import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
+import { drawPerimeterNotes, dragAroundPerimeter } from './perimeter-arc.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -72,20 +73,13 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
   currentHandpanId = handpanData.id;
   currentHandpanId = handpanData.id;
   currentNoteMap = handpanData.note_map || [];
-  currentCalibrationSide = 'top'; // Reset
+  // The merged view first, as in the Studio, when there are bottom notes
+  currentCalibrationSide = currentNoteMap.some(t => t.side === 'bottom') ? 'merged' : 'top';
 
   // Reset UI
   if (calHandpanName) calHandpanName.textContent = `Calibrating: ${handpanData.name}`;
 
-  // Helper to load image
   loadCalibrationImage(handpanData.top_image_url);
-
-  // Bottom notes can be placed with or without a bottom photo
-  const flipBtn = document.getElementById('calFlipBtn');
-  if (flipBtn) {
-    flipBtn.style.display = 'block';
-    flipBtn.onclick = () => toggleCalibrationSide();
-  }
   updateSideUI();
 }
 
@@ -94,9 +88,19 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
 // where a note sits around the edge matters.
 const bottomPhotoMissing = () => currentCalibrationSide === 'bottom' && !currentHandpanData?.bottom_image_url;
 
+// The photo shown: the bottom one only in the Bottom view (merged shows the top)
+const photoSide = () => (currentCalibrationSide === 'bottom' ? 'bottom' : 'top');
+
+const SIDE_HINTS = {
+  merged: 'Merged view · bottom notes sit around the edge. Drag one to move it around the rim.',
+  bottom: 'Bottom notes',
+  bottomNoPhoto: 'Bottom notes · no bottom photo, so this is the top seen from below. Place each note where it sits around the edge.',
+};
+
 function updateSideUI() {
-  const flipBtn = document.getElementById('calFlipBtn');
-  if (flipBtn) flipBtn.textContent = currentCalibrationSide === 'top' ? 'Bottom notes' : 'Top notes';
+  document.querySelectorAll('#calViewSwitch [data-cal-side]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.calSide === currentCalibrationSide));
+  });
   const container = document.getElementById('calCanvasContainer');
   if (!container) return;
   container.classList.toggle('cal-mirrored', bottomPhotoMissing());
@@ -107,30 +111,27 @@ function updateSideUI() {
     container.appendChild(hint);
   }
   hint.hidden = currentCalibrationSide === 'top';
-  hint.textContent = bottomPhotoMissing()
-    ? 'Bottom notes · no bottom photo, so this is the top seen from below. Place each note where it sits around the edge.'
-    : 'Bottom notes';
+  hint.textContent = bottomPhotoMissing() ? SIDE_HINTS.bottomNoPhoto : SIDE_HINTS[currentCalibrationSide] || '';
   if (autoDetectBtn) autoDetectBtn.disabled = bottomPhotoMissing();
   if (calImgRotInput) calImgRotInput.disabled = bottomPhotoMissing();
 }
 
-let currentCalibrationSide = 'top';
+let currentCalibrationSide = 'top'; // 'top' | 'bottom' | 'merged'
 
-function toggleCalibrationSide() {
-  if (!currentHandpanData) return;
-
-  // Save current selection before flip?
+function setCalibrationSide(side) {
+  if (!currentHandpanData || side === currentCalibrationSide) return;
   selectTonefield(null);
-
-  currentCalibrationSide = (currentCalibrationSide === 'top') ? 'bottom' : 'top';
-
-  const imgUrl = (currentCalibrationSide === 'top' || !currentHandpanData.bottom_image_url)
-    ? currentHandpanData.top_image_url
-    : currentHandpanData.bottom_image_url;
-  loadCalibrationImage(imgUrl);
+  const photoChanges = (side === 'bottom') !== (currentCalibrationSide === 'bottom');
+  currentCalibrationSide = side;
   updateSideUI();
-
-  renderTonefields();
+  if (photoChanges) {
+    const imgUrl = photoSide() === 'top' || !currentHandpanData.bottom_image_url
+      ? currentHandpanData.top_image_url
+      : currentHandpanData.bottom_image_url;
+    loadCalibrationImage(imgUrl);
+  } else {
+    renderTonefields();
+  }
 }
 
 function loadCalibrationImage(src) {
@@ -144,13 +145,16 @@ function loadCalibrationImage(src) {
 
       // The box takes the photo's exact shape (css/calibration.css)
       container.style.setProperty('--cal-aspect', String(this.naturalWidth / this.naturalHeight));
-      requestAnimationFrame(() => applyStudioFrame(container, this));
+      requestAnimationFrame(() => {
+        applyStudioFrame(container, this);
+        renderPerimeter(); // its radius depends on the frame
+      });
     };
 
     calHandpanImage.src = src;
 
     // Apply Image Rotation (separate per side; the mirrored stand-in uses the top's)
-    const imgRot = currentCalibrationSide === 'bottom' && currentHandpanData.bottom_image_url
+    const imgRot = photoSide() === 'bottom' && currentHandpanData.bottom_image_url
       ? (currentHandpanData.bottom_image_rotation || 0)
       : (currentHandpanData.image_rotation || 0);
     calHandpanImage.style.transform = bottomPhotoMissing()
@@ -176,12 +180,50 @@ function loadCalibrationImage(src) {
 function renderTonefields() {
   if (!calTonefieldsLayer) return;
   calTonefieldsLayer.innerHTML = '';
+  const shown = currentCalibrationSide === 'merged' ? 'top' : currentCalibrationSide;
   currentNoteMap.forEach((tf, index) => {
-    const side = tf.side || 'top';
-    if (side === currentCalibrationSide) {
-      createTonefieldDOM(tf, index);
-    }
+    if ((tf.side || 'top') === shown) createTonefieldDOM(tf, index);
   });
+  renderPerimeter();
+}
+
+// Merged view: bottom notes as arcs around the rim, as in the Studio
+// (js/perimeter-arc.js); drag one to move it around the edge
+function renderPerimeter() {
+  calTonefieldsLayer?.querySelector(':scope > .cal-perimeter')?.remove();
+  if (currentCalibrationSide !== 'merged' || !calTonefieldsLayer) return;
+  const notes = currentNoteMap.filter(tf => tf.side === 'bottom').map(tf => ({ ...tf, label: `${tf.note}${tf.octave}` }));
+  const drawing = drawPerimeterNotes(calTonefieldsLayer, notes, { selectedId: selectedTonefieldId });
+  if (!drawing) {
+    requestAnimationFrame(renderPerimeter); // not on screen yet
+    return;
+  }
+  drawing.addEventListener('pointerdown', onArcPointerDown);
+}
+
+function onArcPointerDown(e) {
+  const id = Number(e.target.closest('[data-id]')?.dataset.id);
+  const tf = currentNoteMap.find(t => t.id === id);
+  if (!tf) return;
+  e.preventDefault();
+  e.stopPropagation();
+  selectTonefield(id);
+  const layer = calTonefieldsLayer.getBoundingClientRect();
+  let moved = false;
+  const onMove = (ev) => {
+    const x = ((ev.clientX - layer.left) / layer.width) * 100;
+    const y = ((ev.clientY - layer.top) / layer.height) * 100;
+    Object.assign(tf, dragAroundPerimeter(tf, x, y));
+    moved = true;
+    renderPerimeter();
+  };
+  const onUp = () => {
+    removeEventListener('pointermove', onMove);
+    removeEventListener('pointerup', onUp);
+    if (moved) triggerAutoSave();
+  };
+  addEventListener('pointermove', onMove);
+  addEventListener('pointerup', onUp);
 }
 
 function createTonefieldDOM(tf, index) {
@@ -317,6 +359,9 @@ function selectTonefield(id) {
 
   // Toggle Selection Visuals
   document.querySelectorAll('.tonefield').forEach(el => el.classList.remove('selected'));
+  calTonefieldsLayer?.querySelectorAll('.cal-perimeter [data-id]').forEach(el => {
+    el.classList.toggle('selected', Number(el.dataset.id) === id);
+  });
 
   if (id) {
     // === NOTE MODE ===
@@ -431,7 +476,9 @@ export function initCalibration() {
 
   isInitialized = true;
   addEventListener('resize', () => {
-    if (calOverlay?.style.display === 'flex') applyStudioFrame(document.getElementById('calCanvasContainer'), calHandpanImage);
+    if (calOverlay?.style.display !== 'flex') return;
+    applyStudioFrame(document.getElementById('calCanvasContainer'), calHandpanImage);
+    renderPerimeter();
   });
 
   calHandpanName = document.getElementById('calHandpanName');
@@ -458,6 +505,10 @@ export function initCalibration() {
   deleteTonefieldBtn = document.getElementById('deleteTonefieldBtn');
   calDoneBtn = document.getElementById('calDoneBtn');
   document.getElementById('calSoundRow')?.addEventListener('click', onSoundAction);
+  document.getElementById('calViewSwitch')?.addEventListener('click', (e) => {
+    const side = e.target.closest('[data-cal-side]')?.dataset.calSide;
+    if (side) setCalibrationSide(side);
+  });
 
   // Wizard Nav
   const wizardBack = document.getElementById('wizardBack');
@@ -482,7 +533,7 @@ export function initCalibration() {
 
   // Click away to deselect
   calCanvasContainer?.addEventListener('click', (e) => {
-    if (!e.target.closest('.tonefield')) {
+    if (!e.target.closest('.tonefield, .cal-perimeter [data-id]')) {
       selectTonefield(null);
     }
   });
@@ -533,7 +584,7 @@ export function initCalibration() {
       note: CAL_PITCHES[nextPitchIndex],
       octave: nextOctave,
       assignedNumber: nextNum,
-      side: currentCalibrationSide
+      side: photoSide()
     };
 
     currentNoteMap.push(newTf);
@@ -601,7 +652,7 @@ export function initCalibration() {
     if (calHandpanImage) calHandpanImage.style.transform = `rotate(${rot}deg)`;
 
     if (currentHandpanData) {
-      if (currentCalibrationSide === 'bottom') {
+      if (photoSide() === 'bottom') {
         currentHandpanData.bottom_image_rotation = rot;
       } else {
         currentHandpanData.image_rotation = rot;
@@ -692,7 +743,7 @@ async function autoDetectTonefields() {
       note: 'D',
       octave: 3,
       assignedNumber: 'Ding',
-      side: currentCalibrationSide
+      side: photoSide()
     });
 
     // Add Others
@@ -707,12 +758,12 @@ async function autoDetectTonefields() {
         note: n.note !== 'Ding' ? n.note : 'C',
         octave: n.octave || (lastAssignedOctave + Math.floor((lastAssignedPitchIndex + (i + 1) * 2) / CAL_PITCHES.length)),
         assignedNumber: String(i + 1),
-        side: currentCalibrationSide
+        side: photoSide()
       });
     });
 
-    // 4. Update UI
-    currentNoteMap = newNoteMap;
+    // 4. Update UI: replaces this side's notes only
+    currentNoteMap = [...currentNoteMap.filter(t => (t.side || 'top') !== photoSide()), ...newNoteMap];
     renderTonefields();
     selectTonefield(null);
     triggerAutoSave();
@@ -734,6 +785,7 @@ async function autoDetectTonefields() {
 
 
 function updateTonefieldLabel(id, tf) {
+  if (tf.side === 'bottom' && currentCalibrationSide === 'merged') renderPerimeter();
   const el = document.getElementById(`tf-${id}`);
   if (!el) return;
   const label = el.querySelector('.tf-label');

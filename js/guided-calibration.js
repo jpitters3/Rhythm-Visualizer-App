@@ -18,6 +18,7 @@ import { openHandpanShareDialog, startSharingFields } from './handpan-share.js';
 import { uploadNoteAudio } from './note-audio.js';
 import { startNoteTake, TAKE_MS } from './note-take.js';
 import { applyStudioFrame } from './studio-frame.js';
+import { drawPerimeterNotes } from './perimeter-arc.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let handpanData    = null;
@@ -94,13 +95,18 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
   imageEl.onload = () => {
     if (imageEl.naturalWidth) {
       canvasContainer.style.setProperty('--cal-aspect', String(imageEl.naturalWidth / imageEl.naturalHeight));
-      requestAnimationFrame(() => applyStudioFrame(canvasContainer, imageEl));
+      requestAnimationFrame(() => {
+        applyStudioFrame(canvasContainer, imageEl);
+        renderSideNotes(); // rim arcs depend on the frame
+      });
     }
   };
   if (!watchingResize) {
     watchingResize = true;
     addEventListener('resize', () => {
-      if (overlay?.style.display === 'flex') applyStudioFrame(canvasContainer, imageEl);
+      if (overlay?.style.display !== 'flex') return;
+      applyStudioFrame(canvasContainer, imageEl);
+      renderSideNotes();
     });
   }
   showSide('top');
@@ -133,21 +139,30 @@ function grabDOM() {
 
 }
 
-// The photo and dots for one side. Without a bottom photo the bottom shows the
-// top photo mirrored (seen from below): the Studio draws bottom notes as arcs
-// around the rim, so only where each sits around the edge matters.
+// The photo and dots for one side. Bottom notes without a bottom photo use
+// the merged view, as in the Studio: the top photo, with each bottom note as
+// an arc on the rim where it sits underneath (js/perimeter-arc.js).
 function showSide(side) {
   currentSide = side;
-  const noBottomPhoto = side === 'bottom' && !handpanData.bottom_image_url;
   const src = side === 'bottom' && handpanData.bottom_image_url ? handpanData.bottom_image_url : handpanData.top_image_url;
   if (imageEl.getAttribute('src') !== src) imageEl.src = src;
-  imageEl.style.transform = noBottomPhoto ? 'scaleX(-1)' : '';
-  canvasContainer.classList.toggle('cal-mirrored', noBottomPhoto);
+  renderSideNotes();
+}
+
+function renderSideNotes() {
+  if (!dotsLayer) return;
   dotsLayer.innerHTML = '';
-  placedNotes.filter(n => (n.side || 'top') === side).forEach((n, i) => renderDot(n, i));
+  if (!onRim()) {
+    placedNotes.filter(n => (n.side || 'top') === currentSide).forEach((n, i) => renderDot(n, i));
+    return;
+  }
+  placedNotes.filter(n => (n.side || 'top') === 'top').forEach((n, i) => renderDot(n, i, { context: true }));
+  const bottom = placedNotes.filter(n => n.side === 'bottom').map(n => ({ ...n, label: `${n.note}${n.octave}` }));
+  if (!drawPerimeterNotes(dotsLayer, bottom)) requestAnimationFrame(renderSideNotes); // not on screen yet
 }
 
 const onBottom = () => currentSide === 'bottom';
+const onRim = () => onBottom() && !handpanData.bottom_image_url; // placing bottom notes on the merged view
 const sideNotes = () => placedNotes.filter(n => !n.isDing && (n.side || 'top') === currentSide);
 
 function startBottomNotes() {
@@ -162,7 +177,7 @@ function nextNoteHeading(extra = '') {
   return onBottom()
     ? `<h2>Play a bottom note 🔽</h2>
        <p>${count === 0 ? 'Turn your handpan over and play any note on the bottom.' : `${count} bottom note${count > 1 ? 's' : ''} added — keep going!`}${extra}</p>
-       ${noBottomPhoto ? '<p class="gcal-hint">No bottom photo, so this is the top seen from below: tap where the note sits around the edge.</p>' : ''}`
+       ${noBottomPhoto ? '<p class="gcal-hint">No bottom photo, so here’s the top: tap the rim where this note sits underneath.</p>' : ''}`
     : `<h2>Play another note ✨</h2>
        <p>${count === 0 ? 'Play any other note on your handpan.' : `${count} note${count > 1 ? 's' : ''} added — keep going!`}${extra}</p>`;
 }
@@ -380,7 +395,7 @@ async function onNotePlaced(x, y) {
     pendingClip = null;
   }
   placedNotes.push(note);
-  renderDot(note, placedNotes.length - 1);
+  renderSideNotes();
 
   canvasContainer.classList.remove('gcal-tappable');
 
@@ -567,7 +582,8 @@ function handleTap(e) {
     canvasContainer.addEventListener('pointerup', handleTap, { once: true });
     return;
   }
-  onNotePlaced(coords.x, coords.y);
+  // On the rim, a bottom note is stored as seen from below (x mirrored), as the Studio expects
+  onNotePlaced(onRim() ? 100 - coords.x : coords.x, coords.y);
 }
 
 // Taps are measured against the dots layer: the photo plus the Studio's
@@ -586,10 +602,11 @@ function tapToContainerPercent(e, container) {
 
 // ── Dot rendering ──────────────────────────────────────────────────────────────
 
-function renderDot(note, index) {
+// context: a top note shown only for orientation while placing bottom notes
+function renderDot(note, index, { context = false } = {}) {
   const ding  = note.isDing;
   const dot   = document.createElement('div');
-  dot.className = `gcal-dot${ding ? ' gcal-dot-ding' : ''}`;
+  dot.className = `gcal-dot${ding ? ' gcal-dot-ding' : ''}${context ? ' gcal-dot-context' : ''}`;
   dot.style.left = `${note.x}%`;
   dot.style.top  = `${note.y}%`;
   dot.textContent = ding ? 'D' : `${note.note}${note.octave}`;

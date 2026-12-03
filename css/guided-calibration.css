@@ -290,3 +290,15 @@
   font-size: 11px;
   opacity: 0.8;
 }
+
+/* Top notes shown for orientation while bottom notes go on the rim */
+.gcal-dot-context {
+  opacity: 0.45;
+  animation: none;
+}
+
+/* Rim notes here are for placing, not dragging */
+#guidedCalDotsLayer .cal-arc-hit,
+#guidedCalDotsLayer .cal-arc-label {
+  pointer-events: none;
+}

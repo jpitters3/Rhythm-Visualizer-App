@@ -2619,9 +2619,12 @@
         <button id="autoDetectBtn" class="cal-btn cal-btn-primary"
           style="display:none; margin-right:8px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none;">✨
           Auto-Detect</button>
-        <button id="calFlipBtn" class="cal-btn cal-btn-secondary" style="display:none;">Flip View</button>
-        <button id="headerAddTonefieldBtn" class="cal-btn cal-btn-primary" style="margin-right:8px;">＋ Add
-          Tonefield</button>
+        <div id="calViewSwitch" class="cal-view-switch" role="group" aria-label="Which notes">
+          <button type="button" data-cal-side="top" aria-pressed="true">Top</button>
+          <button type="button" data-cal-side="bottom" aria-pressed="false">Bottom</button>
+          <button type="button" data-cal-side="merged" aria-pressed="false">Merged</button>
+        </div>
+        <button id="headerAddTonefieldBtn" class="cal-btn cal-btn-primary" style="margin-right:8px;">＋ Add<span class="cal-wide-only"> Tonefield</span></button>
         <button id="calDoneBtn" class="cal-btn cal-btn-secondary">Done</button>
       </div>
     </div>

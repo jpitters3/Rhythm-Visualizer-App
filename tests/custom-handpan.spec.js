@@ -46,13 +46,12 @@ test.describe('Custom handpan calibration', () => {
 
   test('bottom notes can be placed without a bottom photo', async ({ page }) => {
     await openFineTune(page, [{ id: 1, x: 50, y: 50, width: 12, height: 12, note: 'D', octave: 3, assignedNumber: 'Ding', side: 'top' }]);
-    const flip = page.locator('#calFlipBtn');
-    await expect(flip).toBeVisible();
-    await expect(flip).toHaveText('Bottom notes');
+    const view = (name) => page.locator('#calViewSwitch').getByRole('button', { name });
+    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true'); // no bottom notes yet: not merged
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
 
-    await flip.click();
-    await expect(flip).toHaveText('Top notes');
+    await view('Bottom').click();
+    await expect(view('Bottom')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#calCanvasContainer')).toHaveClass(/cal-mirrored/);
     await expect(page.locator('.cal-side-hint')).toContainText('no bottom photo');
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(0); // the Ding is on top
@@ -60,7 +59,7 @@ test.describe('Custom handpan calibration', () => {
     await page.locator('#headerAddTonefieldBtn').click();
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
 
-    await flip.click(); // back to the top: only the Ding
+    await view('Top').click(); // back to the top: only the Ding
     await expect(page.locator('#calCanvasContainer')).not.toHaveClass(/cal-mirrored/);
     await expect(page.locator('.cal-side-hint')).toBeHidden();
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
@@ -126,11 +125,16 @@ test('first-time setup can add bottom notes, numbered after the top ones', async
   await page.locator('#gcalBottomBtn').click();
   await expect(status).toContainText('Play a bottom note');
   await expect(status).toContainText('No bottom photo');
-  await expect(canvas).toHaveClass(/cal-mirrored/);
-  await expect(page.locator('#guidedCalDotsLayer .gcal-dot')).toHaveCount(0); // top notes stay on top
+  // The merged view: the top as it is, its notes faded for orientation
+  await expect(canvas).not.toHaveClass(/cal-mirrored/);
+  await expect(page.locator('#guidedCalDotsLayer .gcal-dot.gcal-dot-context')).toHaveCount(2);
 
-  await placeNote('C', 5, { x: 0.9, y: 0.5 });           // bottom note
+  await placeNote('C', 5, { x: 0.9, y: 0.5 });           // bottom note, on the right of the rim
   await expect(status).toContainText('1 bottom note added');
+  const arc = page.locator('#guidedCalDotsLayer .cal-arc-label');
+  await expect(arc).toHaveText('C5');
+  const [arcBox, frame] = [await arc.boundingBox(), await page.locator('#guidedCalDotsLayer').boundingBox()];
+  expect((arcBox.x + arcBox.width / 2 - frame.x) / frame.width).toBeGreaterThan(0.85); // drawn where tapped
   await page.locator('#gcalDoneBtn').click();
 
   const list = page.locator('.gcal-note-list li');

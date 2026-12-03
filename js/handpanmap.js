@@ -20,6 +20,7 @@ import { setChordShapeLayout } from './chord-shape-diagram.js';
 import { preparePhoto, uploadHandpanPhoto, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
 import { importHandpanFromLink } from './handpan-import.js';
 import { updateNoteMap, withPositions } from './note-map.js';
+import { perimeterArc, perimeterArcRadius, dragAroundPerimeter } from './perimeter-arc.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 
 // DOM Elements (previously globals)
@@ -76,26 +77,9 @@ let perimSvgEl = null; // reference to the active perimeter SVG for arc calibrat
 // calibrated one, should go through getDisplayPosition() below rather than
 // reading HANDPAN_MAP directly.
 const perimeterPositions = new Map();
-// .hp-perimeter-svg spans the *entire* .handpan-wrap box (padding included —
-// see css/handpanmap.css), so its 0-100 viewBox maps to the full wrap, not
-// just the image. .handpan-wrap's padding is a fixed pixel amount (22px),
-// so "just past the image edge" is NOT a constant percentage of that 0-100
-// space — it depends on the wrap's current pixel size. A single hardcoded
-// radius can only be right at one particular wrap size, which is why
-// bottom-note pucks/labels drifted out of alignment as the panel-resize
-// divider shrinks or grows the pan. getPerimeterArcR() recomputes it live
-// instead, mirroring the DOT_FONT_RATIO/updateDotFontSizes() approach below.
-const HANDPAN_WRAP_PADDING_PX = 22; // keep in sync with .handpan-wrap padding
-const PERIMETER_ARC_MARGIN_PX = 6;  // gap pushing pucks just outside the image edge
-
+// Live, since the wrap's padding is fixed pixels (js/perimeter-arc.js)
 function getPerimeterArcR() {
-  const wrap = document.getElementById('handpanWrap');
-  const wrapSize = wrap?.getBoundingClientRect().width;
-  if (!wrapSize) return 48.5; // fallback before layout is measurable
-
-  const imageEdgePercent = 50 * (wrapSize - 2 * HANDPAN_WRAP_PADDING_PX) / wrapSize;
-  const marginPercent = (PERIMETER_ARC_MARGIN_PX / wrapSize) * 100;
-  return imageEdgePercent + marginPercent;
+  return perimeterArcRadius(document.getElementById('handpanWrap')?.getBoundingClientRect().width);
 }
 
 /** A note's current on-screen position — the perimeter-arc projection for a
@@ -1152,30 +1136,10 @@ function buildPerimeterSvg(perimeterNotes) {
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-  const cx = 50, cy = 50;
   const arcR = getPerimeterArcR();
-  const toRad = d => d * Math.PI / 180;
 
-  perimeterNotes.forEach(({ note, p }, i) => {
-    // Mirror x because the bottom image is viewed from below (horizontally flipped vs top view).
-    // Angle is derived from the note's calibrated position, x-flipped.
-    const dx = (100 - p.x) - 50;
-    const dy = p.y - 50;
-    const midAngle = Math.atan2(dy, dx) * (180 / Math.PI);
-
-    // Arc length = note diameter → angle from chord-length formula: 2*arcsin(r/R)
-    const noteR = p.r || 8;
-    const arcDeg = (2 * Math.asin(Math.min(noteR / arcR, 1))) * (180 / Math.PI);
-
-    const a0 = midAngle - arcDeg / 2;
-    const a1 = midAngle + arcDeg / 2;
-
-    const sx = cx + arcR * Math.cos(toRad(a0));
-    const sy = cy + arcR * Math.sin(toRad(a0));
-    const ex = cx + arcR * Math.cos(toRad(a1));
-    const ey = cy + arcR * Math.sin(toRad(a1));
-    const largeArc = arcDeg > 180 ? 1 : 0;
-    const d = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${arcR} ${arcR} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  perimeterNotes.forEach(({ note, p }) => {
+    const { d, x: lx, y: ly } = perimeterArc(p, arcR);
 
     // Invisible wide hit-area path (easier to tap)
     const hit = document.createElementNS(NS, 'path');
@@ -1192,8 +1156,6 @@ function buildPerimeterSvg(perimeterNotes) {
     svg.appendChild(path);
 
     // Label at arc midpoint
-    const lx = cx + arcR * Math.cos(toRad(midAngle));
-    const ly = cy + arcR * Math.sin(toRad(midAngle));
     perimeterPositions.set(note, { x: lx, y: ly });
     const text = document.createElementNS(NS, 'text');
     text.setAttribute('x', lx.toFixed(2));
@@ -1270,27 +1232,11 @@ function updateArcPath(note) {
   const p = HANDPAN_MAP[note];
   if (!p) return;
 
-  const cx = 50, cy = 50, arcR = getPerimeterArcR();
-  const toRad = d => d * Math.PI / 180;
-  const dx = (100 - p.x) - 50;
-  const dy = p.y - 50;
-  const midAngle = Math.atan2(dy, dx) * (180 / Math.PI);
-  const noteR = p.r || 8;
-  const arcDeg = (2 * Math.asin(Math.min(noteR / arcR, 1))) * (180 / Math.PI);
-  const a0 = midAngle - arcDeg / 2;
-  const a1 = midAngle + arcDeg / 2;
-  const sx = cx + arcR * Math.cos(toRad(a0));
-  const sy = cy + arcR * Math.sin(toRad(a0));
-  const ex = cx + arcR * Math.cos(toRad(a1));
-  const ey = cy + arcR * Math.sin(toRad(a1));
-  const largeArc = arcDeg > 180 ? 1 : 0;
-  const d = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${arcR} ${arcR} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  const { d, x: lx, y: ly } = perimeterArc(p, getPerimeterArcR());
 
   entry.path.setAttribute('d', d);
   entry.hitPath?.setAttribute('d', d);
 
-  const lx = cx + arcR * Math.cos(toRad(midAngle));
-  const ly = cy + arcR * Math.sin(toRad(midAngle));
   entry.text.setAttribute('x', lx.toFixed(2));
   entry.text.setAttribute('y', ly.toFixed(2));
 }
@@ -2060,9 +2006,7 @@ export function initHandpanMap() {
       if (svgRect.width === 0) return;
       const cursorXPct = ((clientX - svgRect.left) / svgRect.width) * 100;
       const cursorYPct = ((clientY - svgRect.top) / svgRect.height) * 100;
-      const angle = Math.atan2(cursorYPct - 50, cursorXPct - 50);
-      p.x = 50 - bottomDragRadius * Math.cos(angle);
-      p.y = 50 + bottomDragRadius * Math.sin(angle);
+      Object.assign(p, dragAroundPerimeter(p, cursorXPct, cursorYPct));
       updateArcPath(selectedHpNote);
       return;
     }

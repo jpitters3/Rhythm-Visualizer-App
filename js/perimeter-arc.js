@@ -1,0 +1,85 @@
+// Bottom notes in the merged view: an arc ("puck") on a circle just outside the
+// top photo's edge, at the note's angle seen from above (x mirrored, since the
+// bottom is photographed from below). Shared by the Studio (js/handpanmap.js)
+// and Calibrate (js/calibration.js). Units are 0–100 of the frame: the photo
+// plus its padding (js/studio-frame.js).
+
+const ARC_MARGIN_PX = 6; // gap pushing pucks just outside the photo's edge, at Studio size
+const STUDIO_PAD_PX = 22; // the Studio's frame padding the margin was tuned for
+
+// The circle's radius for a frame `widthPx` wide with `padPx` around the photo.
+// Recomputed on resize: the padding is fixed pixels, not a share of the frame.
+export function perimeterArcRadius(widthPx, padPx = STUDIO_PAD_PX) {
+  if (!widthPx) return 48.5; // before layout
+  const imageEdge = 50 * (widthPx - 2 * padPx) / widthPx;
+  const margin = (ARC_MARGIN_PX * padPx / STUDIO_PAD_PX / widthPx) * 100;
+  return imageEdge + margin;
+}
+
+// { d, x, y }: the arc's SVG path and its label point, for note position p
+// ({ x, y, r }) on a circle of radius arcR
+export function perimeterArc(p, arcR) {
+  const toRad = deg => deg * Math.PI / 180;
+  const midAngle = Math.atan2(p.y - 50, (100 - p.x) - 50) * 180 / Math.PI;
+  // Arc length = the note's diameter (chord length: 2·asin(r/R))
+  const arcDeg = 2 * Math.asin(Math.min((p.r || 8) / arcR, 1)) * 180 / Math.PI;
+  const at = deg => [50 + arcR * Math.cos(toRad(deg)), 50 + arcR * Math.sin(toRad(deg))];
+  const [sx, sy] = at(midAngle - arcDeg / 2);
+  const [ex, ey] = at(midAngle + arcDeg / 2);
+  const [x, y] = at(midAngle);
+  const d = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${arcR} ${arcR} 0 ${arcDeg > 180 ? 1 : 0} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  return { d, x, y };
+}
+
+// Dragging a puck: the note keeps its distance from the centre and moves to
+// the cursor's angle (cursor in the same 0–100 frame units)
+export function dragAroundPerimeter(p, cursorX, cursorY) {
+  const radius = Math.hypot(p.x - 50, p.y - 50);
+  const angle = Math.atan2(cursorY - 50, cursorX - 50);
+  return { x: 50 - radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
+}
+
+// Draws `notes` ({ id, x, y, r, label }) as arcs with labels into a
+// calibration screen's frame layer (.cal-layer, css/calibration.css).
+// Returns the drawing, or null while the layer isn't on screen yet.
+export function drawPerimeterNotes(layer, notes, { selectedId = null } = {}) {
+  layer.querySelector(':scope > .cal-perimeter')?.remove();
+  const box = layer.getBoundingClientRect();
+  if (!box.width) return null;
+  const container = layer.closest('.cal-canvas-container') || layer;
+  const pad = parseFloat(getComputedStyle(container).getPropertyValue('--cal-frame-pad')) || 0;
+  const arcR = perimeterArcRadius(box.width, pad);
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const wrap = document.createElement('div');
+  wrap.className = 'cal-perimeter';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none'); // % of the frame, like the tonefields
+  wrap.appendChild(svg);
+
+  notes.forEach(n => {
+    const { d, x, y } = perimeterArc(n, arcR);
+    for (const cls of ['cal-arc-hit', 'cal-arc']) {
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', cls);
+      path.dataset.id = n.id;
+      path.classList.toggle('selected', n.id === selectedId);
+      svg.appendChild(path);
+    }
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'cal-arc-label';
+    label.dataset.id = n.id;
+    label.textContent = n.label;
+    label.setAttribute('aria-label', `Bottom note ${n.label}`);
+    label.style.left = `${x}%`;
+    label.style.top = `${y}%`;
+    label.classList.toggle('selected', n.id === selectedId);
+    wrap.appendChild(label);
+  });
+
+  layer.appendChild(wrap);
+  return wrap;
+}
