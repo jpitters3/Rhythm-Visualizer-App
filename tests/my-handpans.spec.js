@@ -58,60 +58,83 @@ test.describe('My Handpans', () => {
     await expect(panel).not.toHaveClass(/open/);
   });
 
-  test('a failed background removal still creates the handpan, with the real reason', async ({ page }) => {
-    // As remove.bg answers when the account is out of credits
-    await page.route('**/functions/v1/remove-background', route => route.fulfill({
-      status: 500, contentType: 'application/json',
-      body: JSON.stringify({ error: 'remove.bg error (402): Insufficient credits' }),
-    }));
+  test('a photo is cropped to a snug circle: transparent outside it, as the handpan\'s photo', async ({ page }) => {
     await page.evaluate(() => document.getElementById('myScalesBtn')?.click());
     await page.locator('#createHandpanBtn').click();
-    await page.fill('#hpBuilderName', 'Fallback Makers');
+    await page.fill('#hpBuilderName', 'Circle Makers');
     await page.fill('#hpScaleName', 'C Major');
     await page.setInputFiles('#hpTopImage', path.join(__dirname, '../public/assets/images/handpan-for-groovepan.png'));
+
+    // The crop screen: cancelling keeps no photo
+    const crop = page.locator('#circleCropModal');
+    await expect(crop).toBeVisible();
+    await page.locator('#circleCropCancel').click();
+    await expect(crop).toBeHidden();
+    await expect(page.locator('#hpTopFileName')).toHaveText('No file chosen');
+
+    // Pick it again, shrink the circle a little with the keyboard, and use it
+    await page.setInputFiles('#hpTopImage', path.join(__dirname, '../public/assets/images/handpan-for-groovepan.png'));
+    await expect(crop).toBeVisible();
+    const size = page.locator('#circleCropSize');
+    const before = Number(await size.inputValue());
+    await page.locator('#circleCropCircle').focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press('-');
+    const radius = Number(await size.inputValue());
+    expect(radius).toBeLessThan(before);
+    await page.locator('#circleCropUse').click();
+    await expect(crop).toBeHidden();
+    await expect(page.locator('#hpTopFileName')).toHaveText('Cropped to a circle');
+
     await page.locator('#saveNewHandpanBtn').click();
-
-    const notice = page.locator('#confirmModal');
-    await expect(notice).toHaveClass(/open/, { timeout: 15000 });
-    await expect(notice).toContainText("couldn't remove your photo's background");
-    await expect(notice).toContainText('Insufficient credits'); // not "non-2xx status code"
-    await page.locator('#confirmOkBtn').click();
-
     await expect(page.locator('#guidedCalOverlay')).toBeVisible({ timeout: 15000 }); // on to setup
-    const { data } = await supabaseAdmin.from('user_handpans').select('top_image_url').eq('user_id', user.user.id).eq('builder', 'Fallback Makers').single();
-    expect(data.top_image_url).toContain('/handpan-images/');
+    const { data } = await supabaseAdmin.from('user_handpans').select('top_image_url').eq('user_id', user.user.id).eq('builder', 'Circle Makers').single();
     const photo = await fetch(data.top_image_url);
     expect(photo.ok).toBe(true);
-    expect(photo.headers.get('content-type')).toBe('image/jpeg'); // re-encoded, whatever was picked
+    expect(photo.headers.get('content-type')).toBe('image/png');
+
+    // Square, the circle's size, transparent in the corners and solid in the middle
+    const pixels = await page.evaluate(async (url) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = url;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const alpha = (x, y) => ctx.getImageData(x, y, 1, 1).data[3];
+      const w = img.naturalWidth;
+      return { w, h: img.naturalHeight, corner: alpha(2, 2), centre: alpha(w / 2, w / 2) };
+    }, data.top_image_url);
+    expect(pixels.w).toBe(pixels.h);
+    expect(Math.abs(pixels.w - Math.min(2000, 2 * radius))).toBeLessThanOrEqual(2);
+    expect(pixels.corner).toBe(0);
+    expect(pixels.centre).toBe(255);
+
     const name = data.top_image_url.split('/handpan-images/')[1];
-    const thumbName = name.replace(/\.jpg$/, '_thumb.webp');
+    const thumbName = name.replace(/\.png$/, '_thumb.webp');
     const thumb = await fetch(data.top_image_url.replace(name, thumbName));
     expect(thumb.ok).toBe(true);
-    // WebP where the browser can make it; Safari's canvas falls back to PNG, still far smaller
-    expect(Number(thumb.headers.get('content-length'))).toBeLessThan(Number(photo.headers.get('content-length')) / 2);
     await supabaseAdmin.storage.from('handpan-images').remove([name, thumbName]);
   });
 
   test('a photo the browser can\'t read (e.g. HEIC) is refused with a clear way forward', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'Mobile Safari', 'Safari can read HEIC; this is about the others');
-    await page.route('**/functions/v1/remove-background', route => route.fulfill({
-      status: 500, contentType: 'application/json',
-      body: JSON.stringify({ error: 'remove.bg error (400): Unknown image format' }),
-    }));
     await page.evaluate(() => document.getElementById('myScalesBtn')?.click());
     await page.locator('#createHandpanBtn').click();
     await page.fill('#hpBuilderName', 'Heic Makers');
     await page.fill('#hpScaleName', 'D Kurd');
     await page.setInputFiles('#hpTopImage', { name: 'IMG_0001.HEIC', mimeType: 'image/heic', buffer: Buffer.from('not an image the browser can decode') });
-    await page.locator('#saveNewHandpanBtn').click();
 
+    // Refused as it's picked, before any crop
     const notice = page.locator('#confirmModal');
     await expect(notice).toHaveClass(/open/, { timeout: 15000 });
     await expect(notice).toContainText("format can't be used here");
     await expect(notice).toContainText('Most Compatible');
     await page.locator('#confirmOkBtn').click();
-    const { data } = await supabaseAdmin.from('user_handpans').select('id').eq('user_id', user.user.id).eq('builder', 'Heic Makers');
-    expect(data).toEqual([]);
+    await expect(page.locator('#circleCropModal')).toBeHidden();
+    await expect(page.locator('#hpTopFileName')).toHaveText('No file chosen');
   });
 
   test('Duplicate adds a copy, and Use switches the Studio to it', async ({ page }) => {

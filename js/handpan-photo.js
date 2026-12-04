@@ -1,10 +1,9 @@
-// Custom handpan photos, re-encoded in the browser before upload: what's stored
-// always displays everywhere (never HEIC), at a sensible size, with a small
-// thumbnail beside it for lists and previews (`<name>_thumb.webp`).
+// Custom handpan photos: uploaded after js/circle-crop.js has cut them to a
+// circle (a PNG, ≤2000px), with a small thumbnail beside each for lists and
+// previews (`<name>_thumb.webp`).
 
 import { supabase } from './supabase-client.js';
 
-const MAX_SIDE = 2000;
 const THUMB_SIDE = 320;
 
 // Null when this browser can't read the photo (e.g. HEIC outside Safari)
@@ -27,7 +26,6 @@ async function reencode(blob, maxSide, type, quality) {
   }
 }
 
-export const preparePhoto = (blob) => reencode(blob, MAX_SIDE, 'image/jpeg', 0.9);
 // WebP keeps transparency small. Safari's canvas can't make WebP (it hands back PNG),
 // so there: JPEG for JPEG photos, PNG only for cut-out ones that need transparency.
 export async function makeThumbnail(blob) {

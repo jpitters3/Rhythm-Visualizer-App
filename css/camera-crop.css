@@ -1,8 +1,7 @@
-/* Camera & AI Processing Styles */
+/* Camera, and cropping a handpan photo to a circle */
 
 /* Modal Overlays */
-.camera-overlay,
-.processing-overlay {
+.camera-overlay {
   position: fixed;
   inset: 0;
   background: #000;
@@ -14,8 +13,7 @@
   color: white;
 }
 
-.camera-overlay.active,
-.processing-overlay.active {
+.camera-overlay.active {
   display: flex;
 }
 
@@ -91,33 +89,6 @@
   cursor: pointer;
 }
 
-/* Processing Overlay */
-.processing-overlay {
-  background: rgba(0, 0, 0, 0.92);
-}
-
-.loader-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-
-.ai-loader {
-  width: 50px;
-  height: 50px;
-  border: 3px solid rgba(255, 255, 255, 0.1);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-.processing-text {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -128,17 +99,113 @@
   gap: 8px;
 }
 
-.camera-indicator {
-  display: none;
-  padding: 4px 10px;
-  background: rgba(46, 204, 113, 0.2);
-  color: #2ecc71;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  margin-top: 5px;
+/* Crop to a circle (js/circle-crop.js): above the My Handpans panel */
+.circle-crop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #111;
+  color: #fff;
 }
 
-.camera-indicator.active {
-  display: inline-block;
+.circle-crop-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.circle-crop-head p {
+  margin: 0;
+  font-size: 14px;
+  color: #c4c4cc;
+}
+
+.circle-crop-stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Exactly the photo's shape, as large as the stage allows */
+.circle-crop-frame {
+  position: relative;
+  aspect-ratio: var(--crop-aspect, 1);
+  width: min(100cqw, calc(100cqh * var(--crop-aspect, 1)));
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.circle-crop-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Dims everything outside the circle; a crisp edge to line up with the rim */
+.circle-crop-circle {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  outline: 2px solid #f1c40f;
+  cursor: move;
+}
+
+.circle-crop-circle:focus-visible {
+  outline: 3px solid #fff;
+}
+
+/* Resize handle on the right of the rim; a 44px touch area */
+.circle-crop-handle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  transform: translate(50%, -50%);
+  cursor: ew-resize;
+}
+
+.circle-crop-handle::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: #f1c40f;
+  border: 2px solid #111;
+}
+
+.circle-crop-size {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.circle-crop-size input {
+  width: 100%;
+  accent-color: #f1c40f;
+}
+
+.circle-crop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.circle-crop-actions .cal-btn {
+  min-height: 44px;
+}
+
+.circle-crop button:hover:not(:disabled) {
+  transform: none; /* the global hover lift (css/controls.css) */
 }

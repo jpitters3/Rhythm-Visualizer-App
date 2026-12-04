@@ -1,5 +1,5 @@
 import { setCaret } from './range-selection.js';
-import { spellNote, escapeHtml, edgeFunctionError } from './utils.js';
+import { spellNote, escapeHtml } from './utils.js';
 import { Modal } from './modal.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from './sidepanel.js';
 import { updateUserLabelPreference, currentProfile, loadCurrentProfile } from './profile.js';
@@ -17,7 +17,8 @@ import { isAuthed } from './auth.js';
 import { canAccess, FEATURE } from './gated-feature.js';
 import { alert, confirm } from './alert.js';
 import { setChordShapeLayout } from './chord-shape-diagram.js';
-import { preparePhoto, uploadHandpanPhoto, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
+import { uploadHandpanPhoto, useThumbnail, UNREADABLE_PHOTO } from './handpan-photo.js';
+import { cropToCircle } from './circle-crop.js';
 import { importHandpanFromLink } from './handpan-import.js';
 import { updateNoteMap, withPositions } from './note-map.js';
 import { perimeterArc, perimeterArcRadius, dragAroundPerimeter } from './perimeter-arc.js';
@@ -628,11 +629,7 @@ function openHandpanForm(data = null) {
     document.getElementById('hpBuilderName').value = '';
     document.getElementById('hpScaleName').value = '';
 
-    // Clear file inputs and reset "Current" text
-    document.getElementById('hpTopImage').value = '';
-    document.getElementById('hpBottomImage').value = '';
-    document.getElementById('hpTopFileName').textContent = 'No file chosen';
-    document.getElementById('hpBottomFileName').textContent = 'No file chosen';
+    resetFormPhotos();
     document.getElementById('hpTopCurrent').style.display = 'none';
     document.getElementById('hpBottomCurrent').style.display = 'none';
 
@@ -645,10 +642,7 @@ function openHandpanForm(data = null) {
     document.getElementById('hpScaleName').value = data.scale_name || '';
 
     // Reset file inputs for edit mode
-    document.getElementById('hpTopImage').value = '';
-    document.getElementById('hpBottomImage').value = '';
-    document.getElementById('hpTopFileName').textContent = 'No file chosen';
-    document.getElementById('hpBottomFileName').textContent = 'No file chosen';
+    resetFormPhotos();
 
     showFormPhoto('hpTopCurrent', data.top_image_url, data.image_rotation);
     showFormPhoto('hpBottomCurrent', data.bottom_image_url, data.bottom_image_rotation);
@@ -1658,38 +1652,42 @@ let hpSettingsToggle, hpSettingsPanel, hpSettingsInitial, hpCreationForm, buildS
 // Camera & AI State
 let cameraStream = null;
 let currentCaptureType = null; // 'top' or 'bottom'
-let capturedTopBlob = null;
-let capturedBottomBlob = null;
 let isFrontCamera = false;
+
+// The form's photos, cropped to a circle when picked or taken (js/circle-crop.js)
+const formPhotos = { top: null, bottom: null };
+
+function setFormPhoto(side, blob) {
+  formPhotos[side] = blob;
+  const name = side === 'top' ? 'hpTopFileName' : 'hpBottomFileName';
+  document.getElementById(name).textContent = blob ? 'Cropped to a circle' : 'No file chosen';
+}
+
+function resetFormPhotos() {
+  document.getElementById('hpTopImage').value = '';
+  document.getElementById('hpBottomImage').value = '';
+  setFormPhoto('top', null);
+  setFormPhoto('bottom', null);
+}
+
+// Crop a picked or taken photo; false if the player cancelled
+async function cropFormPhoto(side, blob, options) {
+  let cropped;
+  try {
+    cropped = await cropToCircle(blob, options);
+  } catch {
+    await alert(UNREADABLE_PHOTO);
+    return true;
+  }
+  if (cropped) setFormPhoto(side, cropped);
+  return !!cropped;
+}
 
 
 function attachCreationListeners() {
   saveNewHandpanBtn?.addEventListener('click', async () => {
     const builder = document.getElementById('hpBuilderName').value.trim();
     const scaleName = document.getElementById('hpScaleName').value.trim();
-    const topImageFile = document.getElementById('hpTopImage').files[0];
-    const bottomImageFile = document.getElementById('hpBottomImage').files[0];
-
-    // Read file buffers immediately — before any awaits — because some browsers
-    // invalidate File objects after the event loop yields (especially on mobile).
-    // Wrapped in its own try/catch: a stale/still-syncing (e.g. cloud photo
-    // library) file throws NotReadableError here, which must not surface as
-    // an uncaught rejection — that trips the app's fatal-error screen instead
-    // of a recoverable "please try again" message.
-    let topFileBuffer, bottomFileBuffer;
-    try {
-      topFileBuffer    = topImageFile    ? await topImageFile.arrayBuffer()    : null;
-      bottomFileBuffer = bottomImageFile ? await bottomImageFile.arrayBuffer() : null;
-    } catch (err) {
-      console.error('Error reading selected image:', err);
-      await alert(
-        err.name === 'NotReadableError'
-          ? "Couldn't read the selected image — this can happen right after picking a photo from cloud storage on mobile. Please try selecting it again."
-          : 'Error reading the selected image: ' + err.message
-      );
-      return;
-    }
-
     // Validation:
     // If creating new (no ID), need Top Image.
     // If editing (has ID), Top Image is optional (keep existing).
@@ -1697,7 +1695,7 @@ function attachCreationListeners() {
       await alert('Please fill in Builder and Scale Name.');
       return;
     }
-    if (!editingHandpanId && !topFileBuffer && !capturedTopBlob) {
+    if (!editingHandpanId && !formPhotos.top) {
       await alert('Please select a Top Image for a new handpan.');
       return;
     }
@@ -1713,54 +1711,10 @@ function attachCreationListeners() {
     try {
       let topUrl = null;
       let bottomUrl = null;
-      let backgroundProblem = null; // why a photo kept its background, if one did
 
-      // Background removal, then upload with a thumbnail. Camera captures already had
-      // their background removed. Files are re-encoded first (never HEIC, ≤2000px);
-      // if removal fails the re-encoded photo is used: a background never blocks a handpan.
-      async function processAndUpload(bufferOrBlob, isCamera, suffix, fileType) {
-        let blobToUpload;
-        if (isCamera) {
-          blobToUpload = bufferOrBlob;
-        } else {
-          const original = new Blob([bufferOrBlob], { type: fileType || 'application/octet-stream' });
-          const prepared = await preparePhoto(original); // null if this browser can't read it
-          try {
-            // Must send as ArrayBuffer — SDK serializes Blob/File as JSON otherwise.
-            const { data: result, error: fnError } = await supabase.functions.invoke('remove-background', {
-              body: prepared ? await prepared.arrayBuffer() : bufferOrBlob,
-              headers: { 'Content-Type': 'application/octet-stream' },
-            });
-            if (fnError) throw new Error(await edgeFunctionError(fnError, 'Background removal failed'));
-            if (result?.error) throw new Error(result.error);
-            if (!result?.image) throw new Error('Unexpected response from background removal service');
-            const res = await fetch(result.image);
-            blobToUpload = await res.blob();
-          } catch (err) {
-            if (!prepared) throw new Error(UNREADABLE_PHOTO);
-            console.warn('Background removal failed; using the original photo:', err);
-            backgroundProblem = err.message;
-            blobToUpload = prepared;
-          }
-        }
-        return uploadHandpanPhoto(blobToUpload, currentUser.id, suffix);
-      }
-
-      // 1. Upload Top Image (prioritize camera capture)
-      if (capturedTopBlob || topFileBuffer) {
-        saveNewHandpanBtn.textContent = 'Removing background...';
-        topUrl = await processAndUpload(capturedTopBlob || topFileBuffer, !!capturedTopBlob, 'top', topImageFile?.type);
-      }
-
-      // 2. Upload Bottom Image (prioritize camera capture)
-      if (capturedBottomBlob || bottomFileBuffer) {
-        saveNewHandpanBtn.textContent = 'Removing background...';
-        bottomUrl = await processAndUpload(capturedBottomBlob || bottomFileBuffer, !!capturedBottomBlob, 'bottom', bottomImageFile?.type);
-      }
-
-      if (backgroundProblem) {
-        await alert(`We couldn't remove your photo's background, so it's saved as taken. Your handpan works the same.\n\n(${backgroundProblem})`);
-      }
+      // Photos were cropped to a circle when picked or taken
+      if (formPhotos.top) topUrl = await uploadHandpanPhoto(formPhotos.top, currentUser.id, 'top');
+      if (formPhotos.bottom) bottomUrl = await uploadHandpanPhoto(formPhotos.bottom, currentUser.id, 'bottom');
 
       if (editingHandpanId) {
         // --- UPDATE ---
@@ -2444,10 +2398,6 @@ function initCameraUI() {
   const shutterBtn = document.getElementById('shutterBtn');
   const closeCameraBtn = document.getElementById('closeCameraBtn');
   const flipCameraBtn = document.getElementById('flipCameraBtn');
-  const processingOverlay = document.getElementById('processingOverlay');
-
-  // Find all "Take Photo" buttons
-
 
   document.querySelectorAll('[data-action="take-photo"]').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -2457,13 +2407,28 @@ function initCameraUI() {
     });
   });
 
-  // Clear camera captured blobs if user manually selects a file
-  document.getElementById('hpTopImage')?.addEventListener('change', () => {
-    capturedTopBlob = null;
-  });
-  document.getElementById('hpBottomImage')?.addEventListener('change', () => {
-    capturedBottomBlob = null;
-  });
+  // A picked photo goes straight to the crop screen; cancelling forgets it
+  for (const side of ['top', 'bottom']) {
+    const input = document.getElementById(side === 'top' ? 'hpTopImage' : 'hpBottomImage');
+    input?.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      // Read now: mobile browsers can invalidate the File after an await
+      let blob;
+      try {
+        blob = new Blob([await file.arrayBuffer()], { type: file.type });
+      } catch (err) {
+        console.error('Error reading selected image:', err);
+        await alert(err.name === 'NotReadableError'
+          ? "Couldn't read the selected image — this can happen right after picking a photo from cloud storage on mobile. Please try selecting it again."
+          : 'Error reading the selected image: ' + err.message);
+        input.value = '';
+        return;
+      }
+      await cropFormPhoto(side, blob);
+      input.value = ''; // picking the same photo again still opens the crop
+    });
+  }
 
   async function openCamera() {
     try {
@@ -2504,116 +2469,24 @@ function initCameraUI() {
     openCamera();
   });
 
+  // The whole frame goes to the crop screen, its circle starting on the guide
   shutterBtn?.addEventListener('click', async () => {
-    // 1. Capture and Crop to the UI Guide (340px — must match .camera-guide in css/camera-crop.css)
-    const canvas = document.createElement('canvas');
-
     const videoWidth = video.videoWidth;
     const videoHeight = video.videoHeight;
-    const viewWidth = video.clientWidth;
-    const viewHeight = video.clientHeight;
-
-    // #cameraVideo uses object-fit:cover, which scales by whichever of
-    // width/height is the binding dimension and crops the other — using
-    // only the width ratio here (as before) is wrong whenever height is
-    // actually the binding one (common on tall phone viewports), which
-    // silently inflates the crop well past what the guide circle shows.
-    // The true raw-pixels-per-displayed-pixel ratio is always the smaller
-    // of the two.
-    //
-    // Measured live (not a hardcoded constant) since .camera-guide clamps
-    // to max-width:85vw on narrow screens — a fixed guess would drift out
-    // of sync with the actual rendered circle exactly like before.
+    // #cameraVideo is object-fit: cover: raw pixels per screen pixel is the smaller ratio
     const guideSizeUI = document.querySelector('.camera-guide')?.getBoundingClientRect().width || 340;
-    const ratio = Math.min(videoWidth / viewWidth, videoHeight / viewHeight);
-    const cropSize = guideSizeUI * ratio;
+    const ratio = Math.min(videoWidth / video.clientWidth, videoHeight / video.clientHeight);
 
-    // Center of the video
-    const sourceX = (videoWidth - cropSize) / 2;
-    const sourceY = (videoHeight - cropSize) / 2;
-
-    canvas.width = 1024;
-    canvas.height = 1024;
-    const ctx = canvas.getContext('2d');
-
-    // Draw the square crop from the center
-    ctx.drawImage(video, sourceX, sourceY, cropSize, cropSize, 0, 0, 1024, 1024);
-
+    const canvas = document.createElement('canvas');
+    canvas.width = videoWidth;
+    canvas.height = videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
     stopCamera();
 
-    // Reset Progress UI
-    const statusEl = document.getElementById('aiStatus');
-    const progressEl = document.getElementById('aiProgressBar');
-    if (statusEl) statusEl.textContent = 'Initializing AI...';
-    if (progressEl) progressEl.style.width = '0%';
-
-    processingOverlay.classList.add('active');
-
-    try {
-      // 2. Call Server-Side AI (Supabase Edge Function)
-      if (statusEl) statusEl.textContent = 'Uploading to AI Server...';
-      if (progressEl) progressEl.style.width = '30%';
-
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-
-      const { data: result, error: fnError } = await supabase.functions.invoke('remove-background', {
-        body: await blob.arrayBuffer(),
-        headers: { 'Content-Type': 'application/octet-stream' },
-      });
-      if (fnError) throw new Error(await edgeFunctionError(fnError, 'Server AI failed'));
-      if (result?.error) throw new Error(result.error);
-      if (!result?.image) throw new Error('Server returned invalid data format.');
-      const dataUrlToUse = result.image;
-
-      if (statusEl) statusEl.textContent = 'Finishing...';
-      if (progressEl) progressEl.style.width = '90%';
-
-      // 3. Final Polish: Force a circular clip to remove any remaining artifacts
-      const finalCanvas = document.createElement('canvas');
-      finalCanvas.width = 1024;
-      finalCanvas.height = 1024;
-      const fCtx = finalCanvas.getContext('2d');
-
-      const resultImg = new Image();
-      resultImg.src = dataUrlToUse;
-      await new Promise(r => resultImg.onload = r);
-
-
-
-      fCtx.beginPath();
-      fCtx.arc(512, 512, 510, 0, Math.PI * 2);
-      fCtx.clip();
-      fCtx.drawImage(resultImg, 0, 0, 1024, 1024);
-
-      const finalBlob = await new Promise(resolve => finalCanvas.toBlob(resolve, 'image/png'));
-
-      // 4. Store result
-      if (currentCaptureType === 'top') {
-        capturedTopBlob = finalBlob;
-        document.getElementById('hpTopCameraIndicator').classList.add('active');
-        document.getElementById('hpTopFileName').textContent = 'Camera Capture (Server-Cleaned)';
-      } else {
-        capturedBottomBlob = finalBlob;
-        document.getElementById('hpBottomCameraIndicator').classList.add('active');
-        document.getElementById('hpBottomFileName').textContent = 'Camera Capture (Server-Cleaned)';
-      }
-
-    } catch (err) {
-      console.error('AI Processing error:', err);
-      alert('Background removal failed: ' + err.message + '\n\nMake sure your Edge Function is deployed and CLOUDINARY secrets are set!');
-
-
-      const rawBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      if (currentCaptureType === 'top') {
-        capturedTopBlob = rawBlob;
-        document.getElementById('hpTopCameraIndicator').classList.add('active');
-      } else {
-        capturedBottomBlob = rawBlob;
-        document.getElementById('hpBottomCameraIndicator').classList.add('active');
-      }
-    } finally {
-      processingOverlay.classList.remove('active');
-    }
+    const shot = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    const initial = { cx: videoWidth / 2, cy: videoHeight / 2, r: (guideSizeUI * ratio) / 2 };
+    const used = await cropFormPhoto(currentCaptureType, shot, { initial, cancelLabel: 'Retake' });
+    if (!used) openCamera();
   });
 }
 
