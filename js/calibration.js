@@ -577,11 +577,21 @@ export function initCalibration() {
     if (chip) selectTonefield(Number(chip.dataset.id));
   });
 
+  // On phones the sheet opens on pointerdown and moves the pan, so a tap's
+  // click can land on empty stage or a chip: drop it. Capture phase, since
+  // note pointerdowns stop propagation; keydown clears it for keyboard clicks.
+  const onNote = (target) => target.closest('.tonefield, .cal-perimeter [data-id]');
+  let pressOnNote = false;
+  calOverlay?.addEventListener('pointerdown', (e) => { pressOnNote = !!onNote(e.target); }, true);
+  calOverlay?.addEventListener('keydown', () => { pressOnNote = false; }, true);
+  calOverlay?.addEventListener('click', (e) => {
+    if (pressOnNote && !onNote(e.target)) e.stopPropagation();
+    pressOnNote = false;
+  }, true);
+
   // Click away to deselect
   document.getElementById('calStage')?.addEventListener('click', (e) => {
-    if (!e.target.closest('.tonefield, .cal-perimeter [data-id]')) {
-      selectTonefield(null);
-    }
+    if (!onNote(e.target)) selectTonefield(null);
   });
 
   // Pan asks top or bottom; the Bottom view only has bottom notes

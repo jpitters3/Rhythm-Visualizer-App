@@ -118,6 +118,25 @@ test.describe('Calibrate: edits', () => {
     expect((await savedNote(page, hp)).map(t => t.id)).toEqual([1, 2, 4, 5]);
   });
 
+  // Phones: the sheet opens on touch and moves the pan, so the tap's click
+  // lands elsewhere; that mustn't count as tapping away
+  test('tapping any note keeps it selected, even when the sheet moves the pan', async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.use.hasTouch, 'touch only');
+    const targets = [
+      ...[1, 2, 3, 5].map(id => [id, page.locator(`#tf-${id}`)]),
+      [4, page.locator('.cal-arc-label[data-id="4"]')],
+    ];
+    for (const [id, target] of targets) {
+      await target.tap();
+      await page.waitForTimeout(300);
+      await expect(page.locator(`#calNoteStrip .cal-chip[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#calNoteProps')).toBeVisible();
+      const stage = await page.locator('#calStage').boundingBox();
+      await page.touchscreen.tap(stage.x + 8, stage.y + 8); // empty corner: still taps away
+      await expect(page.locator('#calNoteProps')).toBeHidden();
+    }
+  });
+
   test('the Shape slider is log scale: the middle is round, and Size keeps the shape', async ({ page }) => {
     await page.locator('#tf-2').click();
     await openMore(page);
