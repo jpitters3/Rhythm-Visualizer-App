@@ -20,6 +20,7 @@ import { startNoteTake, TAKE_MS } from './note-take.js';
 import { applyStudioFrame } from './studio-frame.js';
 import { drawPerimeterNotes } from './perimeter-arc.js';
 import { show, hide } from './dom.js';
+import { stripNotes, stripHtml, recordedCount } from './calibration-strip.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let handpanData    = null;
@@ -177,10 +178,10 @@ function nextNoteHeading(extra = '') {
   const count = sideNotes().length;
   const noBottomPhoto = onBottom() && !handpanData.bottom_image_url;
   return onBottom()
-    ? `<h2>Play a bottom note 🔽</h2>
+    ? `<h2>Play a bottom note</h2>
        <p>${count === 0 ? 'Turn your handpan over and play any note on the bottom.' : `${count} bottom note${count > 1 ? 's' : ''} added — keep going!`}${extra}</p>
        ${noBottomPhoto ? '<p class="gcal-hint">No bottom photo, so here’s the top: tap the rim where this note sits underneath.</p>' : ''}`
-    : `<h2>Play another note ✨</h2>
+    : `<h2>Play another note</h2>
        <p>${count === 0 ? 'Play any other note on your handpan.' : `${count} note${count > 1 ? 's' : ''} added — keep going!`}${extra}</p>`;
 }
 
@@ -197,7 +198,7 @@ function closeOverlay() {
 
 function showModeChoice() {
   setStatus(
-    `<h2>How do you want to map your notes? 🎙️</h2>
+    `<h2>How do you want to map your notes?</h2>
      <p>Use the app's built-in sounds, or record your own handpan actually making them — you can always come back and do the other one later.</p>`
   );
   pitchEl.innerHTML = '';
@@ -289,7 +290,7 @@ function renderTipCard() {
 
 function showWelcome() {
   setStatus(
-    `<h2>Let's map your handpan! 🎵</h2>
+    `<h2>Let's map your handpan!</h2>
      <p>We'll listen to each note you play and place it right on your instrument.<br>It only takes a minute — let's do this!</p>`
   );
   pitchEl.innerHTML = '';
@@ -313,7 +314,7 @@ function goToNextPrompt() {
 function promptDing() {
   isListeningForDing = true;
   setStatus(
-    `<h2>Play your Ding 🎶</h2>
+    `<h2>Play your Ding</h2>
      <p>This is the big center note — the deepest, richest note on your handpan.</p>`
   );
   pitchEl.innerHTML = `<span class="gcal-listening">Listening…</span>`;
@@ -366,7 +367,7 @@ function onNoteDetected(detected) {
   const { note, octave } = currentDetected;
 
   setStatus(
-    `<h2>Got it! 🎉</h2>
+    `<h2>Got it!</h2>
      <p>Your ${isListeningForDing ? 'Ding' : 'note'} is tuned to <strong>${note}${octave}</strong>.<br>
      Now <strong>tap where it is</strong> on your handpan.</p>`
   );
@@ -407,7 +408,7 @@ async function onNotePlaced(x, y) {
 
   await saveProgress();
 
-  setStatus(`<h2>${isListeningForDing ? 'Ding placed! 🥁' : `${label} placed! ✅`}</h2><p>Nice one!</p>`);
+  setStatus(`<h2>${isListeningForDing ? 'Ding placed!' : `${label} placed!`}</h2><p>Nice one!</p>`);
 
   setTimeout(() => {
     isListeningForDing = false;
@@ -430,24 +431,21 @@ function showSummary() {
   // 1/2/3/... = each subsequent tap in sequence) rather than by pitch —
   // matches the manual "Add Tonefield" button's Ding-then-max+1 numbering
   // in js/calibration.js, so nothing needs manual reordering afterward.
-  const ding = placedNotes.find(n => n.isDing);
-  const rest = numberedNotes();
-
-  const rows = [];
-  if (ding) rows.push(`<li><strong>Ding</strong> — ${ding.note}${ding.octave}</li>`);
-  rest.forEach((n, i) => rows.push(`<li><strong>${i + 1}</strong> — ${n.note}${n.octave}${n.side === 'bottom' ? ' <span class="gcal-side-tag">bottom</span>' : ''}</li>`));
+  // The same chips as Calibrate's note strip, so a pan looks the same on both screens
+  const notes = stripNotes(buildNoteMap(placedNotes.find(n => n.isDing), numberedNotes()), 'merged');
+  const anyRecorded = notes.some(tf => tf.audio_url);
 
   setStatus(
-    `<h2>Looking great! 🙌</h2>
-     <p>Here's what we found:</p>
-     <ul class="gcal-note-list">${rows.join('')}</ul>
-     <p class="gcal-hint">You can fine-tune positions and sizes after saving.</p>`
+    `<h2>Looking great!</h2>
+     <p>Here's what we found${anyRecorded ? ` (${recordedCount(notes)})` : ''}:</p>
+     <div class="cal-strip gcal-summary-strip" role="list" aria-label="Your notes">${stripHtml(notes, { view: 'merged', interactive: false })}</div>
+     <p class="gcal-hint">Next, Calibrate opens on ${notes.every(tf => tf.audio_url) ? 'your pan' : 'the first note without your own sound'}: fine-tune places and sizes${notes.every(tf => tf.audio_url) ? '' : ', and record each note with strike, Save, Next'}.</p>`
   );
   pitchEl.innerHTML = '';
   const hasBottom = placedNotes.some(n => n.side === 'bottom');
   setActions(`
     <button class="gcal-btn-secondary" id="gcalAddMoreBtn">← Add more ${onBottom() ? 'bottom ' : ''}notes</button>
-    ${onBottom() ? '' : `<button class="gcal-btn-secondary" id="gcalBottomBtn">${hasBottom ? 'More bottom notes' : 'Add bottom notes'} 🔽</button>`}
+    ${onBottom() ? '' : `<button class="gcal-btn-secondary" id="gcalBottomBtn">${hasBottom ? 'More bottom notes' : 'Add bottom notes'}</button>`}
     <button class="gcal-btn-primary" id="gcalSaveBtn">Save &amp; Fine-tune →</button>
   `);
   document.getElementById('gcalAddMoreBtn').addEventListener('click', goToNextPrompt);
@@ -459,7 +457,7 @@ function showSummary() {
 
 function showSharePrompt() {
   setStatus(
-    `<h2>Share your handpan? 🤝</h2>
+    `<h2>Share your handpan?</h2>
      <p>Other players could explore your tuning — and if you recorded your own sounds, hear your actual instrument instead of a generic sample. Sharing is optional, but it genuinely helps.</p>
      <label class="gcal-share-row">
        <input type="checkbox" id="gcalShareScale">
@@ -498,6 +496,8 @@ async function finishAndSave(shareScale, shareAudio) {
   if (shareScale) openHandpanShareDialog(handpanData);
 }
 
+const NOTE_SIZE = 11; // % of the frame, as placed notes are saved (and drawn here)
+
 // ── Tonefield builder ──────────────────────────────────────────────────────────
 
 // Top notes are numbered first, in the order placed, then bottom notes.
@@ -508,7 +508,7 @@ function numberedNotes() {
 
 function buildNoteMap(ding, rest) {
   const noteMap = [];
-  const defaultSize = 11; // percent
+  const defaultSize = NOTE_SIZE;
 
   if (ding) {
     noteMap.push({
@@ -603,15 +603,21 @@ function tapToContainerPercent(e, container) {
 
 // ── Dot rendering ──────────────────────────────────────────────────────────────
 
+// Drawn as Calibrate draws tonefields (css/calibration.css), at the size they're
+// saved with, so notes look the same after Save & Fine-tune.
 // context: a top note shown only for orientation while placing bottom notes
 function renderDot(note, index, { context = false } = {}) {
-  const ding  = note.isDing;
-  const dot   = document.createElement('div');
-  dot.className = `gcal-dot${ding ? ' gcal-dot-ding' : ''}${context ? ' gcal-dot-context' : ''}`;
-  dot.style.left = `${note.x}%`;
-  dot.style.top  = `${note.y}%`;
-  dot.textContent = ding ? 'D' : `${note.note}${note.octave}`;
-  dotsLayer.appendChild(dot);
+  const el = document.createElement('div');
+  el.className = `tonefield gcal-note${context ? ' gcal-note-context' : ''}`;
+  el.style.left = `${note.x}%`;
+  el.style.top = `${note.y}%`;
+  el.style.width = `${NOTE_SIZE}%`;
+  el.style.height = `${NOTE_SIZE}%`;
+  const label = document.createElement('span');
+  label.className = 'tf-label';
+  label.textContent = `${note.note}${note.octave}`;
+  el.appendChild(label);
+  dotsLayer.appendChild(el);
 }
 
 // ── Recording (record mode) ──────────────────────────────────────────────────────
@@ -619,7 +625,7 @@ function renderDot(note, index, { context = false } = {}) {
 function promptDingRecord() {
   isListeningForDing = true;
   setStatus(
-    `<h2>Play your Ding 🎶</h2>
+    `<h2>Play your Ding</h2>
      <p>This is the big center note — the deepest, richest note on your handpan. Tap Ready, then play it.</p>`
   );
   pitchEl.innerHTML = '';
@@ -640,7 +646,7 @@ function promptNextNoteRecord() {
 }
 
 function startNoteRecording() {
-  setStatus(`<h2>Listening… 🔴</h2><p>Play the note now.</p>`);
+  setStatus(`<h2>Listening…</h2><p>Play the note now.</p>`);
   pitchEl.innerHTML = `<span class="gcal-listening">Waiting for your note…</span>`;
   // Pitch detection can't always get a confident read from a single tap;
   // this splits pitch ID and recording into two steps instead of leaving
@@ -709,7 +715,7 @@ function abortCurrentAttempt() {
 
 function promptPhaseOneDetectPitch() {
   setStatus(
-    `<h2>Let's find the pitch first 🎯</h2>
+    `<h2>Let's find the pitch first</h2>
      <p>Go ahead and tap the note a few times — we just need a confident read before we record anything.</p>`
   );
   pitchEl.innerHTML = `<span class="gcal-listening">Listening…</span>`;
@@ -729,7 +735,7 @@ function onPitchConfirmedPhaseOne(detected) {
 function promptPhaseTwoRecord() {
   const { note, octave } = currentDetected;
   setStatus(
-    `<h2>Got it — ${note}${octave} 🎉</h2>
+    `<h2>Got it — ${note}${octave}</h2>
      <p>Now play it once more, then stay quiet — we'll record for 8 seconds.</p>`
   );
   pitchEl.innerHTML = '';
@@ -739,7 +745,7 @@ function promptPhaseTwoRecord() {
 
 // Phase two of the recovery flow: the pitch is known, so record straight away
 function startFixedRecording() {
-  setStatus(`<h2>Recording… 🔴</h2><p>Play the note now.</p>`);
+  setStatus(`<h2>Recording…</h2><p>Play the note now.</p>`);
   showCountdownUI();
   take = startNoteTake(micStream, { audioCtx, waitMs: Infinity, onChange: onTakeChange });
   take.strike();
@@ -751,7 +757,7 @@ function showConfirmScreen(trimmedBlob) {
   const { note, octave } = currentDetected;
 
   setStatus(
-    `<h2>Sounds right? 🎧</h2>
+    `<h2>Sounds right?</h2>
      <p>Your ${isListeningForDing ? 'Ding' : 'note'} is tuned to <strong>${note}${octave}</strong>.</p>
      <audio controls src="${url}" class="gcal-audio-preview"></audio>`
   );
@@ -769,7 +775,7 @@ function showConfirmScreen(trimmedBlob) {
 
   document.getElementById('gcalConfirmRecordBtn').addEventListener('click', () => {
     setStatus(
-      `<h2>Great! 🎉</h2>
+      `<h2>Great!</h2>
        <p>Now <strong>tap where it is</strong> on your handpan.</p>`
     );
     setActions('');

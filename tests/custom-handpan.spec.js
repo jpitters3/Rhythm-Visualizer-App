@@ -130,7 +130,12 @@ test('first-time setup can add bottom notes, numbered after the top ones', async
   await expect(status).toContainText('No bottom photo');
   // The merged view: the top as it is, its notes faded for orientation
   await expect(canvas).not.toHaveClass(/cal-mirrored/);
-  await expect(page.locator('#guidedCalDotsLayer .gcal-dot.gcal-dot-context')).toHaveCount(2);
+  // Drawn as Calibrate's tonefields, at the size they're saved with (11% of the frame)
+  const context = page.locator('#guidedCalDotsLayer .tonefield.gcal-note-context');
+  await expect(context).toHaveCount(2);
+  await expect(context.locator('.tf-label')).toHaveText(['D3', 'E4']);
+  const [dot, layer] = [await context.first().boundingBox(), await page.locator('#guidedCalDotsLayer').boundingBox()];
+  expect(dot.width / layer.width).toBeCloseTo(0.11, 2);
 
   await placeNote('C', 5, { x: 0.9, y: 0.5 });           // bottom note, on the right of the rim
   await expect(status).toContainText('1 bottom note added');
@@ -140,8 +145,12 @@ test('first-time setup can add bottom notes, numbered after the top ones', async
   expect((arcBox.x + arcBox.width / 2 - frame.x) / frame.width).toBeGreaterThan(0.85); // drawn where tapped
   await page.locator('#gcalDoneBtn').click();
 
-  const list = page.locator('.gcal-note-list li');
-  await expect(list).toHaveText(['Ding — D3', '1 — E4', '2 — C5 bottom']);
+  // The summary: Calibrate's strip chips, bottom notes after a divider
+  const chips = page.locator('.gcal-summary-strip .cal-chip');
+  await expect(chips).toHaveText(['DingD3', '1E4', '2C5']);
+  await expect(page.locator('.gcal-summary-strip .cal-strip-divider')).toHaveText('Bottom');
+  await expect(chips.nth(2)).toHaveAttribute('aria-label', 'Note 2 · bottom, C5');
+  await expect(status).not.toContainText(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u); // no emoji
 });
 
 // Where a tonefield sits as a fraction of the photo under it: the number that

@@ -1766,7 +1766,7 @@ function attachCreationListeners() {
 
         closeMyScalesModal();
         startGuidedCalibration(insertData, (updatedData) => {
-          enterCalibrationMode(updatedData);
+          enterCalibrationMode(updatedData, null, { selectUnrecorded: true }); // record the rest: strike, Save, Next
         }, () => {
           openMyScalesModal('list');
           loadAllUserCustomHandpans().then(renderMyScalesList);

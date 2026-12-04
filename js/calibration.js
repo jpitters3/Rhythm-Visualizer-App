@@ -56,7 +56,9 @@ function fillNumberSelect() {
   calNumberSelect.innerHTML = opts.map(n => `<option value="${n}">${n}</option>`).join('');
 }
 
-export async function enterCalibrationMode(handpanData, onDone = null) {
+// `selectUnrecorded`: open on the first note (strip order) without its own
+// sound, ready to record (after the setup wizard)
+export async function enterCalibrationMode(handpanData, onDone = null, { selectUnrecorded = false } = {}) {
   if (!handpanData) return;
   fillNumberSelect();
 
@@ -74,6 +76,8 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
 
   loadCalibrationImage(handpanData.top_image_url);
   updateSideUI();
+  const first = selectUnrecorded && viewNotes().find(tf => !tf.audio_url);
+  if (first) selectTonefield(first.id);
 }
 
 // Without a bottom photo the bottom side shows the top photo mirrored (as seen

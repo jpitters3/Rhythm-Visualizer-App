@@ -18,20 +18,26 @@ export function stripNotes(noteMap, view) {
   return view === 'bottom' ? sideNotes('bottom') : [...sideNotes('top'), ...sideNotes('bottom')];
 }
 
+// The chips as HTML. `interactive: false` gives a read-only list (the setup wizard's summary).
+export function stripHtml(notes, { view, selectedId = null, interactive = true }) {
+  return notes.map((tf, i) => {
+    const divider = view === 'merged' && tf.side === 'bottom' && notes[i - 1]?.side !== 'bottom'
+      ? `<span class="cal-strip-divider cal-wide-only"${interactive ? '' : ' role="listitem"'}>Bottom</span>` : '';
+    const pitch = `${tf.note}${tf.octave}`;
+    const label = escapeHtml(`${noteLabel(tf)}, ${pitch}${tf.audio_url ? ', your own recording' : ''}`);
+    const content = `<span class="cal-chip-number">${escapeHtml(tf.assignedNumber || '')}</span>${pitch}${tf.audio_url ? MIC_ICON : ''}`;
+    return divider + (interactive
+      ? `<button type="button" class="cal-chip" data-id="${tf.id}" aria-pressed="${tf.id === selectedId}" aria-label="${label}">${content}</button>`
+      : `<span class="cal-chip" role="listitem" data-id="${tf.id}" aria-label="${label}">${content}</span>`);
+  }).join('');
+}
+
+export const recordedCount = (notes) => `${notes.filter(tf => tf.audio_url).length} of ${notes.length} recorded`;
+
 export function renderStrip({ strip, count }, notes, { view, selectedId }) {
   if (!strip) return;
-  strip.innerHTML = notes.map((tf, i) => {
-    const divider = view === 'merged' && tf.side === 'bottom' && notes[i - 1]?.side !== 'bottom'
-      ? '<span class="cal-strip-divider cal-wide-only">Bottom</span>' : '';
-    const pitch = `${tf.note}${tf.octave}`;
-    const label = `${noteLabel(tf)}, ${pitch}${tf.audio_url ? ', your own recording' : ''}`;
-    return `${divider}<button type="button" class="cal-chip" data-id="${tf.id}" aria-pressed="${tf.id === selectedId}" aria-label="${escapeHtml(label)}">`
-      + `<span class="cal-chip-number">${escapeHtml(tf.assignedNumber || '')}</span>${pitch}${tf.audio_url ? MIC_ICON : ''}</button>`;
-  }).join('');
-  if (count) {
-    const recorded = notes.filter(tf => tf.audio_url).length;
-    count.textContent = notes.length ? `${recorded} of ${notes.length} recorded` : '';
-  }
+  strip.innerHTML = stripHtml(notes, { view, selectedId });
+  if (count) count.textContent = notes.length ? recordedCount(notes) : '';
 }
 
 export function markStripSelection(strip, selectedId) {

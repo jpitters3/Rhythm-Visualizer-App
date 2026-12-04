@@ -15,12 +15,12 @@ async function seedHandpan(user, testInfo, noteMap, name = 'Calibrate Test D Kur
 }
 
 // Open Calibrate on `hp` in a page that's already logged in
-async function enterCalibrate(page, hp) {
+async function enterCalibrate(page, hp, options = {}) {
   const url = await appModuleUrl(page, '/js/calibration.js');
-  await page.evaluate(async ({ url, hp }) => {
+  await page.evaluate(async ({ url, hp, options }) => {
     const { enterCalibrationMode } = await import(url);
-    enterCalibrationMode(hp, () => {});
-  }, { url, hp });
+    enterCalibrationMode(hp, () => {}, options);
+  }, { url, hp, options });
   await expect(page.locator('#calibrationOverlay')).toBeVisible();
 }
 

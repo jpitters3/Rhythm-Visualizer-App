@@ -192,4 +192,21 @@ test.describe('Calibrate: edits', () => {
     const tf = await savedNote(page, hp, 2);
     expect(tf).toMatchObject({ note: 'C', octave: 4 });
   });
+
+  test('after setup, Calibrate opens on the first note without its own sound', async ({ page }, testInfo) => {
+    // The Ding has its sound: note 1 is next
+    const recordedDing = NOTE_MAP.slice(0, 3).map(tf => (tf.id === 1 ? { ...tf, audio_url: 'ding.wav' } : tf));
+    const pan = await seedHandpan(user, testInfo, recordedDing, 'Fresh Pan');
+    await enterCalibrate(page, pan, { selectUnrecorded: true });
+    await expect(page.locator('#calHandpanName')).toHaveText('Fresh Pan');
+    await expect(page.locator('#tf-2')).toHaveClass(/selected/);
+    await expect(page.locator('#calNoteName')).toHaveText('A3');
+    await expect(page.locator('#calSoundRow').getByRole('button', { name: /Record your own/ })).toBeVisible();
+
+    // Every note recorded: nothing to pick
+    const allDone = NOTE_MAP.slice(0, 2).map(tf => ({ ...tf, audio_url: `${tf.id}.wav` }));
+    await enterCalibrate(page, await seedHandpan(user, testInfo, allDone, 'Done Pan'), { selectUnrecorded: true });
+    await expect(page.locator('#calHandpanName')).toHaveText('Done Pan');
+    await expect(page.locator('#calNoteProps')).toBeHidden();
+  });
 });

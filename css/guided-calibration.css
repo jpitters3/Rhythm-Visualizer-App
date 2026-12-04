@@ -11,33 +11,17 @@
   border-radius: 4px;
 }
 
-.gcal-dot {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(74, 144, 226, 0.3);
-  border: 2px solid #4a90e2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  animation: gcal-dot-pop 0.25s ease;
+/* Placed notes: Calibrate's tonefields (css/calibration.css), for looking at
+   only; taps go through to the photo underneath */
+#guidedCalDotsLayer .gcal-note {
+  pointer-events: none;
 }
 
-.gcal-dot-ding {
-  background: rgba(var(--accent-rgb), 0.35);
-  border-color: var(--down-fill, var(--accent));
-  width: 48px;
-  height: 48px;
-  font-size: 11px;
+.gcal-note {
+  animation: gcal-note-pop 0.25s ease;
 }
 
-@keyframes gcal-dot-pop {
+@keyframes gcal-note-pop {
   from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
   to   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
 }
@@ -71,24 +55,6 @@
 
 .guided-cal-status strong {
   color: #fff;
-}
-
-/* Note list in summary */
-.gcal-note-list {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.gcal-note-list li {
-  font-size: 13px;
-  color: rgba(255,255,255,0.75);
-  background: rgba(255,255,255,0.06);
-  border-radius: 20px;
-  padding: 3px 10px;
 }
 
 .gcal-hint {
@@ -288,19 +254,24 @@
   color: rgba(255,255,255,0.35);
 }
 
-.gcal-side-tag {
-  margin-left: 4px;
-  padding: 0 6px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-size: 11px;
-  opacity: 0.8;
-}
-
 /* Top notes shown for orientation while bottom notes go on the rim */
-.gcal-dot-context {
+.gcal-note-context {
   opacity: 0.45;
   animation: none;
+}
+
+/* The summary's chips (Calibrate's note strip) wrap instead of scrolling;
+   the Bottom divider always shows, as a line of its own */
+.gcal-summary-strip {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 4px 0 8px;
+}
+
+.gcal-summary-strip .cal-strip-divider {
+  display: block;
+  flex-basis: 100%; /* bottom notes start their own line */
+  padding: 4px 0 0;
 }
 
 /* Rim notes here are for placing, not dragging */
