@@ -3,6 +3,7 @@
 // sound as media playback, so the switch doesn't mute it, and switches to
 // play-and-record only while the microphone is open.
 const { test, expect } = require('./fixtures');
+const { gotoStudio } = require('./helpers');
 
 // A stand-in for Safari's navigator.audioSession (iOS 16.4+), and a fake mic.
 async function stubAudioSession(page, { micFails = false } = {}) {
@@ -121,5 +122,40 @@ test.describe('after a phone call', () => {
     const before = (await audio(page)).resumes;
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect.poll(async () => (await audio(page)).resumes).toBeGreaterThan(before);
+  });
+});
+
+// Samples used to load only after the first touch, so opening the Studio and
+// tapping the Ding straight away gave a few silent taps.
+test.describe('the first tap on the pan', () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(!['chromium', 'Mobile Chrome'].includes(testInfo.project.name), 'logic check; Chromium desktop and phone');
+  });
+
+  test('samples load before any touch, and the first tap plays', async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      const seen = { decoded: 0, notes: 0 };
+      const report = () => { document.documentElement.dataset.testSound = JSON.stringify(seen); };
+      const decode = BaseAudioContext.prototype.decodeAudioData;
+      BaseAudioContext.prototype.decodeAudioData = function (...args) {
+        return decode.apply(this, args).then((buf) => { seen.decoded++; report(); return buf; });
+      };
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer?.length > 1) { seen.notes++; report(); } // not the 1-sample keep-alive ping
+        return start.apply(this, args);
+      };
+    });
+    const sound = async () => JSON.parse(await page.locator('html').getAttribute('data-test-sound') || '{}');
+
+    await gotoStudio(page);
+    await page.waitForSelector('.measure-row');
+    await expect.poll(async () => (await sound()).decoded ?? 0, { timeout: 15000 }).toBeGreaterThan(5);
+    expect((await sound()).notes ?? 0).toBe(0);
+
+    const ding = page.locator('.hp-dot[data-note="Ding"]').first();
+    if (testInfo.project.use.hasTouch) await ding.tap({ force: true });
+    else await ding.click({ force: true });
+    await expect.poll(async () => (await sound()).notes ?? 0, { timeout: 1500 }).toBeGreaterThan(0);
   });
 });

@@ -155,30 +155,27 @@ export function intervalMs(ctx) {
   return (60000 / bpm) / (c.subdivision || 2);
 }
 
-export async function ensureAudio() {
-  // Don’t create/resume AudioContext until a real user gesture has happened
-  if (!audioUnlocked) {
-    console.warn('[Audio] ensureAudio called but audioUnlocked is false - returning early');
-    return Promise.resolve();
-  }
-
+// The context may exist before any gesture: it starts suspended, and samples
+// decode into it, so the first touch only has to resume it.
+function getContext() {
   if (!audioCtx) {
-    console.log('[Audio] Creating new AudioContext');
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) {
-      audioCtx = new Ctx();
-      console.log('[Audio] AudioContext created:', audioCtx?.state);
-      // Safari aggressively auto-suspends AudioContexts after inactivity.
-      // Re-resume immediately so the next note plays without a 1-2s delay.
-      audioCtx.addEventListener('statechange', () => {
-        if (audioIsPaused(audioCtx) && audioUnlocked) {
-          audioCtx.resume().catch(() => {});
-          // Hardware will need to re-initialize on next play after a suspend.
-          audioHardwareReady = false;
-        }
-      });
-    }
+    if (!Ctx) return null;
+    audioCtx = new Ctx();
+    // Safari auto-suspends after inactivity: resume so the next note isn't late
+    audioCtx.addEventListener('statechange', () => {
+      if (audioIsPaused(audioCtx) && audioUnlocked) {
+        audioCtx.resume().catch(() => {});
+        audioHardwareReady = false; // re-initializes on the next play
+      }
+    });
   }
+  return audioCtx;
+}
+
+export async function ensureAudio() {
+  // Resuming needs a real user gesture
+  if (!audioUnlocked || !getContext()) return;
 
   // Resume if suspended or interrupted (including newly created contexts)
   if (audioIsPaused(audioCtx)) {
@@ -288,30 +285,33 @@ async function preloadAllScaleSamples() {
   }));
 }
 
+// What the current pan plays, loaded at startup (before any touch, so the
+// first tap isn't silent). start() awaits this; failed loads just stay silent.
+let essentials = null;
+function preloadEssentialSamples() {
+  if (!getContext()) return Promise.resolve();
+  const quiet = (key, file) => loadSample(key, `${BASE_PATH}assets/audio/${file}`)
+    .catch(e => console.warn(`[Audio] Could not load ${file}`, e));
+  essentials ??= Promise.all([
+    quiet(SOUND_TAK, 'dkurd_tak.wav'),
+    quiet(SOUND_SLAP, 'dkurd_slap.wav'),
+    quiet(SOUND_GHOST, 'Ghost2.wav'),
+    preloadScaleSamples()
+  ]);
+  return essentials;
+}
+
+// After the first gesture, every other built-in scale (~29 MB) in the background
 export async function preloadAudioSamples() {
-  if (!samplesPreloaded && audioCtx) {
+  const ready = preloadEssentialSamples();
+  if (!samplesPreloaded) {
     samplesPreloaded = true;
-    // Only what the current scale needs is awaited: start() waits on this, and
-    // also awaiting every built-in scale's notes (~29 MB) delayed the first Play
-    // by several seconds. The rest load in the background afterward.
-    // Callers don't await this (unlockAudio), so a failed load must not reject:
-    // that sound just stays silent, as with the scale samples
-    const quiet = (key, file) => loadSample(key, `${BASE_PATH}assets/audio/${file}`)
-      .catch(e => console.warn(`[Audio] Could not load ${file}`, e));
-    const essentials = Promise.all([
-      quiet(SOUND_TAK, 'dkurd_tak.wav'),
-      quiet(SOUND_SLAP, 'dkurd_slap.wav'),
-      quiet(SOUND_GHOST, 'Ghost2.wav'),
-      preloadScaleSamples()
-    ]);
-    essentials.then(preloadAllScaleSamples, preloadAllScaleSamples);
-    return essentials;
+    ready.then(preloadAllScaleSamples, preloadAllScaleSamples);
   }
-  return Promise.resolve();
+  return ready;
 }
 async function loadSample(key, url) {
-  ensureAudio();
-  if (!audioCtx) return;
+  if (!getContext()) return;
 
   const res = await fetch(url);
   const arrayBuffer = await res.arrayBuffer();
@@ -325,8 +325,7 @@ async function loadSample(key, url) {
 // time-limited token embedded anywhere — just a normal authenticated
 // request, same as any other Supabase call the app already makes.
 async function loadCustomSample(key, storagePath) {
-  ensureAudio();
-  if (!audioCtx) return;
+  if (!getContext()) return;
 
   const { data: blob, error } = await supabase.storage.from('handpan-audio').download(storagePath);
   if (error) throw error;
@@ -1233,6 +1232,7 @@ export async function handleSubdivisionSelectChange(newValRaw, ctx = activeGrid,
 
 // ===== INITIALIZATION =====
 export function initNotePlayer() {
+  preloadEssentialSamples();
   // Attempt to unlock audio on ANY user interaction (Click, Key, Touch)
   const unlockEvents = ['click', 'keydown', 'touchstart'];
   function unlockHandler() {
