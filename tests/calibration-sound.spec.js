@@ -87,6 +87,37 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
     expect(data.note_map.find(t => t.id === 1).audio_url).toBeUndefined();
   });
 
+  test('the note strip: Record → Save → Next walks the pan, mic icons mark saved notes', async () => {
+    const strip = page.locator('#calNoteStrip');
+    const chips = strip.locator('.cal-chip');
+    await expect(chips).toHaveText(['DingD3', '1A3']);
+    await expect(page.locator('#calRecordedCount')).toHaveText('0 of 2 recorded');
+    await expect(strip.locator('.cal-chip-mic')).toHaveCount(0);
+
+    await chips.first().click();
+    await expect(chips.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#calNoteName')).toHaveText('D3');
+    await recordAndSave('D3');
+    await expect(chips.first().locator('.cal-chip-mic')).toHaveCount(1);
+    await expect(chips.first()).toHaveAttribute('aria-label', 'Ding · top, D3, your own recording');
+    await expect(page.locator('#calRecordedCount')).toHaveText('1 of 2 recorded');
+
+    const next = page.locator('#calNextNote');
+    await next.click();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(chips.first()).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#calNoteName')).toHaveText('A3');
+    await expect(sound().locator('.cal-sound-status')).toHaveText('Built-in sample');
+
+    // Moving on mid-take drops the take; Next wraps round to the Ding
+    await sound().getByRole('button', { name: /Record your own/ }).click();
+    await expect(sound().locator('.cal-sound-status')).toContainText('A3', { timeout: 15000 });
+    await next.click();
+    await expect(page.locator('#calNoteName')).toHaveText('D3');
+    await expect(sound().locator('.cal-sound-status')).toHaveText('Your own recording');
+    await expect(chips.nth(1).locator('.cal-chip-mic')).toHaveCount(0);
+  });
+
   test('a note added moments ago can get a sound before its autosave', async () => {
     const before = await page.locator('#calTonefieldsLayer .tonefield').count();
     await page.locator('#headerAddTonefieldBtn').click();

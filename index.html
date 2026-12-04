@@ -2657,10 +2657,16 @@
     </header>
 
     <div class="cal-workspace">
-      <div id="calStage" class="cal-stage">
-        <div id="calCanvasContainer" class="cal-canvas-container">
-          <img id="calHandpanImage" class="cal-bg-img" src="" alt="Handpan Reference">
-          <div id="calTonefieldsLayer" class="cal-layer"></div>
+      <div class="cal-main">
+        <div id="calStage" class="cal-stage">
+          <div id="calCanvasContainer" class="cal-canvas-container">
+            <img id="calHandpanImage" class="cal-bg-img" src="" alt="Handpan Reference">
+            <div id="calTonefieldsLayer" class="cal-layer"></div>
+          </div>
+        </div>
+        <div class="cal-strip-bar">
+          <span id="calRecordedCount" class="cal-strip-count cal-wide-only"></span>
+          <div id="calNoteStrip" class="cal-strip" role="group" aria-label="Notes"></div>
         </div>
       </div>
 
@@ -2676,6 +2682,10 @@
           <div class="cal-note-head">
             <span id="calNoteName" class="cal-note-name"></span>
             <span id="calNoteMeta" class="cal-note-meta"></span>
+            <button type="button" id="calNextNote" class="cal-btn cal-btn-secondary cal-next-btn" aria-label="Next note">
+              <span class="cal-wide-only">Next note</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
             <button type="button" id="calNoteClose" class="cal-icon-btn cal-wide-only" aria-label="Close note settings">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>

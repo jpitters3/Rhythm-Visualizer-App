@@ -2,7 +2,7 @@
 import { supabase } from './supabase-client.js';
 import { alert } from './alert.js';
 import { applyStudioFrame } from './studio-frame.js';
-import { edgeFunctionError } from './utils.js';
+import { edgeFunctionError, escapeHtml } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
 import { drawPerimeterNotes, dragAroundPerimeter, freeRimPoint } from './perimeter-arc.js';
@@ -177,6 +177,7 @@ function renderTonefields() {
     if ((tf.side || 'top') === photoSide()) createTonefieldDOM(tf, index);
   });
   renderPerimeter();
+  renderStrip();
   updateSideUI(); // the Pan hint shows only with bottom notes
 }
 
@@ -395,18 +396,64 @@ function renderNoteProps(tf) {
   if (valRot) valRot.textContent = `${Math.round(rot)}°`;
 }
 
+// The note strip: the notes in this view, top then bottom, Ding first then by number
+const MIC_ICON = '<svg class="cal-chip-mic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+
+function stripNotes() {
+  const rank = (tf) => (tf.assignedNumber === 'Ding' ? -1 : parseInt(tf.assignedNumber) || Infinity);
+  const sideNotes = (side) => currentNoteMap
+    .filter(tf => (tf.side || 'top') === side)
+    .sort((a, b) => rank(a) - rank(b));
+  return currentCalibrationSide === 'bottom' ? sideNotes('bottom') : [...sideNotes('top'), ...sideNotes('bottom')];
+}
+
+function renderStrip() {
+  const strip = byId('calNoteStrip');
+  if (!strip) return;
+  const notes = stripNotes();
+  strip.innerHTML = notes.map((tf, i) => {
+    const divider = currentCalibrationSide === 'merged' && tf.side === 'bottom' && notes[i - 1]?.side !== 'bottom'
+      ? '<span class="cal-strip-divider cal-wide-only">Bottom</span>' : '';
+    const pitch = `${tf.note}${tf.octave}`;
+    const label = `${noteLabel(tf)}, ${pitch}${tf.audio_url ? ', your own recording' : ''}`;
+    return `${divider}<button type="button" class="cal-chip" data-id="${tf.id}" aria-pressed="${tf.id === selectedTonefieldId}" aria-label="${escapeHtml(label)}">`
+      + `<span class="cal-chip-number">${escapeHtml(tf.assignedNumber || '')}</span>${pitch}${tf.audio_url ? MIC_ICON : ''}</button>`;
+  }).join('');
+  const recorded = notes.filter(tf => tf.audio_url).length;
+  byId('calRecordedCount').textContent = notes.length ? `${recorded} of ${notes.length} recorded` : '';
+}
+
+function markStripSelection() {
+  byId('calNoteStrip')?.querySelectorAll('.cal-chip').forEach(chip => {
+    const on = Number(chip.dataset.id) === selectedTonefieldId;
+    chip.setAttribute('aria-pressed', String(on));
+    if (on) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+}
+
+// Next in the strip, wrapping round; the first note when none is selected
+function selectNextNote() {
+  const notes = stripNotes();
+  if (!notes.length) return;
+  const at = notes.findIndex(tf => tf.id === selectedTonefieldId);
+  selectTonefield(notes[(at + 1) % notes.length].id);
+}
+
+const soundContext = (tf) => ({ handpan: currentHandpanData, tf, beforeSave: flushAutoSave, onSaved: renderStrip });
+
 function selectTonefield(id) {
   selectedTonefieldId = id;
   document.querySelectorAll('.tonefield').forEach(el => el.classList.remove('selected'));
   calTonefieldsLayer?.querySelectorAll('.cal-perimeter [data-id]').forEach(el => {
     el.classList.toggle('selected', Number(el.dataset.id) === id);
   });
+  markStripSelection();
 
   const tf = id ? currentNoteMap.find(t => t.id === id) : null;
   // Phones: no sheet without a note
   calPropertiesPanel?.classList.toggle('cal-has-note', !!tf);
   setSheetOpen(sheetOpen);
-  showTonefieldSound(tf ? { handpan: currentHandpanData, tf, beforeSave: flushAutoSave } : null);
+  showTonefieldSound(tf ? soundContext(tf) : null); // a new note cancels any take
   if (tf) {
     show(calNoteProps);
     hide(calGlobalProps);
@@ -437,7 +484,7 @@ function stepPitch(semitones) {
   lastAssignedOctave = tf.octave;
   updateTonefieldLabel(tf.id, tf);
   renderNoteProps(tf);
-  showTonefieldSound({ handpan: currentHandpanData, tf, beforeSave: flushAutoSave }); // its status names the pitch
+  showTonefieldSound(soundContext(tf)); // its status names the pitch
   triggerAutoSave();
 }
 
@@ -448,7 +495,10 @@ function updateSelectedTf(prop, value) {
   if (!tf) return;
 
   tf[prop] = value;
-  if (prop === 'assignedNumber') byId('calNoteMeta').textContent = noteLabel(tf);
+  if (prop === 'assignedNumber') {
+    byId('calNoteMeta').textContent = noteLabel(tf);
+    renderStrip();
+  }
 
   // Re-calc dimensions if size/shape changed
   if (prop === 'width' || prop === 'height' || prop === 'rotation') {
@@ -564,6 +614,11 @@ export function initCalibration() {
   byId('calPitchUp')?.addEventListener('click', () => stepPitch(1));
   byId('calSheetHandle')?.addEventListener('click', () => setSheetOpen(!sheetOpen));
   byId('calNoteClose')?.addEventListener('click', () => selectTonefield(null));
+  byId('calNextNote')?.addEventListener('click', selectNextNote);
+  byId('calNoteStrip')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('.cal-chip');
+    if (chip) selectTonefield(Number(chip.dataset.id));
+  });
 
   // Click away to deselect
   document.getElementById('calStage')?.addEventListener('click', (e) => {
@@ -771,6 +826,7 @@ async function autoDetectTonefields() {
 
 function updateTonefieldLabel(id, tf) {
   if (tf.side === 'bottom' && currentCalibrationSide === 'merged') renderPerimeter();
+  renderStrip();
   const el = document.getElementById(`tf-${id}`);
   if (!el) return;
   const label = el.querySelector('.tf-label');
@@ -814,6 +870,7 @@ function triggerAutoSave(saveHandpanRecord = false) {
           const audio = tf.id != null && saved.find(s => s.id === tf.id)?.audio_url;
           if (audio) tf.audio_url = audio; else delete tf.audio_url;
         });
+        renderStrip(); // mic icons: a sound may have been saved elsewhere
       } catch (err) {
         error = err;
       }

@@ -61,6 +61,10 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
           if (panel) expect(overlaps(photo, panel), `${size.name}: panel over the pan (${selected ?? 'nothing selected'})`).toBe(false);
           expect(inside(photo, stage), `${size.name}: the pan fits its room`).toBe(true);
           expect(photo.width, `${size.name}: the pan isn't squeezed away`).toBeGreaterThan(240);
+          const strip = await box('#calNoteStrip');
+          const view = page.viewportSize();
+          expect(strip && !overlaps(photo, strip), `${size.name}: note strip clear of the pan`).toBe(true);
+          expect(strip.y + strip.height, `${size.name}: note strip on screen`).toBeLessThanOrEqual(view.height);
           for (const label of await page.locator('.cal-arc-label').all()) {
             expect(inside(await label.boundingBox(), stage), `${size.name}: rim note on screen`).toBe(true);
           }
@@ -85,6 +89,12 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
       await page.mouse.click(5, (await box('#calStage')).y + 5); // deselect
       if (size.width !== 1440) await expect(page.locator('#calPropertiesPanel')).toBeHidden(); // no sheet without a note
     }
+
+    // The strip lists the notes in the view: all four on Pan, only the bottom two in Bottom
+    await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(4);
+    await page.locator('#calViewSwitch').getByRole('button', { name: 'Bottom' }).click();
+    await expect(page.locator('#calNoteStrip .cal-chip')).toHaveText(['2C5', '3D5']);
+    await page.locator('#calViewSwitch').getByRole('button', { name: 'Pan' }).click();
 
     // Photo rotation is in the ⋯ menu; Escape closes it
     const more = page.locator('#calMoreBtn');

@@ -74,8 +74,9 @@ function render() {
   row.querySelector('.cal-sound-status').textContent = status;
   row.querySelector('.cal-sound-message').textContent = message;
   const actions = row.querySelector('.cal-sound-actions');
-  const phase = saving ? 'saving' : take?.phase || 'idle';
-  if (actions.dataset.phase !== phase) { // keep buttons under a finger during ticks
+  // Redraw only on a new phase or note: keeps buttons under a finger during ticks
+  const phase = `${saving ? 'saving' : take?.phase || 'idle'}:${tf.id}:${!!tf.audio_url}`;
+  if (actions.dataset.phase !== phase) {
     actions.innerHTML = buttons;
     actions.dataset.phase = phase;
   }

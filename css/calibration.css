@@ -359,11 +359,16 @@
 
 .cal-note-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "meta close"
-    "name close";
-  align-items: start;
+    "meta next close"
+    "name next close";
+  align-items: center;
+  column-gap: 8px;
+}
+
+.cal-next-btn {
+  grid-area: next;
 }
 
 .cal-note-meta {
@@ -767,6 +772,86 @@
   -webkit-user-select: none;
 }
 
+/* Calibrate's left column: the pan, and the note strip under it */
+.cal-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cal-main .cal-stage {
+  flex: 1;
+}
+
+.cal-strip-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.cal-strip-bar:has(.cal-strip:empty) {
+  display: none;
+}
+
+.cal-strip-count {
+  flex: none;
+  font-size: 13px;
+  color: #a1a1aa;
+}
+
+.cal-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.cal-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e4e4e7;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cal-chip-number {
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.cal-chip[aria-pressed="true"] {
+  border-color: #f1c40f;
+  background: rgba(241, 196, 15, 0.15);
+  color: #fff;
+}
+
+.cal-chip-mic {
+  color: #f1c40f;
+}
+
+.cal-strip-divider {
+  flex: none;
+  padding: 0 4px 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #71717a;
+}
+
 .cal-stage {
   position: relative;
   container-type: size; /* the pan is sized from this room (cq units) */
@@ -842,6 +927,21 @@
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
+  /* Every pixel here goes to the pan */
+  .cal-eyebrow {
+    display: none;
+  }
+
+  .cal-strip-bar {
+    padding: 2px 12px;
+    border-top: none;
+  }
+
+  .cal-chip {
+    min-height: 36px;
+    padding: 4px 12px;
+  }
+
   .cal-properties {
     max-height: 40vh;
     max-height: 40dvh;
@@ -867,7 +967,7 @@
   }
 
   #calNoteProps {
-    gap: 12px;
+    gap: 8px;
   }
 
   .cal-sheet-handle {
@@ -875,7 +975,7 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 28px;
+    height: 24px; /* the minimum tap height (WCAG 2.5.8) */
     padding: 0;
     border: none;
     background: none;
