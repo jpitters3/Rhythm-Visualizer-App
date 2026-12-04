@@ -1,21 +1,24 @@
-/* Handpan Calibration Logic */
+// Calibrate Handpan: the full note editor (plan/calibrate-redesign.md).
+// Handles and pinch: js/calibration-handles.js; the note strip:
+// js/calibration-strip.js; a note's sound: js/calibration-sound.js.
 import { supabase } from './supabase-client.js';
 import { alert } from './alert.js';
 import { applyStudioFrame } from './studio-frame.js';
-import { edgeFunctionError, escapeHtml } from './utils.js';
+import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
-import { drawPerimeterNotes, dragAroundPerimeter, freeRimPoint } from './perimeter-arc.js';
+import { drawPerimeterNotes, dragAroundPerimeter, turnAroundPerimeter, freeRimPoint } from './perimeter-arc.js';
 import { show, hide } from './dom.js';
+import { trackPointer } from './pointer-drag.js';
+import { addHandles, dragHandle, startNoteGesture, noteSize, clampSize, RATIO_LIMITS } from './calibration-handles.js';
+import { noteLabel, stripNotes, renderStrip as drawStrip, markStripSelection, nextNoteId } from './calibration-strip.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 let currentHandpanId = null;
 let currentHandpanData = null; // Store full record to access image_rotation
-let currentNoteMap = []; // Array of objects { id, x, y, r, note, octave, width, height, rotation }
+let currentNoteMap = []; // [{ id, x, y, note, octave, width, height, rotation, side, assignedNumber, audio_url? }]
 let selectedTonefieldId = null;
-let lastAssignedPitchIndex = 2; // Default starting at D (Index 2)
-let lastAssignedOctave = 3;     // Default starting at 3
 
 let saveTimeout = null;
 let pendingSave = null;
@@ -46,17 +49,16 @@ let deleteTonefieldBtn = null;
 let calDoneBtn = null;
 
 // Note numbers: Ding, 1..20
-function initCalDropdowns() {
+function fillNumberSelect() {
   if (!calNumberSelect || calNumberSelect.options.length) return;
   const opts = ['Ding'];
   for (let i = 1; i <= 20; i++) opts.push(String(i));
   calNumberSelect.innerHTML = opts.map(n => `<option value="${n}">${n}</option>`).join('');
 }
 
-// === ENTRY POINT ===
 export async function enterCalibrationMode(handpanData, onDone = null) {
   if (!handpanData) return;
-  initCalDropdowns();
+  fillNumberSelect();
 
   onCalibrationDone = onDone;
 
@@ -184,6 +186,7 @@ function renderTonefields() {
 // Merged view: bottom notes as arcs around the rim, as in the Studio
 // (js/perimeter-arc.js); drag one to move it around the edge
 function renderPerimeter() {
+  const focusedId = document.activeElement?.closest?.('.cal-arc-label')?.dataset.id; // kept across the redraw
   calTonefieldsLayer?.querySelector(':scope > .cal-perimeter')?.remove();
   if (currentCalibrationSide !== 'merged' || !calTonefieldsLayer) return;
   const notes = currentNoteMap.filter(tf => tf.side === 'bottom').map(tf => ({ ...tf, label: `${tf.note}${tf.octave}` }));
@@ -193,6 +196,8 @@ function renderPerimeter() {
     return;
   }
   drawing.addEventListener('pointerdown', onArcPointerDown);
+  drawing.addEventListener('keydown', onArcKeyDown);
+  if (focusedId) drawing.querySelector(`.cal-arc-label[data-id="${focusedId}"]`)?.focus();
 }
 
 function onArcPointerDown(e) {
@@ -204,20 +209,31 @@ function onArcPointerDown(e) {
   selectTonefield(id);
   const layer = calTonefieldsLayer.getBoundingClientRect();
   let moved = false;
-  const onMove = (ev) => {
-    const x = ((ev.clientX - layer.left) / layer.width) * 100;
-    const y = ((ev.clientY - layer.top) / layer.height) * 100;
-    Object.assign(tf, dragAroundPerimeter(tf, x, y));
-    moved = true;
-    renderPerimeter();
-  };
-  const onUp = () => {
-    removeEventListener('pointermove', onMove);
-    removeEventListener('pointerup', onUp);
-    if (moved) triggerAutoSave();
-  };
-  addEventListener('pointermove', onMove);
-  addEventListener('pointerup', onUp);
+  trackPointer(e, {
+    move: (ev) => {
+      const x = ((ev.clientX - layer.left) / layer.width) * 100;
+      const y = ((ev.clientY - layer.top) / layer.height) * 100;
+      Object.assign(tf, dragAroundPerimeter(tf, x, y));
+      moved = true;
+      renderPerimeter();
+    },
+    end: () => {
+      if (moved) triggerAutoSave();
+    },
+  });
+}
+
+// Keyboard: arrows turn the focused puck around the rim (Shift: 1°)
+function onArcKeyDown(e) {
+  const id = Number(e.target.closest('.cal-arc-label')?.dataset.id);
+  const tf = currentNoteMap.find(t => t.id === id);
+  const turn = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!tf || !turn) return;
+  e.preventDefault();
+  selectTonefield(id);
+  Object.assign(tf, turnAroundPerimeter(tf, turn * (e.shiftKey ? 1 : 5)));
+  renderPerimeter();
+  triggerAutoSave();
 }
 
 function createTonefieldDOM(tf, index) {
@@ -237,176 +253,67 @@ function createTonefieldDOM(tf, index) {
   // Events
   el.addEventListener('pointerdown', (e) => onTonefieldPointerDown(e, tf.id));
 
-  // Top notes get stretch/rotate handles (shown when selected); a bottom note's size is its Size slider
+  // Top notes get stretch/rotate handles; a bottom note's size is its Size slider
   if ((tf.side || 'top') === 'top') {
-    for (const kind of ['across', 'down', 'rotate']) {
-      const handle = document.createElement('span');
-      handle.className = `tf-handle tf-handle-${kind}`;
-      handle.dataset.handle = kind;
-      handle.setAttribute('aria-hidden', 'true'); // the panel's sliders are the keyboard path
-      handle.addEventListener('pointerdown', (e) => onHandlePointerDown(e, tf, kind, el));
-      el.appendChild(handle);
-    }
+    addHandles(el, (e, kind) => {
+      el.classList.add('dragging');
+      dragHandle(e, {
+        tf, kind, layer: calTonefieldsLayer,
+        onChange: () => {
+          updateTonefieldVisuals(el, tf);
+          renderNoteProps(tf); // the sliders follow
+        },
+        onEnd: () => {
+          el.classList.remove('dragging');
+          triggerAutoSave();
+        },
+      });
+    });
   }
 
   calTonefieldsLayer.appendChild(el);
 }
 
-const SIZE_LIMITS = [5, 50]; // % of the photo, as pinch
-const clampSize = (v) => Math.round(Math.max(SIZE_LIMITS[0], Math.min(SIZE_LIMITS[1], v)) * 10) / 10;
-
-// A handle drag, measured in the note's own (rotated) frame so stretching
-// works at any rotation. Width is % of the layer's width, height of its height.
-function onHandlePointerDown(e, tf, kind, el) {
-  e.stopPropagation();
-  e.preventDefault();
-  const handle = e.currentTarget;
-  handle.setPointerCapture(e.pointerId);
-  const layer = calTonefieldsLayer.getBoundingClientRect();
-  const cx = layer.left + (tf.x / 100) * layer.width;
-  const cy = layer.top + (tf.y / 100) * layer.height;
-  const a = ((tf.rotation || 0) * Math.PI) / 180;
-  // The pointer in the note's frame: x along its width, y along its height
-  const local = (ev) => {
-    const dx = ev.clientX - cx;
-    const dy = ev.clientY - cy;
-    return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) };
-  };
-  // Relative to the grab point: handles sit just outside the edge, and grabbing mustn't jump
-  const start = { ...local(e), width: tf.width, height: tf.height };
-  el.classList.add('dragging');
-
-  const onMove = (ev) => {
-    const p = local(ev);
-    if (kind === 'across') {
-      tf.width = clampSize(start.width + ((2 * (p.x - start.x)) / layer.width) * 100);
-    } else if (kind === 'down') {
-      tf.height = clampSize(start.height + ((2 * (p.y - start.y)) / layer.height) * 100);
-    } else {
-      const dx = ev.clientX - cx;
-      const dy = ev.clientY - cy;
-      const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360; // 0 = handle straight up
-      const snap = Math.round(deg / 15) * 15; // within 3° of a multiple of 15°, snap to it
-      tf.rotation = (Math.abs(deg - snap) <= 3 ? snap : Math.round(deg)) % 360;
-    }
-    updateTonefieldVisuals(el, tf);
-    renderNoteProps(tf); // the sliders follow
-  };
-  const onUp = () => {
-    handle.removeEventListener('pointermove', onMove);
-    handle.removeEventListener('pointerup', onUp);
-    handle.removeEventListener('pointercancel', onUp);
-    el.classList.remove('dragging');
-    triggerAutoSave();
-  };
-  handle.addEventListener('pointermove', onMove);
-  handle.addEventListener('pointerup', onUp);
-  handle.addEventListener('pointercancel', onUp);
-}
-
 function updateTonefieldVisuals(el, tf) {
+  const { width, height } = noteSize(tf);
   el.style.left = `${tf.x}%`;
   el.style.top = `${tf.y}%`;
-
-  let w = tf.width || (tf.r * 2) || 12;
-  let h = tf.height || (tf.r * 2) || 12;
-  let rot = tf.rotation || 0;
-
-  // Same as the Studio (handpanmap.js buildHandpanOverlay): width is % of the
-  // photo's width, height % of its height, so both screens show the same shape.
-  el.style.width = `${w}%`;
-  el.style.height = `${h}%`;
-  el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+  // As the Studio (handpanmap.js buildHandpanOverlay): width is % of the
+  // frame's width, height % of its height, so both screens show the same shape
+  el.style.width = `${width}%`;
+  el.style.height = `${height}%`;
+  el.style.transform = `translate(-50%, -50%) rotate(${tf.rotation || 0}deg)`;
 }
 
-// === INTERACTION ===
-
-let activePointers = new Map();
-let initialPinchDist = 0;
-let initialPinchAngle = 0;
-let initialTfState = null;
+let noteGesture = null; // { tf, el, gesture } while fingers are on a note
 
 function onTonefieldPointerDown(e, id) {
   e.stopPropagation();
   e.preventDefault();
-
-  const el = e.currentTarget;
-  el.setPointerCapture(e.pointerId);
-
-  selectTonefield(id);
-  activePointers.set(e.pointerId, e);
-
   const tf = currentNoteMap.find(t => t.id === id);
-  if (!tf) return;
-
-  // Positions are % of the tonefield layer (the Studio's frame), not the photo
-  const rect = calTonefieldsLayer.getBoundingClientRect();
-
-  // Initial State for Dragging
-  const startX = e.clientX;
-  const startY = e.clientY;
-  const startLeft = tf.x;
-  const startTop = tf.y;
-
-  if (activePointers.size === 2) {
-    const pts = Array.from(activePointers.values());
-    initialPinchDist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
-    initialPinchAngle = Math.atan2(pts[1].clientY - pts[0].clientY, pts[1].clientX - pts[0].clientX);
-    initialTfState = { width: tf.width, height: tf.height, rotation: tf.rotation };
+  if (!tf || (noteGesture && noteGesture.tf !== tf)) return; // one note at a time
+  if (!noteGesture) {
+    selectTonefield(id);
+    const el = e.currentTarget;
+    el.classList.add('dragging');
+    noteGesture = { tf, el, gesture: startNoteGesture(tf, calTonefieldsLayer) };
   }
-
-  el.classList.add('dragging');
-
-  function onMove(ev) {
-    if (!activePointers.has(ev.pointerId)) return;
-    activePointers.set(ev.pointerId, ev);
-
-    if (activePointers.size === 1) {
-      // DRAG LOGIC
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
-      const w = rect.width || 1;
-      const h = rect.height || 1;
-
-      tf.x = Math.max(0, Math.min(100, startLeft + (dx / w) * 100));
-      tf.y = Math.max(0, Math.min(100, startTop + (dy / h) * 100));
-
+  const { el, gesture } = noteGesture;
+  gesture.add(e);
+  trackPointer(e, {
+    move: (ev) => {
+      gesture.move(ev);
       updateTonefieldVisuals(el, tf);
-    }
-    else if (activePointers.size === 2 && initialTfState) {
-      // PINCH & ROTATE LOGIC
-      const pts = Array.from(activePointers.values());
-      const currentDist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
-      const currentAngle = Math.atan2(pts[1].clientY - pts[0].clientY, pts[1].clientX - pts[0].clientX);
-
-      const distRatio = currentDist / (initialPinchDist || 1);
-      const angleDiff = (currentAngle - initialPinchAngle) * (180 / Math.PI);
-
-      tf.width = Math.max(5, Math.min(50, initialTfState.width * distRatio));
-      tf.height = Math.max(5, Math.min(50, initialTfState.height * distRatio));
-      tf.rotation = (initialTfState.rotation + angleDiff) % 360;
-
-      updateTonefieldVisuals(el, tf);
-    }
-  }
-
-  function onUp(ev) {
-    activePointers.delete(ev.pointerId);
-    if (activePointers.size < 2) {
-      initialTfState = null;
-    }
-    if (activePointers.size === 0) {
-      el.releasePointerCapture(ev.pointerId);
-      el.removeEventListener('pointermove', onMove);
-      el.removeEventListener('pointerup', onUp);
+      renderNoteProps(tf);
+    },
+    end: (ev) => {
+      gesture.remove(ev);
+      if (gesture.size) return;
       el.classList.remove('dragging');
+      noteGesture = null;
       triggerAutoSave();
-    }
-  }
-
-  el.addEventListener('pointermove', onMove);
-  el.addEventListener('pointerup', onUp);
-  el.addEventListener('pointercancel', onUp);
+    },
+  });
 }
 
 const byId = (id) => document.getElementById(id);
@@ -422,12 +329,6 @@ function setSheetOpen(open) {
   handle?.setAttribute('aria-expanded', String(open));
   handle?.setAttribute('aria-label', open ? 'Show fewer note settings' : 'Show pitch, size and shape');
 }
-
-const noteLabel = (tf) => {
-  const side = tf.side === 'bottom' ? 'bottom' : 'top';
-  if (tf.assignedNumber === 'Ding') return `Ding · ${side}`;
-  return /^\d+$/.test(tf.assignedNumber || '') ? `Note ${tf.assignedNumber} · ${side}` : `${tf.assignedNumber || 'Note'} · ${side}`;
-};
 
 // Fill the panel from the selected note (pitch, number, shape)
 function renderNoteProps(tf) {
@@ -447,60 +348,28 @@ function renderNoteProps(tf) {
   hint.hidden = !isPuck;
   byId('calShapeFields').hidden = isPuck;
 
-  const r = tf.r || 6;
-  const w = tf.width || (r * 2);
-  const h = tf.height || (r * 2);
-  const ratio = w > 0 ? (h / w) : 1;
+  const { width: w, height: h } = noteSize(tf);
+  const ratio = h / w;
   const rot = tf.rotation || 0;
   if (calSizeInput) calSizeInput.value = w;
   if (valSize) valSize.textContent = Math.round(w);
-  if (calShapeInput) calShapeInput.value = ratio;
+  if (calShapeInput) calShapeInput.value = Math.log2(ratio); // log scale: 1 in the middle
   if (valShape) valShape.textContent = ratio.toFixed(2);
   if (calRotInput) calRotInput.value = rot;
   if (valRot) valRot.textContent = `${Math.round(rot)}°`;
 }
 
-// The note strip: the notes in this view, top then bottom, Ding first then by number
-const MIC_ICON = '<svg class="cal-chip-mic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-
-function stripNotes() {
-  const rank = (tf) => (tf.assignedNumber === 'Ding' ? -1 : parseInt(tf.assignedNumber) || Infinity);
-  const sideNotes = (side) => currentNoteMap
-    .filter(tf => (tf.side || 'top') === side)
-    .sort((a, b) => rank(a) - rank(b));
-  return currentCalibrationSide === 'bottom' ? sideNotes('bottom') : [...sideNotes('top'), ...sideNotes('bottom')];
-}
+// The note strip (js/calibration-strip.js)
+const viewNotes = () => stripNotes(currentNoteMap, currentCalibrationSide);
 
 function renderStrip() {
-  const strip = byId('calNoteStrip');
-  if (!strip) return;
-  const notes = stripNotes();
-  strip.innerHTML = notes.map((tf, i) => {
-    const divider = currentCalibrationSide === 'merged' && tf.side === 'bottom' && notes[i - 1]?.side !== 'bottom'
-      ? '<span class="cal-strip-divider cal-wide-only">Bottom</span>' : '';
-    const pitch = `${tf.note}${tf.octave}`;
-    const label = `${noteLabel(tf)}, ${pitch}${tf.audio_url ? ', your own recording' : ''}`;
-    return `${divider}<button type="button" class="cal-chip" data-id="${tf.id}" aria-pressed="${tf.id === selectedTonefieldId}" aria-label="${escapeHtml(label)}">`
-      + `<span class="cal-chip-number">${escapeHtml(tf.assignedNumber || '')}</span>${pitch}${tf.audio_url ? MIC_ICON : ''}</button>`;
-  }).join('');
-  const recorded = notes.filter(tf => tf.audio_url).length;
-  byId('calRecordedCount').textContent = notes.length ? `${recorded} of ${notes.length} recorded` : '';
+  drawStrip({ strip: byId('calNoteStrip'), count: byId('calRecordedCount') }, viewNotes(),
+    { view: currentCalibrationSide, selectedId: selectedTonefieldId });
 }
 
-function markStripSelection() {
-  byId('calNoteStrip')?.querySelectorAll('.cal-chip').forEach(chip => {
-    const on = Number(chip.dataset.id) === selectedTonefieldId;
-    chip.setAttribute('aria-pressed', String(on));
-    if (on) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  });
-}
-
-// Next in the strip, wrapping round; the first note when none is selected
 function selectNextNote() {
-  const notes = stripNotes();
-  if (!notes.length) return;
-  const at = notes.findIndex(tf => tf.id === selectedTonefieldId);
-  selectTonefield(notes[(at + 1) % notes.length].id);
+  const id = nextNoteId(viewNotes(), selectedTonefieldId);
+  if (id != null) selectTonefield(id);
 }
 
 const soundContext = (tf) => ({ handpan: currentHandpanData, tf, beforeSave: flushAutoSave, onSaved: renderStrip });
@@ -511,7 +380,7 @@ function selectTonefield(id) {
   calTonefieldsLayer?.querySelectorAll('.cal-perimeter [data-id]').forEach(el => {
     el.classList.toggle('selected', Number(el.dataset.id) === id);
   });
-  markStripSelection();
+  markStripSelection(byId('calNoteStrip'), id);
 
   const tf = id ? currentNoteMap.find(t => t.id === id) : null;
   // Phones: no sheet without a note
@@ -537,22 +406,28 @@ function selectTonefield(id) {
 const LOWEST_OCTAVE = 2;
 const PITCH_RANGE = 4 * CAL_PITCHES.length;
 const pitchIndex = (tf) => (Number(tf.octave) - LOWEST_OCTAVE) * CAL_PITCHES.length + CAL_PITCHES.indexOf(tf.note);
+const pitchAt = (index) => ({ note: CAL_PITCHES[index % CAL_PITCHES.length], octave: LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length) });
+const DING_INDEX = pitchIndex({ note: 'D', octave: 3 });
 
 function stepPitch(semitones) {
   const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
   if (!tf) return;
   const index = Math.max(0, Math.min(PITCH_RANGE - 1, pitchIndex(tf) + semitones));
-  tf.note = CAL_PITCHES[index % CAL_PITCHES.length];
-  tf.octave = LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length);
-  lastAssignedPitchIndex = index % CAL_PITCHES.length;
-  lastAssignedOctave = tf.octave;
+  Object.assign(tf, pitchAt(index));
   updateTonefieldLabel(tf.id, tf);
   renderNoteProps(tf);
   showTonefieldSound(soundContext(tf)); // its status names the pitch
   triggerAutoSave();
 }
 
-// Update Note Prop
+// After a slider: redraw the note and the panel's numbers, then save
+function updateSelectedShape(tf) {
+  const el = byId(`tf-${tf.id}`);
+  if (el) updateTonefieldVisuals(el, tf);
+  renderNoteProps(tf);
+  triggerAutoSave();
+}
+
 function updateSelectedTf(prop, value) {
   if (!selectedTonefieldId) return;
   const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
@@ -593,24 +468,15 @@ function togglePopover(button, popover) {
   setPopoverOpen(button, popover, open);
 }
 
-// A new note's pitch (two semitones above the last one) and number (the next free one)
-function nextNoteDefaults() {
-  if (currentNoteMap.length === 0) {
-    lastAssignedPitchIndex = CAL_PITCHES.indexOf('D');
-    lastAssignedOctave = 3;
-    return { note: 'D', octave: 3, assignedNumber: 'Ding' };
-  }
-  lastAssignedPitchIndex += 2;
-  if (lastAssignedPitchIndex >= CAL_PITCHES.length) {
-    lastAssignedPitchIndex -= CAL_PITCHES.length;
-    lastAssignedOctave++;
-  }
+// A new note's pitch (two semitones above the highest on its side of this pan)
+// and number (the next free one)
+function nextNoteDefaults(side) {
+  if (currentNoteMap.length === 0) return { ...pitchAt(DING_INDEX), assignedNumber: 'Ding' };
+  const sideNotes = currentNoteMap.filter(t => (t.side || 'top') === side);
+  const pitches = (sideNotes.length ? sideNotes : currentNoteMap).map(pitchIndex).filter(i => i >= 0 && i < PITCH_RANGE);
+  const highest = pitches.length ? Math.max(...pitches) : DING_INDEX;
   const numbers = currentNoteMap.map(t => parseInt(t.assignedNumber)).filter(n => !isNaN(n));
-  return {
-    note: CAL_PITCHES[lastAssignedPitchIndex],
-    octave: lastAssignedOctave,
-    assignedNumber: String(Math.max(0, ...numbers) + 1),
-  };
+  return { ...pitchAt(Math.min(PITCH_RANGE - 1, highest + 2)), assignedNumber: String(Math.max(0, ...numbers) + 1) };
 }
 
 // A bottom note added from Pan goes on the rim, clear of the other bottom notes;
@@ -620,14 +486,13 @@ function addNote(side) {
   const place = side === 'bottom' && currentCalibrationSide === 'merged'
     ? freeRimPoint(currentNoteMap.filter(t => t.side === 'bottom'))
     : { x: 50, y: 50 };
-  const tf = { id: Date.now(), ...place, width: 12, height: 12, rotation: 0, ...nextNoteDefaults(), side };
+  const tf = { id: Date.now(), ...place, width: 12, height: 12, rotation: 0, ...nextNoteDefaults(side), side };
   currentNoteMap.push(tf);
   renderTonefields();
   selectTonefield(tf.id);
   triggerAutoSave();
 }
 
-// === ACTIONS ===
 let isInitialized = false;
 
 export function initCalibration() {
@@ -657,6 +522,9 @@ export function initCalibration() {
   calSizeInput = document.getElementById('calSizeInput');
   valSize = document.getElementById('valSize');
   calShapeInput = document.getElementById('calShapeInput');
+  // log2 of height ÷ width, so 1:1 sits in the middle (the limits handles and pinch keep)
+  calShapeInput.min = String(Math.log2(RATIO_LIMITS[0]));
+  calShapeInput.max = String(Math.log2(RATIO_LIMITS[1]));
   valShape = document.getElementById('valShape');
   calRotInput = document.getElementById('calRotInput');
   valRot = document.getElementById('valRot');
@@ -721,39 +589,22 @@ export function initCalibration() {
 
   calNumberSelect?.addEventListener('change', () => updateSelectedTf('assignedNumber', calNumberSelect.value));
 
+  // Size keeps the note's shape; Shape (log scale) keeps its width
   calSizeInput?.addEventListener('input', () => {
-    const size = parseFloat(calSizeInput.value);
-    if (valSize) valSize.textContent = size;
-
-    // Update Width/Height based on current ratio
-    if (!selectedTonefieldId) return;
     const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
     if (!tf) return;
-
-    // The note's own ratio: a handle may have stretched it past the Shape slider's range
-    const currentRatio = tf.width ? tf.height / tf.width : parseFloat(calShapeInput.value);
-    tf.width = size;
-    tf.height = size * currentRatio;
-
-    const el = document.getElementById(`tf-${selectedTonefieldId}`);
-    if (el) updateTonefieldVisuals(el, tf);
-    triggerAutoSave(); // Debounced
+    const { width, height } = noteSize(tf);
+    tf.width = clampSize(parseFloat(calSizeInput.value));
+    tf.height = clampSize(tf.width * (height / width));
+    updateSelectedShape(tf);
   });
 
   calShapeInput?.addEventListener('input', () => {
-    const ratio = parseFloat(calShapeInput.value);
-    if (valShape) valShape.textContent = ratio.toFixed(2);
-
-    if (!selectedTonefieldId) return;
     const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
     if (!tf) return;
-
-    // Keep width, update height
-    tf.height = tf.width * ratio;
-
-    const el = document.getElementById(`tf-${selectedTonefieldId}`);
-    if (el) updateTonefieldVisuals(el, tf);
-    triggerAutoSave();
+    tf.width = noteSize(tf).width;
+    tf.height = clampSize(tf.width * 2 ** parseFloat(calShapeInput.value));
+    updateSelectedShape(tf);
   });
 
   calRotInput?.addEventListener('input', () => {
@@ -868,7 +719,7 @@ async function autoDetectTonefields() {
         height: (n.r * 2) || 10,
         rotation: 0,
         note: n.note !== 'Ding' ? n.note : 'C',
-        octave: n.octave || (lastAssignedOctave + Math.floor((lastAssignedPitchIndex + (i + 1) * 2) / CAL_PITCHES.length)),
+        octave: n.octave || pitchAt(Math.min(PITCH_RANGE - 1, DING_INDEX + (i + 1) * 2)).octave,
         assignedNumber: String(i + 1),
         side: photoSide()
       });
@@ -897,8 +748,6 @@ function updateTonefieldLabel(id, tf) {
   const label = el.querySelector('.tf-label');
   if (label) label.textContent = `${tf.note}${tf.octave}`;
 }
-
-// === PERSISTENCE ===
 
 // The quiet line under the handpan's name: '' | 'saving' | 'error'
 function setSaveStatus(text, state = '') {

@@ -3,7 +3,8 @@
 // the pan (a sheet below it on ≤900px), never over it; the rim notes stay on
 // screen; photo rotation lives in the ⋯ menu.
 const { test, expect } = require('./fixtures');
-const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
+const { deleteTestUser } = require('./utils/auth-helper');
+const { openCalibrate } = require('./utils/calibrate-helper');
 const { gotoStudio, appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
 
 const NOTE_MAP = [
@@ -27,25 +28,8 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
   test.skip(!sizes, 'layout check; chromium and two phones are enough');
   test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
   test.setTimeout(120_000);
-  const user = await createTestUser(true);
-  const { data: hp, error } = await supabaseAdmin.from('user_handpans').insert({
-    user_id: user.user.id, name: 'Layout Test D Kurd', builder: 'Test', scale_name: 'D Kurd',
-    top_image_url: new URL('/assets/images/handpan-for-groovepan.png', testInfo.project.use.baseURL).href,
-    note_map: NOTE_MAP, is_active: false,
-  }).select().single();
-  if (error) throw error;
+  const { user } = await openCalibrate(page, testInfo, NOTE_MAP, { name: 'Layout Test D Kurd' });
   try {
-    await gotoStudio(page);
-    await loginAsTestUser(page, user);
-    await page.evaluate(() => { location.hash = '#studio'; });
-    await page.waitForSelector('.measure-row');
-    const url = await appModuleUrl(page, '/js/calibration.js');
-    await page.evaluate(async ({ url, hp }) => {
-      const { enterCalibrationMode } = await import(url);
-      enterCalibrationMode(hp, () => {});
-    }, { url, hp });
-    await expect(page.locator('#calibrationOverlay')).toBeVisible();
-
     const box = (sel) => page.locator(sel).boundingBox();
     for (const size of sizes) {
       if (size.width) await page.setViewportSize({ width: size.width, height: size.height });

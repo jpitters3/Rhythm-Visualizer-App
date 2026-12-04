@@ -39,6 +39,13 @@ export function dragAroundPerimeter(p, cursorX, cursorY) {
   return { x: 50 - radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
 }
 
+// Turning a puck by `deg` as drawn (positive = clockwise), same distance from the centre
+export function turnAroundPerimeter(p, deg) {
+  const radius = Math.hypot(p.x - 50, p.y - 50);
+  const angle = Math.atan2(p.y - 50, 50 - p.x) + (deg * Math.PI) / 180; // drawn x is mirrored
+  return { x: 50 - radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
+}
+
 // A new bottom note's position: `radius` from the centre, at the rim angle
 // furthest from the other bottom notes (the bottom of the pan if there are none)
 export function freeRimPoint(bottomNotes, radius = 35) {

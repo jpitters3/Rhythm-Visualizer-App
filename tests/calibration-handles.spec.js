@@ -3,8 +3,9 @@
 // across, stretch down and rotate the selected top note, in its own rotated
 // frame; the panel's sliders follow, and the change is saved.
 const { test, expect } = require('./fixtures');
-const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
-const { gotoStudio, appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
+const { deleteTestUser } = require('./utils/auth-helper');
+const { SOURCE_MODULES_ONLY } = require('./helpers');
+const { openCalibrate, savedNote } = require('./utils/calibrate-helper');
 
 const NOTE_MAP = [
   { id: 1, x: 50, y: 50, width: 20, height: 20, rotation: 0, note: 'D', octave: 3, assignedNumber: 'Ding', side: 'top' },
@@ -22,24 +23,7 @@ test.describe('Calibrate: on-pan handles', () => {
     test.skip(!['chromium', 'Mobile Chrome', 'Mobile Safari'].includes(testInfo.project.name), 'chromium and two phones are enough');
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
     test.setTimeout(120_000);
-    user = await createTestUser(true);
-    const { data, error } = await supabaseAdmin.from('user_handpans').insert({
-      user_id: user.user.id, name: 'Handles Test', builder: 'Test', scale_name: 'Test',
-      top_image_url: new URL('/assets/images/handpan-for-groovepan.png', testInfo.project.use.baseURL).href,
-      note_map: NOTE_MAP, is_active: false,
-    }).select().single();
-    if (error) throw error;
-    hp = data;
-    await gotoStudio(page);
-    await loginAsTestUser(page, user);
-    await page.evaluate(() => { location.hash = '#studio'; });
-    await page.waitForSelector('.measure-row');
-    const url = await appModuleUrl(page, '/js/calibration.js');
-    await page.evaluate(async ({ url, hp }) => {
-      const { enterCalibrationMode } = await import(url);
-      enterCalibrationMode(hp, () => {});
-    }, { url, hp });
-    await expect(page.locator('#calibrationOverlay')).toBeVisible();
+    ({ user, hp } = await openCalibrate(page, testInfo, NOTE_MAP, { name: 'Handles Test' }));
     await page.waitForTimeout(300); // the frame settles a frame after the photo loads
   });
 
@@ -56,11 +40,7 @@ test.describe('Calibrate: on-pan handles', () => {
     await page.mouse.up();
   }
 
-  async function saved(page, id) {
-    await expect(page.locator('#calSaveStatus')).toHaveText('All changes saved', { timeout: 10000 });
-    const { data } = await supabaseAdmin.from('user_handpans').select('note_map').eq('id', hp.id).single();
-    return data.note_map.find(t => t.id === id);
-  }
+  const saved = (page, id) => savedNote(page, hp, id);
 
   test('handles show only on the selected top note; bottom notes get none', async ({ page }) => {
     await expect(page.locator('.tf-handle:visible')).toHaveCount(0);

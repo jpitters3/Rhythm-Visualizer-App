@@ -5,8 +5,9 @@
 // it in the phone sheet's peek.
 const { test, expect } = require('./fixtures');
 const { recording, fakeMic } = require('./utils/synth-audio');
-const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
-const { gotoStudio, appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
+const { deleteTestUser, supabaseAdmin } = require('./utils/auth-helper');
+const { SOURCE_MODULES_ONLY } = require('./helpers');
+const { openCalibrate } = require('./utils/calibrate-helper');
 
 const NOTE_MAP = [
   { id: 1, x: 50, y: 50, width: 20, height: 20, note: 'D', octave: 3, assignedNumber: 'Ding', side: 'top' },
@@ -20,30 +21,12 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
     test.skip(!['chromium', 'Mobile Chrome'].includes(testInfo.project.name), 'fake mic recordings are Chromium-only');
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
     test.setTimeout(120_000);
-    user = await createTestUser(true);
-    const { data, error } = await supabaseAdmin.from('user_handpans').insert({
-      user_id: user.user.id, name: 'Sound Test D Kurd', builder: 'Test', scale_name: 'D Kurd',
-      top_image_url: new URL('/assets/images/handpan-for-groovepan.png', testInfo.project.use.baseURL).href,
-      note_map: NOTE_MAP, is_active: false,
-    }).select().single();
-    if (error) throw error;
-    handpan = data;
-
     browser = await playwright.chromium.launch(fakeMic(recording('strikes', { name: 'A3' }), { loop: true }));
     // Its own browser (for the fake mic), so it takes the project's phone settings itself
     const { baseURL, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = testInfo.project.use;
     const context = await browser.newContext({ baseURL, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent, permissions: ['microphone'] });
     page = await context.newPage();
-    await gotoStudio(page);
-    await loginAsTestUser(page, user);
-    await page.evaluate(() => { location.hash = '#studio'; });
-    await page.waitForSelector('.measure-row');
-    const url = await appModuleUrl(page, '/js/calibration.js');
-    await page.evaluate(async ({ url, hp }) => {
-      const { enterCalibrationMode } = await import(url);
-      enterCalibrationMode(hp, () => {});
-    }, { url, hp: handpan });
-    await expect(page.locator('#calibrationOverlay')).toBeVisible();
+    ({ user, hp: handpan } = await openCalibrate(page, testInfo, NOTE_MAP, { name: 'Sound Test D Kurd' }));
   });
 
   test.afterEach(async () => {

@@ -52,8 +52,7 @@
 /* The sheet holds the whole step here, so it may be taller than Calibrate's */
 @media (max-width: 900px) {
   .cal-properties.guided-cal-panel {
-    max-height: 55vh;
-    max-height: 55dvh;
+    --cal-sheet-max: 55; /* % of the screen's height */
   }
 }
 
