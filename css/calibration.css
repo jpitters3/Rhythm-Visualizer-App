@@ -445,6 +445,11 @@
   text-align: right;
 }
 
+/* The note's Top · Bottom switch: the view switch's look, left-aligned */
+.cal-side-switch {
+  align-self: flex-start;
+}
+
 .cal-hint {
   margin: 0;
   font-size: 13px;

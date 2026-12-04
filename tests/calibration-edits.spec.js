@@ -12,6 +12,8 @@ const NOTE_MAP = [
   { id: 2, x: 30, y: 35, width: 12, height: 12, note: 'A', octave: 3, assignedNumber: '1', side: 'top' },
   { id: 3, x: 70, y: 35, width: 12, height: 12, note: 'F', octave: 4, assignedNumber: '2', side: 'top' },
   { id: 4, x: 50, y: 85, width: 12, height: 12, note: 'C', octave: 5, assignedNumber: '3', side: 'bottom' },
+  // A bottom note placed as a top one, outside the rim (seen on a real pan)
+  { id: 5, x: 95, y: 50, width: 10, height: 10, note: 'D', octave: 5, assignedNumber: '4', side: 'top', audio_url: 'kept.wav' },
 ];
 
 // The angle a puck is drawn at, as stored (x mirrored)
@@ -42,9 +44,14 @@ test.describe('Calibrate: edits', () => {
   test('a cancelled touch ends a puck drag: the puck no longer follows the pointer', async ({ page }) => {
     // Its angle around the pan (selecting it opens the phone sheet, which shrinks the pan)
     const angle = async () => {
-      const l = await page.locator('.cal-arc-label[data-id="4"]').boundingBox();
-      const p = await page.locator('#calHandpanImage').boundingBox();
-      return Math.atan2(l.y + l.height / 2 - (p.y + p.height / 2), l.x + l.width / 2 - (p.x + p.width / 2)) * 180 / Math.PI;
+      let result;
+      await expect(async () => { // the rim may be mid-redraw
+        const l = await page.locator('.cal-arc-label[data-id="4"]').boundingBox();
+        const p = await page.locator('#calHandpanImage').boundingBox();
+        expect(l && p).toBeTruthy();
+        result = Math.atan2(l.y + l.height / 2 - (p.y + p.height / 2), l.x + l.width / 2 - (p.x + p.width / 2)) * 180 / Math.PI;
+      }).toPass({ timeout: 5000 });
+      return result;
     };
     const before = await angle();
     const label = await page.locator('.cal-arc-label[data-id="4"]').boundingBox();
@@ -84,9 +91,9 @@ test.describe('Calibrate: edits', () => {
       await page.getByRole('menuitem', { name: /Top note/ }).click();
     };
     await add();
-    await expect(page.locator('#calNoteName')).toHaveText('G4'); // F4 + 2
+    await expect(page.locator('#calNoteName')).toHaveText('E5'); // the highest top note (D5) + 2
     await add();
-    await expect(page.locator('#calNoteName')).toHaveText('A4');
+    await expect(page.locator('#calNoteName')).toHaveText('F#5');
 
     // Another handpan, highest A3: B3 next, not B4
     const other = await seedHandpan(user, testInfo, NOTE_MAP.slice(0, 2), 'Second Pan');
@@ -99,16 +106,16 @@ test.describe('Calibrate: edits', () => {
   });
 
   test('deleting the selected note clears it from the strip and the panel', async ({ page }) => {
-    await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(4);
+    await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(5);
     await page.locator('#calNoteStrip .cal-chip[data-id="3"]').click();
     await expect(page.locator('#tf-3')).toHaveClass(/selected/);
     await openMore(page);
     await page.locator('#deleteTonefieldBtn').click();
-    await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(3);
+    await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(4);
     await expect(page.locator('#calNoteStrip .cal-chip[aria-pressed="true"]')).toHaveCount(0);
     await expect(page.locator('#calNoteProps')).toBeHidden();
     await expect(page.locator('#tf-3')).toHaveCount(0);
-    expect((await savedNote(page, hp)).map(t => t.id)).toEqual([1, 2, 4]);
+    expect((await savedNote(page, hp)).map(t => t.id)).toEqual([1, 2, 4, 5]);
   });
 
   test('the Shape slider is log scale: the middle is round, and Size keeps the shape', async ({ page }) => {
@@ -125,5 +132,64 @@ test.describe('Calibrate: edits', () => {
     tf = await savedNote(page, hp, 2);
     expect(tf).toMatchObject({ width: 20, height: 40 });
     await expect(page.locator('#valShape')).toHaveText('2.00');
+  });
+
+  test('Side moves a note between top and bottom, keeping its angle, pitch, number and sound', async ({ page }) => {
+    // Top → Bottom: the stray top note becomes a puck on the right of the rim
+    await page.locator('#tf-5').click();
+    await openMore(page);
+    const side = page.locator('#calNoteSide');
+    await expect(side.getByRole('button', { name: 'Top' })).toHaveAttribute('aria-pressed', 'true');
+    await side.getByRole('button', { name: 'Bottom' }).click();
+    await expect(page.locator('#tf-5')).toHaveCount(0);
+    const puck = page.locator('.cal-arc-label[data-id="5"]');
+    await expect(puck).toHaveClass(/selected/);
+    await expect(page.locator('#calNoteMeta')).toHaveText('Note 4 · bottom');
+    const photo = await page.locator('#calHandpanImage').boundingBox();
+    const p = await puck.boundingBox();
+    expect(p.x + p.width / 2).toBeGreaterThan(photo.x + photo.width * 0.9); // still on the right
+    let tf = await savedNote(page, hp, 5);
+    expect(tf).toMatchObject({ side: 'bottom', note: 'D', octave: 5, assignedNumber: '4', audio_url: 'kept.wav' });
+    expect(tf.x).toBeCloseTo(15, 5); // 35 from the centre, mirrored as bottom notes are stored
+    expect(tf.y).toBeCloseTo(50, 5);
+    await expect(page.locator('#calNoteStrip .cal-chip[data-id="5"]')).toHaveAttribute('aria-label', /bottom, D5, your own recording/);
+
+    // Bottom → Top from the Bottom view: back on the photo, and the view follows it to Pan
+    await page.locator('#calViewSwitch').getByRole('button', { name: 'Bottom' }).click();
+    await page.locator('#tf-5').click();
+    await openMore(page);
+    await side.getByRole('button', { name: 'Top' }).click();
+    await expect(page.locator('#calViewSwitch').getByRole('button', { name: 'Pan' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#tf-5')).toHaveClass(/selected/);
+    tf = await savedNote(page, hp, 5);
+    expect(tf).toMatchObject({ side: 'top', audio_url: 'kept.wav' });
+    expect(tf.x).toBeCloseTo(85, 5);
+    expect(tf.y).toBeCloseTo(50, 5);
+  });
+
+  test('a failed save is retried; after the retries it says so, and the next edit saves', async ({ page }) => {
+    let failures = 1;
+    await page.route('**/rest/v1/user_handpans**', (route) => {
+      if (route.request().method() === 'PATCH' && failures > 0) {
+        failures--;
+        return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"unavailable"}' });
+      }
+      return route.continue();
+    });
+    await page.locator('#tf-2').click();
+    await openMore(page);
+    const up = page.getByRole('button', { name: 'A semitone higher' });
+    await up.click(); // A3 → A#3
+    await expect(page.locator('#calSaveStatus')).toHaveText('Retrying...', { timeout: 10000 });
+    expect((await savedNote(page, hp, 2)).note).toBe('A#');
+
+    // Down for longer than the retries
+    failures = 99;
+    await up.click(); // → B3
+    await expect(page.locator('#calSaveStatus')).toHaveText('Error saving', { timeout: 15000 });
+    failures = 0;
+    await up.click(); // → C4, and B3's change goes with it
+    const tf = await savedNote(page, hp, 2);
+    expect(tf).toMatchObject({ note: 'C', octave: 4 });
   });
 });

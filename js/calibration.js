@@ -7,7 +7,7 @@ import { applyStudioFrame } from './studio-frame.js';
 import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
-import { drawPerimeterNotes, dragAroundPerimeter, turnAroundPerimeter, freeRimPoint } from './perimeter-arc.js';
+import { drawPerimeterNotes, dragAroundPerimeter, turnAroundPerimeter, moveToOtherSide, freeRimPoint } from './perimeter-arc.js';
 import { show, hide } from './dom.js';
 import { trackPointer } from './pointer-drag.js';
 import { addHandles, dragHandle, startNoteGesture, noteSize, clampSize, RATIO_LIMITS } from './calibration-handles.js';
@@ -340,6 +340,9 @@ function renderNoteProps(tf) {
   byId('calPitchDown').disabled = index <= 0;
   byId('calPitchUp').disabled = index >= PITCH_RANGE - 1;
   if (calNumberSelect) calNumberSelect.value = tf.assignedNumber || '1';
+  byId('calNoteSide')?.querySelectorAll('[data-note-side]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.noteSide === (tf.side || 'top')));
+  });
 
   // A bottom note on Pan is a puck: only its place around the rim changes here
   const isPuck = tf.side === 'bottom' && currentCalibrationSide === 'merged';
@@ -479,6 +482,20 @@ function nextNoteDefaults(side) {
   return { ...pitchAt(Math.min(PITCH_RANGE - 1, highest + 2)), assignedNumber: String(Math.max(0, ...numbers) + 1) };
 }
 
+// Move the selected note to the other side of the pan (e.g. bottom notes first
+// placed as top ones): same angle seen from above, same pitch, number and sound
+function setNoteSide(side) {
+  const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
+  if (!tf || (tf.side || 'top') === side) return;
+  const place = moveToOtherSide(tf)
+    ?? (side === 'bottom' ? freeRimPoint(currentNoteMap.filter(t => t.side === 'bottom')) : { x: 50, y: 50 });
+  Object.assign(tf, place, { side });
+  if (currentCalibrationSide === 'bottom') setCalibrationSide('merged'); // the Bottom view has no top notes
+  else renderTonefields();
+  selectTonefield(tf.id);
+  triggerAutoSave();
+}
+
 // A bottom note added from Pan goes on the rim, clear of the other bottom notes;
 // anything else starts in the middle of the photo shown
 function addNote(side) {
@@ -547,6 +564,10 @@ export function initCalibration() {
   byId('calSheetHandle')?.addEventListener('click', () => setSheetOpen(!sheetOpen));
   byId('calNoteClose')?.addEventListener('click', () => selectTonefield(null));
   byId('calNextNote')?.addEventListener('click', selectNextNote);
+  byId('calNoteSide')?.addEventListener('click', (e) => {
+    const side = e.target.closest('[data-note-side]')?.dataset.noteSide;
+    if (side) setNoteSide(side);
+  });
   byId('calNoteStrip')?.addEventListener('click', (e) => {
     const chip = e.target.closest('.cal-chip');
     if (chip) selectTonefield(Number(chip.dataset.id));
@@ -756,47 +777,68 @@ function setSaveStatus(text, state = '') {
   calSaveStatus.className = `cal-status${state ? ` ${state}` : ''}`;
 }
 
-function triggerAutoSave(saveHandpanRecord = false) {
-  setSaveStatus('Saving...', 'saving');
+let rotationUnsaved = false; // a photo rotation change not saved yet: any later save takes it
 
-  if (saveTimeout) clearTimeout(saveTimeout);
+const photoRotations = () => ({
+  image_rotation: currentHandpanData.image_rotation || 0,
+  bottom_image_rotation: currentHandpanData.bottom_image_rotation || 0,
+});
 
-  const run = async () => {
-    if (!currentHandpanId) return;
-
-    let error = null;
-
-    if (saveHandpanRecord) {
-      // Save Image Rotation to main record (both sides)
-      const { error: hpErr } = await supabase
-        .from('user_handpans')
-        .update({
-          image_rotation: currentHandpanData.image_rotation || 0,
-          bottom_image_rotation: currentHandpanData.bottom_image_rotation || 0,
-        })
-        .eq('id', currentHandpanId);
-      error = hpErr;
-    } else {
-      // Save Tonefields, keeping sounds recorded elsewhere since this opened
-      try {
-        const saved = await updateNoteMap(currentHandpanId, (savedMap) => withSavedSounds(currentNoteMap, savedMap));
-        currentNoteMap.forEach(tf => {
-          const audio = tf.id != null && saved.find(s => s.id === tf.id)?.audio_url;
-          if (audio) tf.audio_url = audio; else delete tf.audio_url;
-        });
-        renderStrip(); // mic icons: a sound may have been saved elsewhere
-      } catch (err) {
-        error = err;
-      }
+// One save: the photo rotations if changed, then the note map. Resolves with an error or null.
+async function saveOnce() {
+  try {
+    if (rotationUnsaved) {
+      const rotations = photoRotations();
+      const { error } = await supabase.from('user_handpans').update(rotations).eq('id', currentHandpanId);
+      if (error) throw error;
+      const now = photoRotations();
+      if (now.image_rotation === rotations.image_rotation && now.bottom_image_rotation === rotations.bottom_image_rotation) rotationUnsaved = false;
     }
+    // Keeps sounds recorded elsewhere since this opened
+    const saved = await updateNoteMap(currentHandpanId, (savedMap) => withSavedSounds(currentNoteMap, savedMap));
+    currentNoteMap.forEach(tf => {
+      const audio = tf.id != null && saved.find(s => s.id === tf.id)?.audio_url;
+      if (audio) tf.audio_url = audio; else delete tf.audio_url;
+    });
+    renderStrip(); // mic icons: a sound may have been saved elsewhere
+    return null;
+  } catch (err) {
+    return err;
+  }
+}
 
-    if (error) {
-      setSaveStatus('Error saving', 'error');
-      console.error(error);
-    } else {
+const SAVE_RETRY_MS = [1000, 3000]; // waits before each retry of a failed save
+
+let saveGeneration = 0; // the latest edit's save; older ones step aside
+
+// Retries a failed save; stops as soon as a newer edit's save takes over
+async function saveWithRetries(generation) {
+  const superseded = () => generation !== saveGeneration;
+  for (let attempt = 0; ; attempt++) {
+    const error = await saveOnce();
+    if (superseded()) return;
+    if (!error) {
       setSaveStatus('All changes saved');
+      return;
     }
-  };
+    console.error(error);
+    if (attempt >= SAVE_RETRY_MS.length) {
+      setSaveStatus('Error saving', 'error');
+      return;
+    }
+    setSaveStatus('Retrying...', 'saving');
+    await new Promise(resolve => setTimeout(resolve, SAVE_RETRY_MS[attempt]));
+    if (superseded()) return;
+  }
+}
+
+function triggerAutoSave(rotationChanged = false) {
+  if (!currentHandpanId) return;
+  const generation = ++saveGeneration;
+  setSaveStatus('Saving...', 'saving');
+  if (saveTimeout) clearTimeout(saveTimeout);
+  if (rotationChanged) rotationUnsaved = true;
+  const run = () => saveWithRetries(generation);
   pendingSave = run;
   saveTimeout = setTimeout(() => {
     saveTimeout = null;

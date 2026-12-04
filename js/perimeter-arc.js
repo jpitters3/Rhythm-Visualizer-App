@@ -46,6 +46,17 @@ export function turnAroundPerimeter(p, deg) {
   return { x: 50 - radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
 }
 
+// A note moved to the other side keeps the angle it's seen at from above (a
+// bottom note's stored x is mirrored); it lands `radius` from the centre,
+// where new bottom notes go. A note in the very centre has no angle: null.
+export function moveToOtherSide(p, radius = 35) {
+  const dx = p.x - 50;
+  const dy = p.y - 50;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) return null;
+  return { x: 50 - (radius * dx) / dist, y: 50 + (radius * dy) / dist }; // top ↔ bottom: the mirror flips x
+}
+
 // A new bottom note's position: `radius` from the centre, at the rim angle
 // furthest from the other bottom notes (the bottom of the pan if there are none)
 export function freeRimPoint(bottomNotes, radius = 35) {
