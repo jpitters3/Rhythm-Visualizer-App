@@ -196,6 +196,7 @@ test.describe('Calibration Feature', () => {
 
     // 7. Test "Add Tonefield" (New ID)
     await page.click('#headerAddTonefieldBtn');
+    await page.getByRole('menuitem', { name: /Top note/ }).click();
     await expect(page.locator('.tonefield')).toHaveCount(3);
 
     // Verify new tonefield is selected (ID will be a timestamp, so just check count and selection class)

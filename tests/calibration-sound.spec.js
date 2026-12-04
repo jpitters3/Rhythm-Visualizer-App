@@ -90,6 +90,7 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
   test('a note added moments ago can get a sound before its autosave', async () => {
     const before = await page.locator('#calTonefieldsLayer .tonefield').count();
     await page.locator('#headerAddTonefieldBtn').click();
+    await page.getByRole('menuitem', { name: /Top note/ }).click();
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(before + 1);
     await expect(sound()).toBeVisible();
     const name = (await page.locator('#calPitchSelect').inputValue()) + (await page.locator('#calOctaveSelect').inputValue());

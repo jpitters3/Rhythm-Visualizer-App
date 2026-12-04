@@ -2620,11 +2620,16 @@
           style="display:none; margin-right:8px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none;">✨
           Auto-Detect</button>
         <div id="calViewSwitch" class="cal-view-switch" role="group" aria-label="Which notes">
-          <button type="button" data-cal-side="top" aria-pressed="true">Top</button>
+          <button type="button" data-cal-side="merged" aria-pressed="true">Pan</button>
           <button type="button" data-cal-side="bottom" aria-pressed="false">Bottom</button>
-          <button type="button" data-cal-side="merged" aria-pressed="false">Merged</button>
         </div>
-        <button id="headerAddTonefieldBtn" class="cal-btn cal-btn-primary" style="margin-right:8px;">＋ Add<span class="cal-wide-only"> Tonefield</span></button>
+        <div class="cal-add">
+          <button type="button" id="headerAddTonefieldBtn" class="cal-btn cal-btn-primary" aria-haspopup="menu" aria-expanded="false" aria-controls="calAddMenu">＋ Add<span class="cal-wide-only"> note</span></button>
+          <div id="calAddMenu" class="cal-add-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-cal-add="top">Top note<span>A tonefield on the photo</span></button>
+            <button type="button" role="menuitem" data-cal-add="bottom">Bottom note<span>On the rim, at a free spot</span></button>
+          </div>
+        </div>
         <button id="calDoneBtn" class="cal-btn cal-btn-secondary">Done</button>
       </div>
     </div>

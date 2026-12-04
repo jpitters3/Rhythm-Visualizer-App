@@ -57,7 +57,8 @@ test('Calibrate\'s merged view puts bottom notes where the Studio does, and drag
     await expect(page.locator('#calibrationOverlay')).toBeVisible();
 
     // Opens merged: the top's Ding as a tonefield, the bottom notes on the rim
-    await expect(page.locator('#calViewSwitch').getByRole('button', { name: 'Merged' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#calViewSwitch').getByRole('button')).toHaveText(['Pan', 'Bottom']);
+    await expect(page.locator('#calViewSwitch').getByRole('button', { name: 'Pan' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
     await expect(page.locator('.cal-arc-label')).toHaveText(['C5', 'D5']);
     // The frame is set a frame after the photo loads (later on a busy machine)
@@ -88,12 +89,31 @@ test('Calibrate\'s merged view puts bottom notes where the Studio does, and drag
     expect(moved.y).toBeLessThan(20);
     expect(data.note_map.find(t => t.id === 3)).toMatchObject({ x: 30, y: 80 });
 
-    // Adding a note in the merged view puts it on top
-    await page.locator('#headerAddTonefieldBtn').click();
+    // Add asks top or bottom; a top note goes on the photo
+    const add = page.locator('#headerAddTonefieldBtn');
+    await add.click();
+    await expect(add).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('menuitem', { name: /Top note/ }).click();
+    await expect(page.locator('#calAddMenu')).toBeHidden();
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(2);
+
+    // A bottom note goes on the rim, clear of the other bottom notes, 35 from the centre
+    await add.click();
+    await page.getByRole('menuitem', { name: /Bottom note/ }).click();
+    await expect(page.locator('.cal-arc-label')).toHaveCount(3);
+    await expect(page.locator('.cal-arc-label.selected')).toHaveCount(1);
     await expect(page.locator('#calSaveStatus')).toHaveText('All changes saved', { timeout: 10000 });
     const { data: after } = await supabaseAdmin.from('user_handpans').select('note_map').eq('id', hp.id).single();
     expect(after.note_map.filter(t => t.side === 'top')).toHaveLength(2);
+    const bottoms = after.note_map.filter(t => t.side === 'bottom');
+    expect(bottoms).toHaveLength(3);
+    const added = bottoms.find(t => t.id !== 2 && t.id !== 3);
+    expect(Math.hypot(added.x - 50, added.y - 50)).toBeCloseTo(35, 1);
+    const angle = (t) => Math.atan2(t.y - 50, 50 - t.x) * 180 / Math.PI; // as drawn on the rim
+    for (const other of bottoms.filter(t => t !== added)) {
+      const d = Math.abs(angle(added) - angle(other)) % 360;
+      expect(Math.min(d, 360 - d), `clear of note ${other.id}`).toBeGreaterThan(90);
+    }
   } finally {
     await deleteTestUser(user.user.id);
   }

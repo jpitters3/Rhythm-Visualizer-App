@@ -47,8 +47,9 @@ test.describe('Custom handpan calibration', () => {
   test('bottom notes can be placed without a bottom photo', async ({ page }) => {
     await openFineTune(page, [{ id: 1, x: 50, y: 50, width: 12, height: 12, note: 'D', octave: 3, assignedNumber: 'Ding', side: 'top' }]);
     const view = (name) => page.locator('#calViewSwitch').getByRole('button', { name });
-    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true'); // no bottom notes yet: not merged
+    await expect(view('Pan')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
+    await expect(page.locator('.cal-side-hint')).toBeHidden(); // no bottom notes to explain yet
 
     await view('Bottom').click();
     await expect(view('Bottom')).toHaveAttribute('aria-pressed', 'true');
@@ -56,13 +57,15 @@ test.describe('Custom handpan calibration', () => {
     await expect(page.locator('.cal-side-hint')).toContainText('no bottom photo');
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(0); // the Ding is on top
 
-    await page.locator('#headerAddTonefieldBtn').click();
+    await page.locator('#headerAddTonefieldBtn').click(); // no menu here: only bottom notes
+    await expect(page.locator('#calAddMenu')).toBeHidden();
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
 
-    await view('Top').click(); // back to the top: only the Ding
+    await view('Pan').click(); // back to the pan: the Ding, and the new note on the rim
     await expect(page.locator('#calCanvasContainer')).not.toHaveClass(/cal-mirrored/);
-    await expect(page.locator('.cal-side-hint')).toBeHidden();
+    await expect(page.locator('.cal-side-hint')).toContainText('Drag one to turn it');
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(1);
+    await expect(page.locator('.cal-arc-label')).toHaveCount(1);
   });
 });
 

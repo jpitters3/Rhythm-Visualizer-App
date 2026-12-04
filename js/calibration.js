@@ -5,7 +5,7 @@ import { applyStudioFrame } from './studio-frame.js';
 import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
-import { drawPerimeterNotes, dragAroundPerimeter } from './perimeter-arc.js';
+import { drawPerimeterNotes, dragAroundPerimeter, freeRimPoint } from './perimeter-arc.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -71,10 +71,9 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
 
   currentHandpanData = handpanData;
   currentHandpanId = handpanData.id;
-  currentHandpanId = handpanData.id;
   currentNoteMap = handpanData.note_map || [];
-  // The merged view first, as in the Studio, when there are bottom notes
-  currentCalibrationSide = currentNoteMap.some(t => t.side === 'bottom') ? 'merged' : 'top';
+  currentCalibrationSide = 'merged';
+  setAddMenuOpen(false);
 
   // Reset UI
   if (calHandpanName) calHandpanName.textContent = `Calibrating: ${handpanData.name}`;
@@ -88,16 +87,19 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
 // where a note sits around the edge matters.
 const bottomPhotoMissing = () => currentCalibrationSide === 'bottom' && !currentHandpanData?.bottom_image_url;
 
-// The photo shown: the bottom one only in the Bottom view (merged shows the top)
+// The photo shown: the bottom one only in the Bottom view (Pan shows the top)
 const photoSide = () => (currentCalibrationSide === 'bottom' ? 'bottom' : 'top');
 
+const hasBottomNotes = () => currentNoteMap.some(t => t.side === 'bottom');
+
 const SIDE_HINTS = {
-  merged: 'Merged view · bottom notes sit around the edge. Drag one to move it around the rim.',
+  merged: 'Bottom notes sit around the edge. Drag one to turn it around the pan.',
   bottom: 'Bottom notes',
   bottomNoPhoto: 'Bottom notes · no bottom photo, so this is the top seen from below. Place each note where it sits around the edge.',
 };
 
 function updateSideUI() {
+  addTonefieldBtn?.setAttribute('aria-haspopup', currentCalibrationSide === 'merged' ? 'menu' : 'false');
   document.querySelectorAll('#calViewSwitch [data-cal-side]').forEach(btn => {
     btn.setAttribute('aria-pressed', String(btn.dataset.calSide === currentCalibrationSide));
   });
@@ -110,15 +112,16 @@ function updateSideUI() {
     hint.className = 'cal-side-hint';
     container.appendChild(hint);
   }
-  hint.hidden = currentCalibrationSide === 'top';
+  hint.hidden = currentCalibrationSide === 'merged' && !hasBottomNotes();
   hint.textContent = bottomPhotoMissing() ? SIDE_HINTS.bottomNoPhoto : SIDE_HINTS[currentCalibrationSide] || '';
   if (autoDetectBtn) autoDetectBtn.disabled = bottomPhotoMissing();
   if (calImgRotInput) calImgRotInput.disabled = bottomPhotoMissing();
 }
 
-let currentCalibrationSide = 'top'; // 'top' | 'bottom' | 'merged'
+let currentCalibrationSide = 'merged'; // 'merged' (the Pan view) | 'bottom'
 
 function setCalibrationSide(side) {
+  setAddMenuOpen(false);
   if (!currentHandpanData || side === currentCalibrationSide) return;
   selectTonefield(null);
   const photoChanges = (side === 'bottom') !== (currentCalibrationSide === 'bottom');
@@ -180,11 +183,11 @@ function loadCalibrationImage(src) {
 function renderTonefields() {
   if (!calTonefieldsLayer) return;
   calTonefieldsLayer.innerHTML = '';
-  const shown = currentCalibrationSide === 'merged' ? 'top' : currentCalibrationSide;
   currentNoteMap.forEach((tf, index) => {
-    if ((tf.side || 'top') === shown) createTonefieldDOM(tf, index);
+    if ((tf.side || 'top') === photoSide()) createTonefieldDOM(tf, index);
   });
   renderPerimeter();
+  updateSideUI(); // the Pan hint shows only with bottom notes
 }
 
 // Merged view: bottom notes as arcs around the rim, as in the Studio
@@ -465,6 +468,49 @@ function updateSelectedTf(prop, value) {
   triggerAutoSave();
 }
 
+let addMenu = null;
+
+function setAddMenuOpen(open) {
+  if (!addMenu) return;
+  addMenu.hidden = !open;
+  addTonefieldBtn?.setAttribute('aria-expanded', String(!!open));
+  if (open) addMenu.querySelector('[data-cal-add]')?.focus();
+}
+
+// A new note's pitch (two semitones above the last one) and number (the next free one)
+function nextNoteDefaults() {
+  if (currentNoteMap.length === 0) {
+    lastAssignedPitchIndex = CAL_PITCHES.indexOf('D');
+    lastAssignedOctave = 3;
+    return { note: 'D', octave: 3, assignedNumber: 'Ding' };
+  }
+  lastAssignedPitchIndex += 2;
+  if (lastAssignedPitchIndex >= CAL_PITCHES.length) {
+    lastAssignedPitchIndex -= CAL_PITCHES.length;
+    lastAssignedOctave++;
+  }
+  const numbers = currentNoteMap.map(t => parseInt(t.assignedNumber)).filter(n => !isNaN(n));
+  return {
+    note: CAL_PITCHES[lastAssignedPitchIndex],
+    octave: lastAssignedOctave,
+    assignedNumber: String(Math.max(0, ...numbers) + 1),
+  };
+}
+
+// A bottom note added from Pan goes on the rim, clear of the other bottom notes;
+// anything else starts in the middle of the photo shown
+function addNote(side) {
+  setAddMenuOpen(false);
+  const place = side === 'bottom' && currentCalibrationSide === 'merged'
+    ? freeRimPoint(currentNoteMap.filter(t => t.side === 'bottom'))
+    : { x: 50, y: 50 };
+  const tf = { id: Date.now(), ...place, width: 12, height: 12, rotation: 0, ...nextNoteDefaults(), side };
+  currentNoteMap.push(tf);
+  renderTonefields();
+  selectTonefield(tf.id);
+  triggerAutoSave();
+}
+
 // === ACTIONS ===
 let isInitialized = false;
 
@@ -501,6 +547,7 @@ export function initCalibration() {
   calRotInput = document.getElementById('calRotInput');
   valRot = document.getElementById('valRot');
   addTonefieldBtn = document.getElementById('headerAddTonefieldBtn');
+  addMenu = document.getElementById('calAddMenu');
   autoDetectBtn = document.getElementById('autoDetectBtn');
   deleteTonefieldBtn = document.getElementById('deleteTonefieldBtn');
   calDoneBtn = document.getElementById('calDoneBtn');
@@ -532,65 +579,29 @@ export function initCalibration() {
   });
 
   // Click away to deselect
-  calCanvasContainer?.addEventListener('click', (e) => {
+  document.getElementById('calCanvasContainer')?.addEventListener('click', (e) => {
     if (!e.target.closest('.tonefield, .cal-perimeter [data-id]')) {
       selectTonefield(null);
     }
   });
 
+  // Pan asks top or bottom; the Bottom view only has bottom notes
   addTonefieldBtn?.addEventListener('click', () => {
-    // Smart Logic: Increment Semitone
-    let nextPitchIndex = lastAssignedPitchIndex;
-    let nextOctave = lastAssignedOctave;
-
-    // Smart Logic: Number (Default D if first, else last + 1)
-    let nextNum = 'Ding';
-
-    if (currentNoteMap.length === 0) {
-      nextPitchIndex = CAL_PITCHES.indexOf('Ding');
-      nextOctave = 3;
-      nextNum = 'Ding';
-    } else {
-      // Pitch Logic
-      nextPitchIndex += 2;
-      if (nextPitchIndex >= CAL_PITCHES.length) {
-        nextPitchIndex -= CAL_PITCHES.length;
-        nextOctave++;
-      }
-
-      // Number Logic: Find max number assigned so far
-      let maxNum = 0;
-      currentNoteMap.forEach(t => {
-        if (t.assignedNumber && t.assignedNumber !== 'Ding') {
-          const val = parseInt(t.assignedNumber);
-          if (!isNaN(val) && val > maxNum) maxNum = val;
-        }
-      });
-      nextNum = String(maxNum + 1);
+    if (currentCalibrationSide === 'bottom') addNote('bottom');
+    else setAddMenuOpen(addMenu?.hidden);
+  });
+  addMenu?.addEventListener('click', (e) => {
+    const side = e.target.closest('[data-cal-add]')?.dataset.calAdd;
+    if (side) addNote(side);
+  });
+  calOverlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !addMenu?.hidden) {
+      setAddMenuOpen(false);
+      addTonefieldBtn?.focus();
     }
-
-    // Update Tracking
-    lastAssignedPitchIndex = nextPitchIndex;
-    lastAssignedOctave = nextOctave;
-
-    const newId = Date.now();
-    const newTf = {
-      id: newId,
-      x: 50,
-      y: 50,
-      width: 12,
-      height: 12,
-      rotation: 0,
-      note: CAL_PITCHES[nextPitchIndex],
-      octave: nextOctave,
-      assignedNumber: nextNum,
-      side: photoSide()
-    };
-
-    currentNoteMap.push(newTf);
-    createTonefieldDOM(newTf, currentNoteMap.length - 1);
-    selectTonefield(newId);
-    triggerAutoSave();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.cal-add')) setAddMenuOpen(false);
   });
 
   deleteTonefieldBtn?.addEventListener('click', () => {

@@ -39,6 +39,24 @@ export function dragAroundPerimeter(p, cursorX, cursorY) {
   return { x: 50 - radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
 }
 
+// A new bottom note's position: `radius` from the centre, at the rim angle
+// furthest from the other bottom notes (the bottom of the pan if there are none)
+export function freeRimPoint(bottomNotes, radius = 35) {
+  const screenAngle = p => Math.atan2(p.y - 50, 50 - p.x) * 180 / Math.PI; // as drawn, x mirrored
+  const taken = bottomNotes.map(screenAngle);
+  let best = 90;
+  let bestGap = -1;
+  for (let a = 90; a < 450; a += 15) {
+    const gap = Math.min(360, ...taken.map(t => {
+      const d = Math.abs(a - t) % 360;
+      return Math.min(d, 360 - d);
+    }));
+    if (gap > bestGap) { best = a; bestGap = gap; }
+  }
+  const rad = best * Math.PI / 180;
+  return { x: 50 - radius * Math.cos(rad), y: 50 + radius * Math.sin(rad) };
+}
+
 // Draws `notes` ({ id, x, y, r, label }) as arcs with labels into a
 // calibration screen's frame layer (.cal-layer, css/calibration.css).
 // Returns the drawing, or null while the layer isn't on screen yet.
