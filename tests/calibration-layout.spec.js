@@ -82,3 +82,36 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
     await deleteTestUser(user.user.id);
   }
 });
+
+test('the setup wizard uses the same layout: its panel never covers the pan', async ({ page }, testInfo) => {
+  const sizes = SIZES[testInfo.project.name];
+  test.skip(!sizes, 'layout check; chromium and two phones are enough');
+  test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
+  await gotoStudio(page);
+  const url = await appModuleUrl(page, '/js/guided-calibration.js');
+  const hp = {
+    id: 'layout-test', name: 'Wizard Layout D Kurd', note_map: [],
+    top_image_url: new URL('/assets/images/handpan-for-groovepan.png', testInfo.project.use.baseURL).href,
+  };
+  await page.evaluate(async ({ url, hp }) => {
+    const { startGuidedCalibration } = await import(url);
+    startGuidedCalibration(hp, () => {}, () => {});
+  }, { url, hp });
+  await expect(page.locator('#guidedCalOverlay')).toBeVisible();
+  await expect(page.locator('#guidedCalName')).toHaveText('Wizard Layout D Kurd');
+
+  const box = (sel) => page.locator(sel).boundingBox();
+  for (const size of sizes) {
+    if (size.width) await page.setViewportSize({ width: size.width, height: size.height });
+    await expect(async () => {
+      const photo = await box('#guidedCalImage');
+      const panel = await box('.guided-cal-panel');
+      const stage = await box('#guidedCalStage');
+      expect(photo && panel && stage).toBeTruthy();
+      expect(overlaps(photo, panel), `${size.name}: panel over the pan`).toBe(false);
+      expect(inside(photo, stage), `${size.name}: the pan fits its room`).toBe(true);
+    }).toPass({ timeout: 10_000 });
+  }
+  await page.locator('#guidedCalCloseBtn').click();
+  await expect(page.locator('#guidedCalOverlay')).toBeHidden();
+});

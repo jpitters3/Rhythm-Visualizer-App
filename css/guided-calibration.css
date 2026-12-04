@@ -1,10 +1,6 @@
 /* ── Guided Calibration Wizard ─────────────────────────────────────────────
-   Layout (header / fixed-aspect canvas / floating properties card) is
-   deliberately NOT redefined here — the overlay reuses .cal-overlay,
-   .cal-header, .cal-canvas-container, .cal-bg-img, .cal-layer, and
-   .cal-properties as-is from css/calibration.css, so the guided screens are
-   pixel-identical to the Save & Fine-tune screen rather than a hand-copied
-   approximation of it. Only guided-mode-specific content styling lives here. */
+   The layout (header, pan stage, docked panel / ≤900px sheet) is Calibrate's,
+   from css/calibration.css; only the wizard's own content is styled here. */
 
 .cal-canvas-container.gcal-tappable {
   cursor: crosshair;
@@ -46,15 +42,19 @@
   to   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
 }
 
-/* ── Panel ──
-   Position/background/border-radius/box-shadow come from .cal-properties
-   (shared with the fine-tune screen) — only content spacing lives here. */
+/* ── Panel: placement and size come from .cal-properties ── */
 .guided-cal-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 55vh;
-  overflow-y: auto;
+}
+
+/* The sheet holds the whole step here, so it may be taller than Calibrate's */
+@media (max-width: 900px) {
+  .cal-properties.guided-cal-panel {
+    max-height: 55vh;
+    max-height: 55dvh;
+  }
 }
 
 .guided-cal-status h2 {
@@ -105,6 +105,10 @@
   align-items: center;
 }
 
+.guided-cal-pitch-display:empty {
+  display: none;
+}
+
 .gcal-listening {
   font-size: 14px;
   color: rgba(255,255,255,0.35);
@@ -139,28 +143,31 @@
   flex-wrap: wrap;
 }
 
+/* Calibrate's buttons (.cal-btn in css/calibration.css): yellow primary */
 .gcal-btn-primary,
 .gcal-btn-secondary {
-  padding: 10px 22px;
-  border-radius: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 20px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   border: none;
-  transition: background 0.18s, opacity 0.18s;
+  transition: background 0.18s;
 }
 
 .gcal-btn-primary {
-  background: var(--accent, #4a90e2);
-  color: #fff;
+  background: #f1c40f;
+  color: #000;
 }
-.gcal-btn-primary:hover { opacity: 0.88; }
+.gcal-btn-primary:hover { background: #d4ac0d; }
 
 .gcal-btn-secondary {
   background: rgba(255,255,255,0.1);
-  color: rgba(255,255,255,0.75);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
 }
-.gcal-btn-secondary:hover { background: rgba(255,255,255,0.16); }
+.gcal-btn-secondary:hover { background: rgba(255,255,255,0.2); }
 
 /* ── Manual pitch entry fallback ── */
 .gcal-manual-toggle {

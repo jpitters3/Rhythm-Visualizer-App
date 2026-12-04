@@ -19,6 +19,7 @@ import { uploadNoteAudio } from './note-audio.js';
 import { startNoteTake, TAKE_MS } from './note-take.js';
 import { applyStudioFrame } from './studio-frame.js';
 import { drawPerimeterNotes } from './perimeter-arc.js';
+import { show, hide } from './dom.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let handpanData    = null;
@@ -103,16 +104,17 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
   };
   if (!watchingResize) {
     watchingResize = true;
-    addEventListener('resize', () => {
-      if (overlay?.style.display !== 'flex') return;
+    // The pan's room changes with the window and the panel: refit the frame and the rim
+    new ResizeObserver(() => {
+      if (overlay.hidden) return;
       applyStudioFrame(canvasContainer, imageEl);
       renderSideNotes();
-    });
+    }).observe(document.getElementById('guidedCalStage'));
   }
   showSide('top');
 
-  overlay.style.display = 'flex';
-  overlay.setAttribute('aria-hidden', 'false');
+  document.getElementById('guidedCalName').textContent = data.name || 'Your handpan';
+  show(overlay);
 
   // Direct assignment (not addEventListener) so re-starting calibration
   // doesn't stack duplicate handlers on this persistent button. Progress is
@@ -185,8 +187,7 @@ function nextNoteHeading(extra = '') {
 function closeOverlay() {
   stopMic();
   stopRecordingIfActive();
-  overlay.style.display = 'none';
-  overlay.setAttribute('aria-hidden', 'true');
+  hide(overlay);
   dotsLayer.innerHTML = '';
   stableKey = null;
   stableStart = null;
