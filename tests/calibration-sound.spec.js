@@ -1,7 +1,8 @@
 // @ts-check
 // Calibrate: record or replace the selected tonefield's own sound
 // (js/calibration-sound.js). The mic is Chromium's fake one playing an A3
-// struck every 1.5 s, looped (tests/utils/synth-audio.js).
+// struck every 1.5 s, looped (tests/utils/synth-audio.js). Mobile Chrome runs
+// it in the phone sheet's peek.
 const { test, expect } = require('./fixtures');
 const { recording, fakeMic } = require('./utils/synth-audio');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
@@ -16,7 +17,7 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
   let user, handpan, browser, page;
 
   test.beforeEach(async ({ playwright }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium', 'fake mic recordings are Chromium-only');
+    test.skip(!['chromium', 'Mobile Chrome'].includes(testInfo.project.name), 'fake mic recordings are Chromium-only');
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
     test.setTimeout(120_000);
     user = await createTestUser(true);
@@ -29,7 +30,9 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
     handpan = data;
 
     browser = await playwright.chromium.launch(fakeMic(recording('strikes', { name: 'A3' }), { loop: true }));
-    const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, permissions: ['microphone'] });
+    // Its own browser (for the fake mic), so it takes the project's phone settings itself
+    const { baseURL, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = testInfo.project.use;
+    const context = await browser.newContext({ baseURL, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent, permissions: ['microphone'] });
     page = await context.newPage();
     await gotoStudio(page);
     await loginAsTestUser(page, user);
