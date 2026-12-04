@@ -184,6 +184,78 @@
   opacity: 0.8;
 }
 
+/* On-pan handles (selected top note): a 44px hit box (--hit) around a smaller
+   dot (--dot). Children of the note, so they turn with it. */
+.tf-handle {
+  --hit: 44px;
+  --dot: 14px;
+  --stem: 30px;
+  --gap: 8px; /* outside the edge, so a small note's hit boxes don't cover each other */
+  position: absolute;
+  width: var(--hit);
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  z-index: 1;
+}
+
+.tonefield:not(.selected) .tf-handle {
+  display: none;
+}
+
+.tf-handle::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--hit) - var(--dot)) / 2);
+  border: 2px solid #000;
+  border-radius: 3px;
+  background: #f1c40f;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.tf-handle-across {
+  left: calc(100% + var(--gap));
+  top: 50%;
+  cursor: ew-resize;
+}
+
+.tf-handle-down {
+  left: 50%;
+  top: calc(100% + var(--gap));
+  cursor: ns-resize;
+}
+
+.tf-handle-rotate {
+  left: 50%;
+  top: calc(-1 * var(--stem));
+  cursor: grab;
+}
+
+.tf-handle-rotate::after {
+  border-radius: 50%;
+}
+
+/* The stem from the note's edge up to the rotate dot */
+.tf-handle-rotate::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 50%;
+  width: 2px;
+  height: var(--stem);
+  background: #f1c40f;
+  pointer-events: none;
+}
+
+/* Bigger dots for fingers */
+@media (max-width: 900px) {
+  .tf-handle {
+    --dot: 20px;
+    --stem: 38px;
+    --gap: 18px;
+  }
+}
+
 .tf-label {
   font-weight: 800;
   font-size: 16px;

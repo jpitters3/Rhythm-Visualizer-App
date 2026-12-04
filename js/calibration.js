@@ -237,7 +237,71 @@ function createTonefieldDOM(tf, index) {
   // Events
   el.addEventListener('pointerdown', (e) => onTonefieldPointerDown(e, tf.id));
 
+  // Top notes get stretch/rotate handles (shown when selected); a bottom note's size is its Size slider
+  if ((tf.side || 'top') === 'top') {
+    for (const kind of ['across', 'down', 'rotate']) {
+      const handle = document.createElement('span');
+      handle.className = `tf-handle tf-handle-${kind}`;
+      handle.dataset.handle = kind;
+      handle.setAttribute('aria-hidden', 'true'); // the panel's sliders are the keyboard path
+      handle.addEventListener('pointerdown', (e) => onHandlePointerDown(e, tf, kind, el));
+      el.appendChild(handle);
+    }
+  }
+
   calTonefieldsLayer.appendChild(el);
+}
+
+const SIZE_LIMITS = [5, 50]; // % of the photo, as pinch
+const clampSize = (v) => Math.round(Math.max(SIZE_LIMITS[0], Math.min(SIZE_LIMITS[1], v)) * 10) / 10;
+
+// A handle drag, measured in the note's own (rotated) frame so stretching
+// works at any rotation. Width is % of the layer's width, height of its height.
+function onHandlePointerDown(e, tf, kind, el) {
+  e.stopPropagation();
+  e.preventDefault();
+  const handle = e.currentTarget;
+  handle.setPointerCapture(e.pointerId);
+  const layer = calTonefieldsLayer.getBoundingClientRect();
+  const cx = layer.left + (tf.x / 100) * layer.width;
+  const cy = layer.top + (tf.y / 100) * layer.height;
+  const a = ((tf.rotation || 0) * Math.PI) / 180;
+  // The pointer in the note's frame: x along its width, y along its height
+  const local = (ev) => {
+    const dx = ev.clientX - cx;
+    const dy = ev.clientY - cy;
+    return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) };
+  };
+  // Relative to the grab point: handles sit just outside the edge, and grabbing mustn't jump
+  const start = { ...local(e), width: tf.width, height: tf.height };
+  el.classList.add('dragging');
+
+  const onMove = (ev) => {
+    const p = local(ev);
+    if (kind === 'across') {
+      tf.width = clampSize(start.width + ((2 * (p.x - start.x)) / layer.width) * 100);
+    } else if (kind === 'down') {
+      tf.height = clampSize(start.height + ((2 * (p.y - start.y)) / layer.height) * 100);
+    } else {
+      const dx = ev.clientX - cx;
+      const dy = ev.clientY - cy;
+      const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360; // 0 = handle straight up
+      const snap = Math.round(deg / 15) * 15; // within 3° of a multiple of 15°, snap to it
+      tf.rotation = (Math.abs(deg - snap) <= 3 ? snap : Math.round(deg)) % 360;
+    }
+    updateTonefieldVisuals(el, tf);
+    renderNoteProps(tf); // the sliders follow
+  };
+  const onUp = () => {
+    handle.removeEventListener('pointermove', onMove);
+    handle.removeEventListener('pointerup', onUp);
+    handle.removeEventListener('pointercancel', onUp);
+    el.classList.remove('dragging');
+    triggerAutoSave();
+  };
+  handle.addEventListener('pointermove', onMove);
+  handle.addEventListener('pointerup', onUp);
+  handle.addEventListener('pointercancel', onUp);
 }
 
 function updateTonefieldVisuals(el, tf) {
@@ -666,7 +730,8 @@ export function initCalibration() {
     const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
     if (!tf) return;
 
-    const currentRatio = parseFloat(calShapeInput.value);
+    // The note's own ratio: a handle may have stretched it past the Shape slider's range
+    const currentRatio = tf.width ? tf.height / tf.width : parseFloat(calShapeInput.value);
     tf.width = size;
     tf.height = size * currentRatio;
 
