@@ -315,10 +315,10 @@
 
 .cal-note-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   grid-template-areas:
-    "meta next close"
-    "name next close";
+    "meta next delete close"
+    "name next delete close";
   align-items: center;
   column-gap: 8px;
 }
@@ -456,16 +456,9 @@
   color: #c4c4cc;
 }
 
-.cal-delete {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
+.cal-icon-btn.cal-delete-btn {
+  grid-area: delete;
   color: #fca5a5;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* The selected note's own sound (js/calibration-sound.js) */

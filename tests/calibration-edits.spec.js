@@ -105,12 +105,20 @@ test.describe('Calibrate: edits', () => {
     await expect(page.locator('#calNoteMeta')).toHaveText('Note 2 · top');
   });
 
-  test('deleting the selected note clears it from the strip and the panel', async ({ page }) => {
+  test('deleting the selected note (in its header, after a confirm) clears it from the strip and the panel', async ({ page }) => {
     await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(5);
     await page.locator('#calNoteStrip .cal-chip[data-id="3"]').click();
     await expect(page.locator('#tf-3')).toHaveClass(/selected/);
-    await openMore(page);
-    await page.locator('#deleteTonefieldBtn').click();
+    const del = page.getByRole('button', { name: 'Delete note' });
+    await expect(del).toBeInViewport(); // no sheet to open, nothing to scroll
+
+    await del.click();
+    await expect(page.locator('#confirmMessage')).toHaveText('Delete Note 2 · top, F4?');
+    await page.locator('#confirmCancelBtn').click();
+    await expect(page.locator('#tf-3')).toHaveClass(/selected/);
+
+    await del.click();
+    await page.locator('#confirmOkBtn').click();
     await expect(page.locator('#calNoteStrip .cal-chip')).toHaveCount(4);
     await expect(page.locator('#calNoteStrip .cal-chip[aria-pressed="true"]')).toHaveCount(0);
     await expect(page.locator('#calNoteProps')).toBeHidden();

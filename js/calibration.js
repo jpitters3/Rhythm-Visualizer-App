@@ -2,7 +2,7 @@
 // Handles and pinch: js/calibration-handles.js; the note strip:
 // js/calibration-strip.js; a note's sound: js/calibration-sound.js.
 import { supabase } from './supabase-client.js';
-import { alert } from './alert.js';
+import { alert, confirmCustom } from './alert.js';
 import { applyStudioFrame } from './studio-frame.js';
 import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
@@ -614,8 +614,12 @@ export function initCalibration() {
     if (!e.target.closest('.cal-popover-anchor')) closePopovers();
   });
 
-  deleteTonefieldBtn?.addEventListener('click', () => {
-    if (!selectedTonefieldId) return;
+  deleteTonefieldBtn?.addEventListener('click', async () => {
+    const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
+    if (!tf) return;
+    const sound = tf.audio_url ? ' Your recording of it goes too.' : '';
+    const ok = await confirmCustom(`Delete ${noteLabel(tf)}, ${tf.note}${tf.octave}?${sound}`, 'Delete note', 'Delete', 'Cancel');
+    if (!ok || tf.id !== selectedTonefieldId) return;
     currentNoteMap = currentNoteMap.filter(t => t.id !== selectedTonefieldId);
     renderTonefields();
     selectTonefield(null);
