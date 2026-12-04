@@ -148,7 +148,7 @@ test.describe('Calibration Feature', () => {
     // 4. Verify Calibration Overlay
     const overlay = page.locator('#calibrationOverlay');
     await expect(overlay).toBeVisible();
-    await expect(page.locator('#calHandpanName')).toContainText('Calibrating: Test Handpan For Calibration');
+    await expect(page.locator('#calHandpanName')).toHaveText('Test Handpan For Calibration');
 
     // Force container dimensions to ensure drag calculations work (avoid divide by zero)
     await page.addStyleTag({

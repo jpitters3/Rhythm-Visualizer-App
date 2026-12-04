@@ -114,36 +114,29 @@
   color: #fff;
 }
 
-#calSaveStatus {
-  position: absolute;
-  top: 80px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 200, 83, 0.9);
-  color: white;
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-weight: 700;
-  font-size: 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s, transform 0.3s;
-  z-index: 10000;
-  transform: translateX(-50%) translateY(-10px);
+/* Calibrate's save status: a quiet line under the name (js/calibration.js setSaveStatus) */
+.cal-status {
+  margin: 0;
+  min-height: 16px;
+  font-size: 12px;
+  color: #a1a1aa;
 }
 
-#calSaveStatus.saving {
-  background: #f1c40f;
-  color: #000;
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
+.cal-status.saving {
+  color: #f1c40f;
 }
 
-/* We also need a state for "Just Saved" to show the green message briefly */
-/* But the current JS only toggles .saving */
-/* I might need to update JS to handle the "Saved" state persist */
+.cal-status.error {
+  color: #fca5a5;
+}
 
+.cal-eyebrow {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+}
 
 .cal-actions {
   display: flex;
@@ -303,17 +296,6 @@
   color: #fff;
 }
 
-.cal-instructions {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 12px;
-  pointer-events: none;
-  transition: opacity 0.3s;
-}
-
 /* Wizard Specifics */
 .wizard-step {
   display: none;
@@ -399,11 +381,6 @@
     padding: 20px;
     box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.8);
     min-height: 240px;
-  }
-
-  .cal-instructions {
-    display: none;
-    /* Instructions might overlap wizard */
   }
 }
 
@@ -506,7 +483,7 @@
 .danger-text:hover {
   text-decoration: underline;
 }
-/* Bottom side (js/calibration.js updateSideUI) */
+/* View hint, at the top of Calibrate's stage (js/calibration.js updateSideUI) */
 .cal-side-hint {
   position: absolute;
   left: 50%;
@@ -567,7 +544,6 @@
 /* Pan · Bottom (js/calibration.js setCalibrationSide) */
 .cal-view-switch {
   display: inline-flex;
-  margin-right: 8px;
   padding: 3px;
   gap: 2px;
   border-radius: 10px;
@@ -591,20 +567,19 @@
   color: #fff;
 }
 
-/* Add note: top or bottom (js/calibration.js addNote) */
-.cal-add {
+/* Header popovers: Add (top or bottom note) and ⋯ (photo rotation) */
+.cal-popover-anchor {
   position: relative;
-  margin-right: 8px;
 }
 
-.cal-add-menu {
+.cal-popover {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
-  width: 230px;
+  width: 240px;
   padding: 6px;
   border-radius: 12px;
   background: #1f1f24;
@@ -612,7 +587,8 @@
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
-.cal-add-menu button {
+.cal-add-menu button,
+.cal-more-item {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -629,7 +605,9 @@
 }
 
 .cal-add-menu button:hover,
-.cal-add-menu button:focus-visible {
+.cal-add-menu button:focus-visible,
+.cal-more-item:hover,
+.cal-more-item:focus-visible {
   background: rgba(255, 255, 255, 0.1);
 }
 
@@ -637,6 +615,25 @@
   font-size: 12px;
   font-weight: 400;
   color: #a1a1aa;
+}
+
+.cal-more-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #ddd;
+}
+
+.cal-more-field span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cal-more-field input {
+  width: 100%;
+  accent-color: #f1c40f;
 }
 
 /* Merged view: bottom notes as arcs around the rim, as in Adjust Tonefields */
@@ -699,7 +696,7 @@
   color: #111;
 }
 
-/* Phones: title on its own row, then the view switch and actions */
+/* Phones: the setup wizard's header wraps */
 @media (max-width: 768px) {
   .cal-header {
     height: auto;
@@ -717,21 +714,153 @@
     flex-wrap: wrap;
     align-items: center;
   }
+}
 
-  .cal-view-switch {
-    margin-right: auto;
+/* ===== Calibrate Handpan's own layout (plan/calibrate-redesign.md) =====
+   The rules above are shared with the setup wizard (#guidedCalOverlay);
+   these override them for Calibrate only. */
+
+/* Header: name and save status · Pan/Bottom · Add, ⋯, Done */
+#calibrationOverlay .cal-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "title switch actions";
+  align-items: center;
+  gap: 16px;
+  height: auto;
+  min-height: 64px;
+  padding: 8px 20px;
+  background: none;
+  box-shadow: none;
+}
+
+#calibrationOverlay .cal-title-group {
+  grid-area: title;
+  min-width: 0;
+}
+
+#calibrationOverlay .cal-title-group h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#calibrationOverlay .cal-actions {
+  grid-area: actions;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+#calibrationOverlay .cal-header .cal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+}
+
+.cal-view-switch {
+  grid-area: switch;
+}
+
+/* Workspace: the pan, and the note panel beside it (a sheet below it on ≤900px) */
+#calibrationOverlay .cal-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch; /* the stage needs the full height: its size is its room */
+  min-height: 0;
+  background: none;
+}
+
+.cal-stage {
+  position: relative;
+  container-type: size; /* the pan is sized from this room (cq units) */
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Room for the frame padding and rim labels outside the photo */
+#calibrationOverlay .cal-canvas-container {
+  --cal-room-x: calc((100cqw - 32px) / 1.3);
+  --cal-room-y: calc((100cqh - 32px) / 1.3);
+  width: min(1000px, var(--cal-room-x), calc(var(--cal-room-y) * var(--cal-aspect, 1)));
+  margin: 0;
+  transform: none;
+}
+
+#calibrationOverlay .cal-properties {
+  position: static;
+  width: auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cal-empty-hint {
+  margin: 0;
+  font-size: 14px;
+  color: #c4c4cc;
+}
+
+/* Phones and tablets (≤900px): the switch on its own row; the panel is a sheet
+   under the pan, which gets whatever height is left */
+@media (max-width: 900px) {
+  #calibrationOverlay .cal-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title actions"
+      "switch switch";
+    gap: 6px 8px;
+    padding: 8px 12px;
   }
 
-  .cal-view-switch button {
-    padding: 5px 9px;
-    font-size: 12px;
+  #calibrationOverlay .cal-title-group h2 {
+    font-size: 16px;
+  }
+
+  #calibrationOverlay .cal-actions {
+    width: auto;
+    flex-wrap: nowrap;
+  }
+
+  .cal-view-switch {
+    justify-self: center;
   }
 
   .cal-wide-only {
     display: none;
   }
 
-  .cal-add {
-    margin-right: 0;
+  #calibrationOverlay .cal-header .cal-btn {
+    padding: 6px 12px;
+  }
+
+  #calibrationOverlay .cal-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-top: 0;
+    overflow: hidden;
+  }
+
+  #calibrationOverlay .cal-properties {
+    max-height: 40vh;
+    max-height: 40dvh;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px 18px 0 0;
+    background: #1c1c21;
   }
 }

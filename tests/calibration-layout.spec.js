@@ -1,0 +1,84 @@
+// @ts-check
+// Calibrate's layout (plan/calibrate-redesign.md): the note panel sits beside
+// the pan (a sheet below it on ≤900px), never over it; the rim notes stay on
+// screen; photo rotation lives in the ⋯ menu.
+const { test, expect } = require('./fixtures');
+const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
+const { gotoStudio, appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
+
+const NOTE_MAP = [
+  { id: 1, x: 50, y: 50, width: 20, height: 20, note: 'D', octave: 3, assignedNumber: 'Ding', side: 'top' },
+  { id: 2, x: 70, y: 30, width: 12, height: 12, note: 'A', octave: 3, assignedNumber: '1', side: 'top' },
+  { id: 3, x: 50, y: 85, width: 12, height: 12, note: 'C', octave: 5, assignedNumber: '2', side: 'bottom' },
+  { id: 4, x: 15, y: 50, width: 12, height: 12, note: 'D', octave: 5, assignedNumber: '3', side: 'bottom' },
+];
+
+const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const inside = (a, b) => a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.width <= b.x + b.width + 1 && a.y + a.height <= b.y + b.height + 1;
+
+const SIZES = {
+  chromium: [{ name: 'desktop', width: 1440, height: 900 }, { name: 'tablet', width: 820, height: 1180 }],
+  'Mobile Chrome': [{ name: 'phone' }],
+  'Mobile Safari': [{ name: 'phone' }],
+};
+
+test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and phone', async ({ page }, testInfo) => {
+  const sizes = SIZES[testInfo.project.name];
+  test.skip(!sizes, 'layout check; chromium and two phones are enough');
+  test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
+  test.setTimeout(120_000);
+  const user = await createTestUser(true);
+  const { data: hp, error } = await supabaseAdmin.from('user_handpans').insert({
+    user_id: user.user.id, name: 'Layout Test D Kurd', builder: 'Test', scale_name: 'D Kurd',
+    top_image_url: new URL('/assets/images/handpan-for-groovepan.png', testInfo.project.use.baseURL).href,
+    note_map: NOTE_MAP, is_active: false,
+  }).select().single();
+  if (error) throw error;
+  try {
+    await gotoStudio(page);
+    await loginAsTestUser(page, user);
+    await page.evaluate(() => { location.hash = '#studio'; });
+    await page.waitForSelector('.measure-row');
+    const url = await appModuleUrl(page, '/js/calibration.js');
+    await page.evaluate(async ({ url, hp }) => {
+      const { enterCalibrationMode } = await import(url);
+      enterCalibrationMode(hp, () => {});
+    }, { url, hp });
+    await expect(page.locator('#calibrationOverlay')).toBeVisible();
+
+    const box = (sel) => page.locator(sel).boundingBox();
+    for (const size of sizes) {
+      if (size.width) await page.setViewportSize({ width: size.width, height: size.height });
+      for (const selected of [null, '#tf-2', '.cal-arc-label[data-id="3"]']) {
+        if (selected) await page.locator(selected).click();
+        await expect(page.locator('#calNoteProps')).toBeVisible({ visible: !!selected });
+        // The layout settles a frame after a resize
+        await expect(async () => {
+          const photo = await box('#calHandpanImage');
+          const panel = await box('#calPropertiesPanel');
+          const stage = await box('#calStage');
+          expect(photo && panel && stage).toBeTruthy();
+          expect(overlaps(photo, panel), `${size.name}: panel over the pan (${selected ?? 'nothing selected'})`).toBe(false);
+          expect(inside(photo, stage), `${size.name}: the pan fits its room`).toBe(true);
+          // TODO phase 3: the sheet's short peek should leave phones a bigger pan
+          expect(photo.width, `${size.name}: the pan isn't squeezed away`).toBeGreaterThan(150);
+          for (const label of await page.locator('.cal-arc-label').all()) {
+            expect(inside(await label.boundingBox(), stage), `${size.name}: rim note on screen`).toBe(true);
+          }
+        }).toPass({ timeout: 10_000 });
+      }
+      await page.mouse.click(5, (await box('#calStage')).y + 5); // deselect
+    }
+
+    // Photo rotation is in the ⋯ menu; Escape closes it
+    const more = page.locator('#calMoreBtn');
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#calImgRotInput')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#calMoreMenu')).toBeHidden();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});

@@ -6,6 +6,7 @@ import { edgeFunctionError } from './utils.js';
 import { updateNoteMap, withSavedSounds } from './note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
 import { drawPerimeterNotes, dragAroundPerimeter, freeRimPoint } from './perimeter-arc.js';
+import { show, hide } from './dom.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -73,10 +74,11 @@ export async function enterCalibrationMode(handpanData, onDone = null) {
   currentHandpanId = handpanData.id;
   currentNoteMap = handpanData.note_map || [];
   currentCalibrationSide = 'merged';
-  setAddMenuOpen(false);
+  closePopovers();
 
   // Reset UI
-  if (calHandpanName) calHandpanName.textContent = `Calibrating: ${handpanData.name}`;
+  if (calHandpanName) calHandpanName.textContent = handpanData.name;
+  setSaveStatus('');
 
   loadCalibrationImage(handpanData.top_image_url);
   updateSideUI();
@@ -104,13 +106,14 @@ function updateSideUI() {
     btn.setAttribute('aria-pressed', String(btn.dataset.calSide === currentCalibrationSide));
   });
   const container = document.getElementById('calCanvasContainer');
-  if (!container) return;
+  const stage = document.getElementById('calStage');
+  if (!container || !stage) return;
   container.classList.toggle('cal-mirrored', bottomPhotoMissing());
-  let hint = container.querySelector('.cal-side-hint');
+  let hint = stage.querySelector('.cal-side-hint');
   if (!hint) {
     hint = document.createElement('p');
     hint.className = 'cal-side-hint';
-    container.appendChild(hint);
+    stage.appendChild(hint);
   }
   hint.hidden = currentCalibrationSide === 'merged' && !hasBottomNotes();
   hint.textContent = bottomPhotoMissing() ? SIDE_HINTS.bottomNoPhoto : SIDE_HINTS[currentCalibrationSide] || '';
@@ -121,7 +124,7 @@ function updateSideUI() {
 let currentCalibrationSide = 'merged'; // 'merged' (the Pan view) | 'bottom'
 
 function setCalibrationSide(side) {
-  setAddMenuOpen(false);
+  closePopovers();
   if (!currentHandpanData || side === currentCalibrationSide) return;
   selectTonefield(null);
   const photoChanges = (side === 'bottom') !== (currentCalibrationSide === 'bottom');
@@ -171,10 +174,7 @@ function loadCalibrationImage(src) {
   renderTonefields();
 
   // Show Overlay
-  if (calOverlay) {
-    calOverlay.style.display = 'flex';
-    calOverlay.setAttribute('aria-hidden', 'false');
-  }
+  show(calOverlay);
 
   // Reset selection (Show Global Props by default)
   selectTonefield(null);
@@ -358,7 +358,7 @@ function selectTonefield(id) {
   selectedTonefieldId = id;
 
   // Show Panel
-  if (calPropertiesPanel) calPropertiesPanel.style.display = 'block';
+  show(calPropertiesPanel);
 
   // Toggle Selection Visuals
   document.querySelectorAll('.tonefield').forEach(el => el.classList.remove('selected'));
@@ -369,8 +369,8 @@ function selectTonefield(id) {
   if (id) {
     // === NOTE MODE ===
     if (calPropTitle) calPropTitle.textContent = "Note Settings";
-    if (calNoteProps) calNoteProps.style.display = 'block';
-    if (calGlobalProps) calGlobalProps.style.display = 'none';
+    show(calNoteProps);
+    hide(calGlobalProps);
 
     // Reset Wizard to Step 1
     currentWizardStep = 1;
@@ -410,8 +410,8 @@ function selectTonefield(id) {
     // === GLOBAL MODE ===
     showTonefieldSound(null);
     if (calPropTitle) calPropTitle.textContent = "Handpan Settings";
-    if (calNoteProps) calNoteProps.style.display = 'none';
-    if (calGlobalProps) calGlobalProps.style.display = 'block';
+    hide(calNoteProps);
+    show(calGlobalProps);
 
     // Load Global Props
     const imgRot = currentHandpanData?.image_rotation || 0;
@@ -468,13 +468,24 @@ function updateSelectedTf(prop, value) {
   triggerAutoSave();
 }
 
-let addMenu = null;
+// Header popovers: the Add menu and the ⋯ menu, as [button, popover] pairs
+let popovers = [];
 
-function setAddMenuOpen(open) {
-  if (!addMenu) return;
-  addMenu.hidden = !open;
-  addTonefieldBtn?.setAttribute('aria-expanded', String(!!open));
-  if (open) addMenu.querySelector('[data-cal-add]')?.focus();
+function setPopoverOpen(button, popover, open) {
+  if (!popover) return;
+  popover.hidden = !open;
+  button?.setAttribute('aria-expanded', String(!!open));
+  if (open) popover.querySelector('button:not([hidden]), input')?.focus();
+}
+
+function closePopovers() {
+  popovers.forEach(([button, popover]) => setPopoverOpen(button, popover, false));
+}
+
+function togglePopover(button, popover) {
+  const open = popover.hidden;
+  closePopovers();
+  setPopoverOpen(button, popover, open);
 }
 
 // A new note's pitch (two semitones above the last one) and number (the next free one)
@@ -500,7 +511,7 @@ function nextNoteDefaults() {
 // A bottom note added from Pan goes on the rim, clear of the other bottom notes;
 // anything else starts in the middle of the photo shown
 function addNote(side) {
-  setAddMenuOpen(false);
+  closePopovers();
   const place = side === 'bottom' && currentCalibrationSide === 'merged'
     ? freeRimPoint(currentNoteMap.filter(t => t.side === 'bottom'))
     : { x: 50, y: 50 };
@@ -521,11 +532,12 @@ export function initCalibration() {
   if (!calOverlay) return; // Guard if DOM not ready
 
   isInitialized = true;
-  addEventListener('resize', () => {
-    if (calOverlay?.style.display !== 'flex') return;
+  // The pan's room changes with the window and the panel: refit the frame and the rim
+  new ResizeObserver(() => {
+    if (calOverlay.hidden) return;
     applyStudioFrame(document.getElementById('calCanvasContainer'), calHandpanImage);
     renderPerimeter();
-  });
+  }).observe(document.getElementById('calStage'));
 
   calHandpanName = document.getElementById('calHandpanName');
   calHandpanImage = document.getElementById('calHandpanImage');
@@ -547,7 +559,10 @@ export function initCalibration() {
   calRotInput = document.getElementById('calRotInput');
   valRot = document.getElementById('valRot');
   addTonefieldBtn = document.getElementById('headerAddTonefieldBtn');
-  addMenu = document.getElementById('calAddMenu');
+  const addMenu = document.getElementById('calAddMenu');
+  const moreBtn = document.getElementById('calMoreBtn');
+  const moreMenu = document.getElementById('calMoreMenu');
+  popovers = [[addTonefieldBtn, addMenu], [moreBtn, moreMenu]];
   autoDetectBtn = document.getElementById('autoDetectBtn');
   deleteTonefieldBtn = document.getElementById('deleteTonefieldBtn');
   calDoneBtn = document.getElementById('calDoneBtn');
@@ -579,7 +594,7 @@ export function initCalibration() {
   });
 
   // Click away to deselect
-  document.getElementById('calCanvasContainer')?.addEventListener('click', (e) => {
+  document.getElementById('calStage')?.addEventListener('click', (e) => {
     if (!e.target.closest('.tonefield, .cal-perimeter [data-id]')) {
       selectTonefield(null);
     }
@@ -588,20 +603,21 @@ export function initCalibration() {
   // Pan asks top or bottom; the Bottom view only has bottom notes
   addTonefieldBtn?.addEventListener('click', () => {
     if (currentCalibrationSide === 'bottom') addNote('bottom');
-    else setAddMenuOpen(addMenu?.hidden);
+    else togglePopover(addTonefieldBtn, addMenu);
   });
+  moreBtn?.addEventListener('click', () => togglePopover(moreBtn, moreMenu));
   addMenu?.addEventListener('click', (e) => {
     const side = e.target.closest('[data-cal-add]')?.dataset.calAdd;
     if (side) addNote(side);
   });
   calOverlay.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !addMenu?.hidden) {
-      setAddMenuOpen(false);
-      addTonefieldBtn?.focus();
-    }
+    const open = popovers.find(([, popover]) => !popover.hidden);
+    if (e.key !== 'Escape' || !open) return;
+    closePopovers();
+    open[0]?.focus();
   });
   document.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.cal-add')) setAddMenuOpen(false);
+    if (!e.target.closest('.cal-popover-anchor')) closePopovers();
   });
 
   deleteTonefieldBtn?.addEventListener('click', () => {
@@ -675,10 +691,7 @@ export function initCalibration() {
   calDoneBtn?.addEventListener('click', async () => {
     stopTonefieldSound();
     await flushAutoSave(); // a reload right after mustn't lose the last change
-    if (calOverlay) {
-      calOverlay.style.display = 'none';
-      calOverlay.setAttribute('aria-hidden', 'true');
-    }
+    hide(calOverlay);
 
     if (onCalibrationDone) {
       onCalibrationDone(); // Custom exit (e.g. return to My Scales)
@@ -690,7 +703,10 @@ export function initCalibration() {
   });
 
   // Magic Auto-Detect
-  document.getElementById('autoDetectBtn')?.addEventListener('click', () => autoDetectTonefields());
+  document.getElementById('autoDetectBtn')?.addEventListener('click', () => {
+    closePopovers();
+    autoDetectTonefields();
+  });
 }
 
 /**
@@ -700,12 +716,7 @@ export function initCalibration() {
 async function autoDetectTonefields() {
   if (!calHandpanImage || !calHandpanImage.src) return;
 
-  const statusEl = document.getElementById('calSaveStatus');
-  if (statusEl) {
-    statusEl.textContent = "AI Detecting...";
-    statusEl.classList.remove('error');
-    statusEl.style.opacity = '1';
-  }
+  setSaveStatus('Detecting notes…', 'saving');
 
   try {
     // 1. Get Image Blob from Canvas
@@ -779,17 +790,10 @@ async function autoDetectTonefields() {
     selectTonefield(null);
     triggerAutoSave();
 
-    if (statusEl) {
-      statusEl.textContent = `AI Detected ${newNoteMap.length} points!`;
-      setTimeout(() => statusEl.style.opacity = '0', 2000);
-    }
 
   } catch (err) {
     console.error("AI Detection error:", err);
-    if (statusEl) {
-      statusEl.textContent = "AI Failed";
-      statusEl.classList.add('error');
-    }
+    setSaveStatus('Auto-detect failed', 'error');
     alert(err.message);
   }
 }
@@ -805,12 +809,15 @@ function updateTonefieldLabel(id, tf) {
 
 // === PERSISTENCE ===
 
+// The quiet line under the handpan's name: '' | 'saving' | 'error'
+function setSaveStatus(text, state = '') {
+  if (!calSaveStatus) return;
+  calSaveStatus.textContent = text;
+  calSaveStatus.className = `cal-status${state ? ` ${state}` : ''}`;
+}
+
 function triggerAutoSave(saveHandpanRecord = false) {
-  if (calSaveStatus) {
-    calSaveStatus.textContent = "Saving...";
-    calSaveStatus.className = 'cal-status saving'; // Reset classes, add saving
-    calSaveStatus.style.opacity = '1';
-  }
+  setSaveStatus('Saving...', 'saving');
 
   if (saveTimeout) clearTimeout(saveTimeout);
 
@@ -843,24 +850,10 @@ function triggerAutoSave(saveHandpanRecord = false) {
     }
 
     if (error) {
-      if (calSaveStatus) {
-        calSaveStatus.textContent = "Error saving";
-        calSaveStatus.className = 'cal-status error'; // Logic needed in CSS or reuse generic
-      }
+      setSaveStatus('Error saving', 'error');
       console.error(error);
     } else {
-      if (calSaveStatus) {
-        calSaveStatus.textContent = "All changes saved";
-        calSaveStatus.className = 'cal-status'; // Remove 'saving', keep base
-        // Use styles to handle green color? 
-        // Reuse the base styling (green by default in CSS for #calSaveStatus)
-        calSaveStatus.style.opacity = '1';
-
-        // Fade out after 2s
-        setTimeout(() => {
-          calSaveStatus.style.opacity = '0';
-        }, 2000);
-      }
+      setSaveStatus('All changes saved');
     }
   };
   pendingSave = run;
