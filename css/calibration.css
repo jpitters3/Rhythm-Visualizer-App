@@ -194,36 +194,6 @@
 
 
 
-.cal-properties h4 {
-  margin: 0 0 15px;
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #aaa;
-}
-
-.prop-row {
-  margin-bottom: 12px;
-}
-
-.prop-row label {
-  display: block;
-  font-size: 12px;
-  margin-bottom: 5px;
-  color: #ccc;
-}
-
-.cal-properties select {
-  width: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-  padding: 8px;
-  border-radius: 8px;
-}
-
-
-
 .danger-btn {
   width: 100%;
   background: rgba(239, 68, 68, 0.2);
@@ -237,46 +207,6 @@
 .danger-btn:hover {
   background: #ef4444;
   color: #fff;
-}
-
-/* Wizard Specifics */
-.wizard-step {
-  display: none;
-}
-
-.wizard-step.active {
-  display: block;
-}
-
-.wizard-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.wizard-btn {
-  padding: 8px 20px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.wizard-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-#wizardStepInfo {
-  font-size: 12px;
-  color: #888;
-  font-weight: 600;
 }
 
 /* Advanced Calibration Modal */
@@ -407,32 +337,210 @@
   filter: grayscale(0.6);
 }
 
-/* Selected tonefield's own sound (js/calibration-sound.js) */
+/* Note panel content (js/calibration.js renderNoteProps) */
+.cal-panel-name {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+
+#calNoteProps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cal-note-more {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cal-note-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "meta close"
+    "name close";
+  align-items: start;
+}
+
+.cal-note-meta {
+  grid-area: meta;
+  font-size: 13px;
+  color: #a1a1aa;
+}
+
+.cal-note-name {
+  grid-area: name;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.cal-icon-btn {
+  grid-area: close;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #d4d4d8;
+  cursor: pointer;
+}
+
+.cal-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cal-section h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+}
+
+.cal-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-stepper .cal-btn {
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-stepper .cal-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-stepper output {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cal-field,
+.cal-slider {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #d4d4d8;
+}
+
+.cal-field {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.cal-field select {
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#calShapeFields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cal-slider {
+  grid-template-columns: 72px minmax(0, 1fr) 44px;
+}
+
+.cal-slider input {
+  width: 100%;
+  accent-color: #f1c40f;
+}
+
+.cal-slider output {
+  text-align: right;
+}
+
+.cal-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #c4c4cc;
+}
+
+.cal-delete {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #fca5a5;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The selected note's own sound (js/calibration-sound.js) */
 .cal-sound {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .cal-sound-status {
-  margin: 0 0 8px;
-  font-size: 13px;
+  margin: 0;
+  font-size: 14px;
   color: #eee;
 }
 
 .cal-sound-actions {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cal-sound-actions .cal-btn {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  min-height: 44px;
 }
 
 .cal-sound-message {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #bbb;
+  margin: 0;
+  font-size: 13px;
+  color: #a7f3d0;
 }
 
 .cal-sound-message:empty {
+  display: none;
+}
+
+/* The sheet's handle: phones and tablets only */
+.cal-sheet-handle {
   display: none;
 }
 
@@ -742,5 +850,57 @@
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 18px 18px 0 0;
     background: #1c1c21;
+  }
+
+  /* Calibrate: no sheet without a note; the peek is the note and its sound,
+     the handle opens pitch and shape */
+  #calPropertiesPanel:not(.cal-has-note) {
+    display: none;
+  }
+
+  #calPropertiesPanel {
+    padding-top: 0;
+  }
+
+  #calPropertiesPanel:not(.cal-sheet-open) .cal-note-more {
+    display: none;
+  }
+
+  #calNoteProps {
+    gap: 12px;
+  }
+
+  .cal-sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  .cal-sheet-handle span {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .cal-note-name {
+    font-size: 24px;
+  }
+
+  /* The peek: the sound card's own frame would only take room */
+  #calPropertiesPanel .cal-sound {
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  #calPropertiesPanel .cal-sound h4 {
+    display: none;
   }
 }

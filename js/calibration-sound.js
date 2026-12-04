@@ -16,6 +16,11 @@ let message = '';   // a one-off note under the status (timeout, errors)
 let saving = false;
 
 const pitch = (tf) => `${tf.note}${tf.octave}`;
+
+const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+const MIC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const button = (action, html, primary = false) =>
+  `<button type="button" class="cal-btn ${primary ? 'cal-btn-primary' : 'cal-btn-secondary'}" data-sound="${action}">${html}</button>`;
 const label = (tf) => tf.assignedNumber || pitch(tf);
 
 // Show the sound row for `tf` (null hides it)
@@ -50,20 +55,18 @@ function render() {
     buttons = '';
   } else if (!take) {
     status = tf.audio_url ? 'Your own recording' : 'Built-in sample';
-    buttons = `${tf.audio_url ? '<button type="button" class="secondary-btn small-btn" data-sound="play-saved">▶ Listen</button>' : ''}
-      <button type="button" class="secondary-btn small-btn" data-sound="record">🎙 ${tf.audio_url ? 'Re-record' : 'Record your own'}</button>`;
+    buttons = (tf.audio_url ? button('play-saved', `${PLAY} Listen`) : '')
+      + button('record', `${MIC} ${tf.audio_url ? 'Re-record' : 'Record your own'}`);
   } else if (take.phase === 'waiting') {
     status = `Strike ${name} once and let it ring…`;
-    buttons = '<button type="button" class="secondary-btn small-btn" data-sound="cancel">Cancel</button>';
+    buttons = button('cancel', 'Cancel');
   } else if (take.phase === 'recording') {
     status = `Recording ${name}… stay quiet (${Math.ceil(take.remainingMs() / 1000)})`;
-    buttons = '<button type="button" class="secondary-btn small-btn" data-sound="cancel">Cancel</button>';
+    buttons = button('cancel', 'Cancel');
   } else if (take.phase === 'review') {
     status = `${name} recorded.`;
-    buttons = `<button type="button" class="secondary-btn small-btn" data-sound="play-take">▶ Listen</button>
-      <button type="button" class="secondary-btn small-btn" data-sound="record">Re-record</button>
-      <button type="button" class="secondary-btn small-btn" data-sound="cancel">Cancel</button>
-      <button type="button" class="primary-btn small-btn" data-sound="save">Save</button>`;
+    buttons = button('play-take', `${PLAY} Listen`) + button('record', 'Re-record')
+      + button('cancel', 'Cancel') + button('save', 'Save', true);
   } else {
     status = 'Processing…';
     buttons = '';

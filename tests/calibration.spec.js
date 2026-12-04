@@ -165,8 +165,10 @@ test.describe('Calibration Feature', () => {
     await expect(tf1).toHaveClass(/selected/);
     await expect(page.locator('#calPropertiesPanel')).toBeVisible();
 
-    // Change Note D -> E
-    await page.selectOption('#calPitchSelect', 'E');
+    // Change Note D -> E: two semitones up
+    await page.getByRole('button', { name: 'A semitone higher' }).click();
+    await page.getByRole('button', { name: 'A semitone higher' }).click();
+    await expect(page.locator('#calNoteName')).toHaveText(/^E/);
 
     // Wait for "Saving..." then "All changes saved"
     await expect(page.locator('#calSaveStatus')).toContainText('Saving...');

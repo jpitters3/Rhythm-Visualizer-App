@@ -79,7 +79,7 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
     const { data: row } = await supabaseAdmin.from('sound_samples').select('note, octave, sha256').eq('storage_path', tf.audio_url).single();
     expect(row).toMatchObject({ note: 'A', octave: 3 });
     expect(row.sha256).toMatch(/^[0-9a-f]{64}$/);
-    await expect(sound().getByRole('button', { name: '▶ Listen' })).toBeVisible();
+    await expect(sound().getByRole('button', { name: 'Listen' })).toBeVisible();
 
     // Another note: no sound of its own; the Ding wasn't touched
     await page.locator('#tf-1').click();
@@ -93,7 +93,7 @@ test.describe('Calibrate: a tonefield\'s own sound', () => {
     await page.getByRole('menuitem', { name: /Top note/ }).click();
     await expect(page.locator('#calTonefieldsLayer .tonefield')).toHaveCount(before + 1);
     await expect(sound()).toBeVisible();
-    const name = (await page.locator('#calPitchSelect').inputValue()) + (await page.locator('#calOctaveSelect').inputValue());
+    const name = await page.locator('#calNoteName').textContent();
     await recordAndSave(name);
 
     const { data } = await supabaseAdmin.from('user_handpans').select('note_map').eq('id', handpan.id).single();

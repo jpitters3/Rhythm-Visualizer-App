@@ -76,7 +76,7 @@ test('Calibrate\'s merged view puts bottom notes where the Studio does, and drag
     const photo = await page.locator('#calHandpanImage').boundingBox();
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
-    await expect(page.locator('#calPitchSelect')).toHaveValue('C');
+    await expect(page.locator('#calNoteName')).toHaveText('C5');
     // To the top of the pan
     await page.mouse.move(photo.x + photo.width / 2, photo.y + photo.height * 0.05, { steps: 8 });
     await page.mouse.up();

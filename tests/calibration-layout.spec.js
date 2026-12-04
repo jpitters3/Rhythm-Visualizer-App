@@ -55,19 +55,35 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
         // The layout settles a frame after a resize
         await expect(async () => {
           const photo = await box('#calHandpanImage');
-          const panel = await box('#calPropertiesPanel');
+          const panel = await box('#calPropertiesPanel'); // null: no sheet on a phone without a note
           const stage = await box('#calStage');
-          expect(photo && panel && stage).toBeTruthy();
-          expect(overlaps(photo, panel), `${size.name}: panel over the pan (${selected ?? 'nothing selected'})`).toBe(false);
+          expect(photo && stage).toBeTruthy();
+          if (panel) expect(overlaps(photo, panel), `${size.name}: panel over the pan (${selected ?? 'nothing selected'})`).toBe(false);
           expect(inside(photo, stage), `${size.name}: the pan fits its room`).toBe(true);
-          // TODO phase 3: the sheet's short peek should leave phones a bigger pan
-          expect(photo.width, `${size.name}: the pan isn't squeezed away`).toBeGreaterThan(150);
+          expect(photo.width, `${size.name}: the pan isn't squeezed away`).toBeGreaterThan(240);
           for (const label of await page.locator('.cal-arc-label').all()) {
             expect(inside(await label.boundingBox(), stage), `${size.name}: rim note on screen`).toBe(true);
           }
         }).toPass({ timeout: 10_000 });
       }
+      if (size.width !== 1440) {
+        // ≤900px: the sheet's handle opens pitch and shape; the pan shrinks, still uncovered
+        await page.locator('#tf-2').click();
+        const peekWidth = (await box('#calHandpanImage')).width;
+        await expect(page.locator('#calPitchUp')).toBeHidden();
+        const handle = page.locator('#calSheetHandle');
+        await handle.click();
+        await expect(handle).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#calPitchUp')).toBeVisible();
+        await expect(async () => {
+          const photo = await box('#calHandpanImage');
+          expect(photo.width).toBeLessThan(peekWidth);
+          expect(overlaps(photo, await box('#calPropertiesPanel'))).toBe(false);
+        }).toPass({ timeout: 10_000 });
+        await handle.click();
+      }
       await page.mouse.click(5, (await box('#calStage')).y + 5); // deselect
+      if (size.width !== 1440) await expect(page.locator('#calPropertiesPanel')).toBeHidden(); // no sheet without a note
     }
 
     // Photo rotation is in the ⋯ menu; Escape closes it

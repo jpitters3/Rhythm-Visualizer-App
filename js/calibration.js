@@ -22,21 +22,16 @@ let pendingSave = null;
 let saveInFlight = Promise.resolve();
 let onCalibrationDone = null; // Callback for when "Done" is clicked
 
-let currentWizardStep = 1;
-
 // DOM Elements
 let calOverlay = null;
 let calHandpanName = null;
 let calHandpanImage = null;
 let calTonefieldsLayer = null;
 let calPropertiesPanel = null;
-let calPitchSelect = null;
-let calOctaveSelect = null;
 let calNumberSelect = null;
 let calSaveStatus = null;
 let calImgRotInput = null;
 let valImgRot = null;
-let calPropTitle = null;
 let calNoteProps = null;
 let calGlobalProps = null;
 let calSizeInput = null;
@@ -50,17 +45,12 @@ let autoDetectBtn = null;
 let deleteTonefieldBtn = null;
 let calDoneBtn = null;
 
-// Initialize Dropdowns
+// Note numbers: Ding, 1..20
 function initCalDropdowns() {
-  if (!calPitchSelect) return;
-  calPitchSelect.innerHTML = CAL_PITCHES.map(p => `<option value="${p}">${p}</option>`).join('');
-
-  // Custom Numbers: D, 1..20
-  if (calNumberSelect) {
-    const opts = ['Ding'];
-    for (let i = 1; i <= 20; i++) opts.push(String(i));
-    calNumberSelect.innerHTML = opts.map(n => `<option value="${n}">${n}</option>`).join('');
-  }
+  if (!calNumberSelect || calNumberSelect.options.length) return;
+  const opts = ['Ding'];
+  for (let i = 1; i <= 20; i++) opts.push(String(i));
+  calNumberSelect.innerHTML = opts.map(n => `<option value="${n}">${n}</option>`).join('');
 }
 
 // === ENTRY POINT ===
@@ -354,95 +344,101 @@ function onTonefieldPointerDown(e, id) {
   el.addEventListener('pointercancel', onUp);
 }
 
+const byId = (id) => document.getElementById(id);
+
+// The panel's note settings: a docked column, or on ≤900px a sheet whose
+// pitch/shape part opens from its handle (kept open or shut for the session)
+let sheetOpen = false;
+
+function setSheetOpen(open) {
+  sheetOpen = open;
+  calPropertiesPanel?.classList.toggle('cal-sheet-open', open);
+  const handle = byId('calSheetHandle');
+  handle?.setAttribute('aria-expanded', String(open));
+  handle?.setAttribute('aria-label', open ? 'Show fewer note settings' : 'Show pitch, size and shape');
+}
+
+const noteLabel = (tf) => {
+  const side = tf.side === 'bottom' ? 'bottom' : 'top';
+  if (tf.assignedNumber === 'Ding') return `Ding · ${side}`;
+  return /^\d+$/.test(tf.assignedNumber || '') ? `Note ${tf.assignedNumber} · ${side}` : `${tf.assignedNumber || 'Note'} · ${side}`;
+};
+
+// Fill the panel from the selected note (pitch, number, shape)
+function renderNoteProps(tf) {
+  const name = `${tf.note}${tf.octave}`;
+  byId('calNoteName').textContent = name;
+  byId('calNoteMeta').textContent = noteLabel(tf);
+  byId('calPitchValue').textContent = name;
+  const index = pitchIndex(tf);
+  byId('calPitchDown').disabled = index <= 0;
+  byId('calPitchUp').disabled = index >= PITCH_RANGE - 1;
+  if (calNumberSelect) calNumberSelect.value = tf.assignedNumber || '1';
+
+  // A bottom note on Pan is a puck: only its place around the rim changes here
+  const isPuck = tf.side === 'bottom' && currentCalibrationSide === 'merged';
+  const hint = byId('calShapeHint');
+  hint.textContent = 'On the rim: drag it around the edge. Its size, shape and distance from the centre are set in the Bottom view.';
+  hint.hidden = !isPuck;
+  byId('calShapeFields').hidden = isPuck;
+
+  const r = tf.r || 6;
+  const w = tf.width || (r * 2);
+  const h = tf.height || (r * 2);
+  const ratio = w > 0 ? (h / w) : 1;
+  const rot = tf.rotation || 0;
+  if (calSizeInput) calSizeInput.value = w;
+  if (valSize) valSize.textContent = Math.round(w);
+  if (calShapeInput) calShapeInput.value = ratio;
+  if (valShape) valShape.textContent = ratio.toFixed(2);
+  if (calRotInput) calRotInput.value = rot;
+  if (valRot) valRot.textContent = `${Math.round(rot)}°`;
+}
+
 function selectTonefield(id) {
   selectedTonefieldId = id;
-
-  // Show Panel
-  show(calPropertiesPanel);
-
-  // Toggle Selection Visuals
   document.querySelectorAll('.tonefield').forEach(el => el.classList.remove('selected'));
   calTonefieldsLayer?.querySelectorAll('.cal-perimeter [data-id]').forEach(el => {
     el.classList.toggle('selected', Number(el.dataset.id) === id);
   });
 
-  if (id) {
-    // === NOTE MODE ===
-    if (calPropTitle) calPropTitle.textContent = "Note Settings";
+  const tf = id ? currentNoteMap.find(t => t.id === id) : null;
+  // Phones: no sheet without a note
+  calPropertiesPanel?.classList.toggle('cal-has-note', !!tf);
+  setSheetOpen(sheetOpen);
+  showTonefieldSound(tf ? { handpan: currentHandpanData, tf, beforeSave: flushAutoSave } : null);
+  if (tf) {
     show(calNoteProps);
     hide(calGlobalProps);
-
-    // Reset Wizard to Step 1
-    currentWizardStep = 1;
-    updateWizardUI();
-
-    const el = document.getElementById(`tf-${id}`);
-    if (el) el.classList.add('selected');
-
-    const tf = currentNoteMap.find(t => t.id === id);
-    showTonefieldSound(tf ? { handpan: currentHandpanData, tf, beforeSave: flushAutoSave } : null);
-    if (tf) {
-      if (calPitchSelect) calPitchSelect.value = tf.note;
-      if (calOctaveSelect) calOctaveSelect.value = tf.octave;
-      if (calNumberSelect) calNumberSelect.value = tf.assignedNumber || '1';
-
-      // Load Advanced Props (with defaults)
-      const r = tf.r || 6;
-      const w = tf.width || (r * 2);
-      const h = tf.height || (r * 2);
-
-      // Size = Width
-      if (calSizeInput) calSizeInput.value = w;
-      if (valSize) valSize.textContent = Math.round(w);
-
-      // Shape = Width / Height ratio? Or just direct H manipulation?
-      // Let's define Shape as Aspect Ratio (Height / Width). 1 = Circle. < 1 = Squashed.
-      const ratio = w > 0 ? (h / w) : 1; // Avoid division by zero
-      if (calShapeInput) calShapeInput.value = ratio;
-      if (valShape) valShape.textContent = ratio.toFixed(2);
-
-      // Rotation
-      const rot = tf.rotation || 0;
-      if (calRotInput) calRotInput.value = rot;
-      if (valRot) valRot.textContent = rot + '°';
-    }
+    byId(`tf-${id}`)?.classList.add('selected');
+    renderNoteProps(tf);
   } else {
-    // === GLOBAL MODE ===
-    showTonefieldSound(null);
-    if (calPropTitle) calPropTitle.textContent = "Handpan Settings";
     hide(calNoteProps);
     show(calGlobalProps);
-
-    // Load Global Props
+    byId('calPanelName').textContent = currentHandpanData?.name || '';
     const imgRot = currentHandpanData?.image_rotation || 0;
     if (calImgRotInput) calImgRotInput.value = imgRot;
     if (valImgRot) valImgRot.textContent = imgRot + '°';
   }
 }
 
-function updateWizardUI() {
-  const steps = document.querySelectorAll('.wizard-step');
-  steps.forEach(s => {
-    const stepNum = parseInt(s.getAttribute('data-step'));
-    s.classList.toggle('active', stepNum === currentWizardStep);
-  });
+// Pitches C2–B5, the range the old note/octave selects offered
+const LOWEST_OCTAVE = 2;
+const PITCH_RANGE = 4 * CAL_PITCHES.length;
+const pitchIndex = (tf) => (Number(tf.octave) - LOWEST_OCTAVE) * CAL_PITCHES.length + CAL_PITCHES.indexOf(tf.note);
 
-  const info = document.getElementById('wizardStepInfo');
-  if (info) info.textContent = `Step ${currentWizardStep}/5`;
-
-  const backBtn = document.getElementById('wizardBack');
-  const nextBtn = document.getElementById('wizardNext');
-
-  if (backBtn) backBtn.disabled = (currentWizardStep === 1);
-  if (nextBtn) {
-    if (currentWizardStep === 5) {
-      nextBtn.textContent = 'Finish';
-      nextBtn.style.background = 'rgba(0, 200, 83, 0.4)';
-    } else {
-      nextBtn.textContent = 'Next';
-      nextBtn.style.background = '';
-    }
-  }
+function stepPitch(semitones) {
+  const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
+  if (!tf) return;
+  const index = Math.max(0, Math.min(PITCH_RANGE - 1, pitchIndex(tf) + semitones));
+  tf.note = CAL_PITCHES[index % CAL_PITCHES.length];
+  tf.octave = LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length);
+  lastAssignedPitchIndex = index % CAL_PITCHES.length;
+  lastAssignedOctave = tf.octave;
+  updateTonefieldLabel(tf.id, tf);
+  renderNoteProps(tf);
+  showTonefieldSound({ handpan: currentHandpanData, tf, beforeSave: flushAutoSave }); // its status names the pitch
+  triggerAutoSave();
 }
 
 // Update Note Prop
@@ -452,16 +448,11 @@ function updateSelectedTf(prop, value) {
   if (!tf) return;
 
   tf[prop] = value;
-
-  if (prop === 'note' || prop === 'octave') {
-    updateTonefieldLabel(selectedTonefieldId, tf);
-    if (prop === 'note') lastAssignedPitchIndex = CAL_PITCHES.indexOf(value);
-    if (prop === 'octave') lastAssignedOctave = value;
-  }
+  if (prop === 'assignedNumber') byId('calNoteMeta').textContent = noteLabel(tf);
 
   // Re-calc dimensions if size/shape changed
   if (prop === 'width' || prop === 'height' || prop === 'rotation') {
-    const el = document.getElementById(`tf-${selectedTonefieldId}`);
+    const el = byId(`tf-${selectedTonefieldId}`);
     if (el) updateTonefieldVisuals(el, tf);
   }
 
@@ -543,13 +534,10 @@ export function initCalibration() {
   calHandpanImage = document.getElementById('calHandpanImage');
   calTonefieldsLayer = document.getElementById('calTonefieldsLayer');
   calPropertiesPanel = document.getElementById('calPropertiesPanel');
-  calPitchSelect = document.getElementById('calPitchSelect');
-  calOctaveSelect = document.getElementById('calOctaveSelect');
   calNumberSelect = document.getElementById('calNumberSelect');
   calSaveStatus = document.getElementById('calSaveStatus');
   calImgRotInput = document.getElementById('calImgRotInput');
   valImgRot = document.getElementById('valImgRot');
-  calPropTitle = document.getElementById('calPropTitle');
   calNoteProps = document.getElementById('calNoteProps');
   calGlobalProps = document.getElementById('calGlobalProps');
   calSizeInput = document.getElementById('calSizeInput');
@@ -572,26 +560,10 @@ export function initCalibration() {
     if (side) setCalibrationSide(side);
   });
 
-  // Wizard Nav
-  const wizardBack = document.getElementById('wizardBack');
-  const wizardNext = document.getElementById('wizardNext');
-
-  wizardBack?.addEventListener('click', () => {
-    if (currentWizardStep > 1) {
-      currentWizardStep--;
-      updateWizardUI();
-    }
-  });
-
-  wizardNext?.addEventListener('click', () => {
-    if (currentWizardStep < 5) {
-      currentWizardStep++;
-      updateWizardUI();
-    } else {
-      // Finish clicked
-      selectTonefield(null);
-    }
-  });
+  byId('calPitchDown')?.addEventListener('click', () => stepPitch(-1));
+  byId('calPitchUp')?.addEventListener('click', () => stepPitch(1));
+  byId('calSheetHandle')?.addEventListener('click', () => setSheetOpen(!sheetOpen));
+  byId('calNoteClose')?.addEventListener('click', () => selectTonefield(null));
 
   // Click away to deselect
   document.getElementById('calStage')?.addEventListener('click', (e) => {
@@ -628,8 +600,6 @@ export function initCalibration() {
     triggerAutoSave();
   });
 
-  calPitchSelect?.addEventListener('change', () => updateSelectedTf('note', calPitchSelect.value));
-  calOctaveSelect?.addEventListener('change', () => updateSelectedTf('octave', parseInt(calOctaveSelect.value)));
   calNumberSelect?.addEventListener('change', () => updateSelectedTf('assignedNumber', calNumberSelect.value));
 
   calSizeInput?.addEventListener('input', () => {

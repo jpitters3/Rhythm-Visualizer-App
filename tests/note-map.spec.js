@@ -52,7 +52,8 @@ test.describe('Saving tonefields keeps edits made elsewhere', () => {
 
     await editElsewhere({ audio_url: SOUND });
     await page.locator('#tf-2').click();
-    await page.locator('#calPitchSelect').selectOption('B');
+    await page.getByRole('button', { name: 'A semitone higher' }).click(); // A3 → A#3
+    await page.getByRole('button', { name: 'A semitone higher' }).click(); // → B3
     await expect(page.locator('#calSaveStatus')).toHaveText('All changes saved', { timeout: 10000 });
 
     const tf = (await saved()).find(t => t.id === 2);
