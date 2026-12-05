@@ -75,6 +75,7 @@
   <link rel="stylesheet" href="./css/handpan-games.css">
   <link rel="stylesheet" href="./css/clients.css">
   <link rel="stylesheet" href="./css/manage-courses.css">
+  <link rel="stylesheet" href="./css/release-notes.css">
   <link rel="stylesheet" href="./css/create-rhythm-game.css">
   <link rel="stylesheet" href="./css/rhythm-ear-game.css">
   <link rel="stylesheet" href="./css/chord-play-along.css">
@@ -226,6 +227,7 @@
             <div class="dropdown-divider"></div>
             <button id="plansBtn" data-open-plans><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"></path></svg>Plans</button>
             <button id="manageSubBtn" data-open-manage-sub hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>Subscription</button>
+            <button id="releaseNotesBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path></svg>Release notes</button>
             <div class="dropdown-divider"></div>
             <div id="adminSection" class="admin-only" style="display:none;">
               <button id="adminMenuBtn" class="admin-menu-btn" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg>Admin tools<svg class="acct-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
@@ -1122,6 +1124,21 @@
 
     <!-- Clients, admin only (populated by js/clients.js) -->
     <div id="view-clients" class="route-view clients-view"></div>
+
+    <!-- Release notes, from the account menu (js/release-notes.js) -->
+    <div id="view-release-notes" class="route-view release-notes-view">
+      <div class="rn-page">
+        <div class="rn-header">
+          <h2 class="rn-title">Release notes</h2>
+          <button type="button" id="releaseNotesDetailed" class="rn-switch" role="switch" aria-checked="false">
+            <span class="rn-switch-track" aria-hidden="true"><span class="rn-switch-thumb"></span></span>
+            Detailed
+          </button>
+        </div>
+        <p class="rn-intro">What’s changed in Panafide, newest first.</p>
+        <div id="releaseNotesList"></div>
+      </div>
+    </div>
 
     <!-- Manage courses, admin only (js/manage-courses.js; Copy sections: js/course-copier.js) -->
     <div id="view-manage-courses" class="route-view manage-courses-view">

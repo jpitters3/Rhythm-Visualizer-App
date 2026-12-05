@@ -48,6 +48,7 @@ import { initChordListen } from './chord-listen.js';
 import { initClients } from './clients.js';
 import { preferMediaPlayback } from './ios-audio.js';
 import { initManageCourses } from './manage-courses.js';
+import { initReleaseNotes } from './release-notes.js';
 import { initCourseLinks, openCourseFromURL } from './course-links.js';
 import { initPracticeReminders } from './practice-reminders.js';
 import { initAdmin } from './admin.js';
@@ -121,6 +122,7 @@ async function init() {
     initChordListen();
     initClients();
     initManageCourses();
+    initReleaseNotes();
     initCourseLinks();
     initPracticeReminders();
     initCourseMarketplace();
