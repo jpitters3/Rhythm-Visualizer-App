@@ -1333,3 +1333,19 @@ body.dark .section-header button {
 .course-page .lesson-app-link input[aria-invalid] ~ .cp-hint {
   color: #c0504d;
 }
+
+/* Edit lesson (lesson panel) lands here: a few seconds' glow, then it fades */
+.lesson-builder.lesson-focus-flash {
+  animation: lessonFocusFlash 3.5s ease-out;
+}
+
+@keyframes lessonFocusFlash {
+  0%, 55% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  100% {
+    border-color: var(--panel-border);
+    box-shadow: 0 0 0 3px transparent;
+  }
+}

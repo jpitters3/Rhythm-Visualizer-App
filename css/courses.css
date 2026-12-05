@@ -470,6 +470,38 @@ body.accent-zen:not(.dark) {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
+/* Edit lesson / Update phrase (admins and the course's creator) */
+.lesson-author-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--accent);
+}
+
+/* Save description: a checkmark that appears only after an edit */
+.lesson-desc-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  padding: 0;
+  margin: 8px 0 0 auto;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-on);
+  color: var(--ui-on-ink);
+  cursor: pointer;
+  animation: lessonDescSaveIn 0.15s ease-out;
+}
+
+@keyframes lessonDescSaveIn {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
 /* ==============================
    LESSON SIDEBAR (shares left slot with courses sidebar)
    ============================== */

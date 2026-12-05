@@ -1,4 +1,4 @@
-import { alert, confirm, prompt } from './alert.js';
+import { alert, prompt } from './alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener, toggleLastSidebar } from './sidepanel.js';
 import { Bus, BUS_EVENT } from './bus.js';
 import { currentUser, isAdminUser, setCurrentLesson } from './state.js';
@@ -520,30 +520,23 @@ export async function loadLesson(lessonId) {
       };
       updateBtnState();
 
-      // == ADMIN ONLY: Update Lesson from Grid Button ==
-      if (isAdminUser(currentUser)) {
-        let uBtn = document.getElementById('updateLessonBtn');
-        if (!uBtn) {
-          uBtn = document.createElement('button');
-          uBtn.id = 'updateLessonBtn';
-          uBtn.className = 'practice-btn';
-          uBtn.style.color = "#8b5cf6";
-          uBtn.style.borderColor = "rgba(139, 92, 246, 0.3)";
-          btnGroup.appendChild(uBtn);
-        }
-        uBtn.innerHTML = '✏️ Update Lesson';
-        uBtn.dataset.action = "update-lesson-grid";
-        uBtn.dataset.lessonId = lesson.id;
-      } else {
-        document.getElementById('updateLessonBtn')?.remove();
+      // Admins and the course's creator: edit the lesson, or replace its phrase with the grid
+      document.getElementById('editLessonBtn')?.remove();
+      document.getElementById('updateLessonPhraseBtn')?.remove();
+      if (canEditLesson(lesson.id)) {
+        btnGroup.insertAdjacentHTML('beforeend', `
+          <button type="button" id="editLessonBtn" class="practice-btn lesson-author-btn" data-action="edit-lesson" data-lesson-id="${lesson.id}">Edit lesson</button>
+          <button type="button" id="updateLessonPhraseBtn" class="practice-btn lesson-author-btn" data-action="update-lesson-phrase" data-lesson-id="${lesson.id}" title="Replace this lesson's phrase with the one in the grid">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            Update phrase
+          </button>`);
       }
     }
 
     const descEl = document.getElementById('lessonDescription');
     if (descEl) {
       const rawDesc = lesson.description || '';
-      const lessonCourse = allCourses.find(c => c.sections.some(s => s.lessons.some(l => l.id === lessonId)));
-      const canEditDescription = isAdminUser(currentUser) || lessonCourse?.owner_id === currentUser?.id;
+      const canEditDescription = canEditLesson(lessonId);
 
       // Ensure we have an edit textarea available
       let editArea = document.getElementById('editLessonDescription');
@@ -561,7 +554,24 @@ export async function loadLesson(lessonId) {
         editArea.style.fontSize = '15px';
         editArea.style.resize = 'vertical';
         descEl.parentNode.insertBefore(editArea, descEl.nextSibling);
+
+        // Appears only once the description differs from what's saved
+        const saveDesc = document.createElement('button');
+        saveDesc.type = 'button';
+        saveDesc.id = 'saveLessonDescBtn';
+        saveDesc.className = 'lesson-desc-save';
+        saveDesc.dataset.action = 'save-lesson-description';
+        saveDesc.setAttribute('aria-label', 'Save description');
+        saveDesc.title = 'Save description';
+        saveDesc.hidden = true;
+        saveDesc.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        editArea.after(saveDesc);
+        editArea.addEventListener('input', () => {
+          saveDesc.hidden = editArea.value === (currentLesson?.description || '');
+        });
       }
+      const saveDescBtn = document.getElementById('saveLessonDescBtn');
+      if (saveDescBtn) saveDescBtn.hidden = true;
 
       // Toggle edit mode vs view mode based on ownership. The course creator
       // (or an admin) always sees the editable textarea, even when empty, so
@@ -880,53 +890,53 @@ function triggerCourseCompletionCelebration(courseTitle) {
   requestAnimationFrame(() => overlay.style.opacity = '1');
 }
 
-function flashUpdateButtonFeedback() {
-  const uBtn = document.getElementById('updateLessonBtn');
-  if (!uBtn) return;
-  const originalText = uBtn.innerHTML;
-  uBtn.innerHTML = '✅ Updated!';
-  setTimeout(() => uBtn.innerHTML = originalText, 2000);
+// Admins, and whoever created the lesson's course
+function canEditLesson(lessonId) {
+  const course = allCourses.find(c => c.sections.some(sec => sec.lessons.some(l => l.id === lessonId)));
+  return isAdminUser(currentUser) || (!!currentUser && course?.owner_id === currentUser.id);
 }
 
-export async function updateLessonFromGrid(lessonId) {
+// Course editor, with this lesson's section open and the lesson highlighted
+function editLesson(lessonId) {
+  const course = allCourses.find(c => c.sections.some(sec => sec.lessons.some(l => l.id === lessonId)));
+  if (!course) return;
+  loadCourseToEdit(course, { focusLessonId: lessonId });
+  if (window.innerWidth <= MOBILE_MAX_WIDTH) closeSidebar();
+}
+
+function flashSaved(btn, html) {
+  if (!btn) return;
+  const original = btn.innerHTML;
+  btn.innerHTML = html;
+  setTimeout(() => { btn.innerHTML = original; }, 2000);
+}
+
+export async function saveLessonDescription(lessonId) {
+  const lesson = allLessons.find(l => l.id === lessonId);
+  const editArea = document.getElementById('editLessonDescription');
+  if (!lesson || !editArea) return;
+  const description = editArea.value;
+  const { error } = await supabase.from('lessons').update({ description }).eq('id', lessonId);
+  if (error) {
+    console.error('Failed to update lesson description:', error);
+    await alert('Error updating description: ' + error.message);
+    return;
+  }
+  lesson.description = description;
+  const btn = document.getElementById('saveLessonDescBtn');
+  if (btn && editArea.value === description) btn.hidden = true;
+}
+
+// The grid becomes the lesson's phrase (and is saved to the library under that name)
+export async function updateLessonPhrase(lessonId) {
   const lesson = allLessons.find(l => l.id === lessonId);
   if (!lesson) {
     await alert("Lesson not found.");
     return;
   }
 
-  // 1. Description saves independently of the pattern — declining the
-  // pattern-update prompt below must not discard a description edit.
-  const editArea = document.getElementById('editLessonDescription');
-  const newDescription = editArea ? editArea.value : (lesson.description || '');
-  const descriptionChanged = newDescription !== (lesson.description || '');
-
-  if (descriptionChanged) {
-    try {
-      const { error } = await supabase
-        .from('lessons')
-        .update({ description: newDescription })
-        .eq('id', lessonId);
-      if (error) throw error;
-      lesson.description = newDescription;
-    } catch (err) {
-      console.error("Failed to update lesson description:", err);
-      await alert("Error updating description: " + err.message);
-      return; // don't go on to ask about the pattern if the description save itself failed
-    }
-  }
-
-  // 2. Pattern update is opt-in via its own confirmation.
-  if (!await confirm(`Update the pattern for "${lesson.title}" with the current grid?`)) {
-    if (descriptionChanged) {
-      snapshotCurrentState();
-      flashUpdateButtonFeedback();
-    }
-    return;
-  }
-
-  const newName = await prompt("Pattern name (saves to library and lesson):", lesson.pattern_name || lesson.title);
-  if (newName === null) return; // Cancelled — description (if changed) is already saved
+  const newName = await prompt("Phrase name (saves to your library and the lesson):", lesson.pattern_name || lesson.title);
+  if (newName === null) return;
   const trimmedName = newName.trim();
   if (!trimmedName) {
     await alert("Name cannot be empty.");
@@ -935,41 +945,25 @@ export async function updateLessonFromGrid(lessonId) {
 
   try {
     const pattern_json = serializePattern();
+    await dbSavePattern(trimmedName, pattern_json);
+    await refreshPatternSelect(trimmedName);
 
-    // Save to User Pattern Library
-    if (typeof dbSavePattern === 'function') {
-      await dbSavePattern(trimmedName, pattern_json);
-      // Refresh main pattern dropdown
-      if (typeof refreshPatternSelect === 'function') {
-        await refreshPatternSelect(trimmedName);
-      }
-    } else {
-      console.warn("dbSavePattern not found, skipping library save");
-    }
-
-    // Update Lesson in Supabase (Pattern only — description already saved above)
     const { error } = await supabase
       .from('lessons')
-      .update({
-        pattern_json: pattern_json,
-        pattern_name: trimmedName,
-      })
+      .update({ pattern_json, pattern_name: trimmedName })
       .eq('id', lessonId);
-
     if (error) throw error;
 
     lesson.pattern_json = pattern_json;
     lesson.pattern_name = trimmedName;
+    snapshotCurrentState(); // no "unsaved changes" warning for what was just saved
 
-    flashUpdateButtonFeedback();
-
-    // sync lastSavedState to avoid "unsaved changes" warnings
-    snapshotCurrentState();
-
-    console.log(`Lesson ${lessonId} and Pattern "${trimmedName}" updated successfully.`);
+    const preview = document.getElementById('lessonPatternPreview');
+    if (preview) renderThumbnail(preview, pattern_json);
+    flashSaved(document.getElementById('updateLessonPhraseBtn'), 'Phrase updated');
   } catch (err) {
     console.error("Failed to update lesson pattern:", err);
-    await alert("Error updating pattern: " + err.message);
+    await alert("Error updating phrase: " + err.message);
   }
 }
 
@@ -1020,9 +1014,14 @@ document.body.addEventListener('click', async (e) => {
       const lid = target.dataset.lessonId;
       if (lid) toggleLessonCompletion(lid);
       break;
-    case 'update-lesson-grid':
-      const updateLid = target.dataset.lessonId;
-      if (updateLid) updateLessonFromGrid(updateLid);
+    case 'edit-lesson':
+      if (target.dataset.lessonId) editLesson(target.dataset.lessonId);
+      break;
+    case 'update-lesson-phrase':
+      if (target.dataset.lessonId) updateLessonPhrase(target.dataset.lessonId);
+      break;
+    case 'save-lesson-description':
+      if (currentLesson) saveLessonDescription(currentLesson.id);
       break;
     case 'open-sidebar-course':
       closeLessonSidebar();
@@ -1084,7 +1083,8 @@ if (sidebarCloseBtn) sidebarCloseBtn.addEventListener('click', closeSidebar);
 
 const activeLessonHeader = document.getElementById('lessonHeader');
 if (activeLessonHeader) {
-  activeLessonHeader.addEventListener('click', () => {
+  activeLessonHeader.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return; // its buttons act, they don't collapse
     lessonContentExpanded = !lessonContentExpanded;
     applyLessonExpandedState();
   });

@@ -5,7 +5,7 @@
 // a student-owned override of an admin-owned shared resource, upserted on
 // (user_id, lesson_id), never mutating the shared lessons row. Nothing here
 // ever writes to `lessons` — the admin/shared-content path
-// (js/courses.js's updateLessonFromGrid) is completely untouched and has no
+// (js/courses.js's updateLessonPhrase) is completely untouched and has no
 // dependency on this module.
 //
 // Deliberately imports nothing from js/courses.js or js/controls.js — both
@@ -157,7 +157,7 @@ export async function guardBeforeReplacingGrid(discardMessage = 'You have unsave
 }
 
 // Saves the current grid as a named phrase in the student's own library
-// (same dbSavePattern() helper the admin's updateLessonFromGrid uses — never
+// (same dbSavePattern() helper updateLessonPhrase uses — never
 // touches the shared lessons row) and links it to the lesson. Returns false
 // on cancel/quota-block without writing anything.
 async function savePhraseForLesson(lesson) {

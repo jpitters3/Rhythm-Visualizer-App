@@ -18,6 +18,7 @@ let currentCourseData = {
 let availablePatterns = [];
 let availableAssignments = []; // All teacher assignments for the link picker
 const expandedSections = new Set();
+let focusLessonId = null; // highlighted once the editor has drawn (Edit lesson)
 const expandedLessons = new Set(); // Strings "sIdx-lIdx"
 
 // Drag State
@@ -253,6 +254,7 @@ function renderLessonEl(sIdx, lIdx) {
   lessonEl.setAttribute('draggable', 'true');
   lessonEl.dataset.sidx = sIdx;
   lessonEl.dataset.lidx = lIdx;
+  if (lesson.id) lessonEl.dataset.lessonId = lesson.id;
 
   lessonEl.innerHTML = `
     <div class="lesson-header-bar" data-action="toggleLessonHeader" data-sidx="${sIdx}" data-lidx="${lIdx}">
@@ -984,9 +986,22 @@ async function enterCourseCreator() {
   }
   updateThumbPreview();
   renderCourseStructure();
+  highlightFocusLesson();
 }
 
-export async function loadCourseToEdit(course) {
+// Scrolls to the lesson Edit lesson came from and flashes it (css/course-creator.css)
+function highlightFocusLesson() {
+  const id = focusLessonId;
+  focusLessonId = null;
+  const el = id && document.querySelector(`.lesson-builder[data-lesson-id="${id}"]`);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('lesson-focus-flash');
+  el.addEventListener('animationend', () => el.classList.remove('lesson-focus-flash'), { once: true });
+}
+
+// `focusLessonId`: open with that lesson's section expanded and the lesson highlighted
+export async function loadCourseToEdit(course, { focusLessonId: lessonId = null } = {}) {
   currentCourseData = JSON.parse(JSON.stringify(course)); // Deep copy to avoid mutating original
   currentCourseData.sections = (currentCourseData.sections || [])
     .sort((a, b) => a.order_index - b.order_index)
@@ -999,8 +1014,11 @@ export async function loadCourseToEdit(course) {
 
   setEditing(true);
 
-  // Collapse all by default on edit
+  // Collapse all by default on edit, except the section of the lesson to focus
   expandedSections.clear();
+  focusLessonId = lessonId;
+  const focusSection = currentCourseData.sections.findIndex(s => s.lessons.some(l => l.id === lessonId));
+  if (focusSection !== -1) expandedSections.add(focusSection);
 
   // Hydrate lesson.assignment from DB for all saved lessons
   const lessonIds = currentCourseData.sections
