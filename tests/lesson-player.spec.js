@@ -56,8 +56,9 @@ for (const asAdmin of [false, true]) {
 
     await page.evaluate(() => document.getElementById('toggleSidebarBtn')?.click());
     await page.waitForSelector('#courseSidebar.open', { timeout: 10000 });
-    await page.locator(`.course-item[data-id="${course.id}"]`).click();
+    // A lone course opens by itself; its card's middle is now a section header, which folds
     const lessonLink = page.locator(`.lesson-link[data-id="${lesson.id}"]`);
+    if (!await lessonLink.isVisible()) await page.locator(`.course-header[data-id="${course.id}"]`).click();
     await lessonLink.click();
 
     // loadLesson() awaits the student's lesson-settings query first; a cold

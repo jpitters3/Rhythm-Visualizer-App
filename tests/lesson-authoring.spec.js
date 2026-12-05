@@ -19,7 +19,7 @@ test.describe('Lesson panel: editing tools', () => {
     }).select().single();
     course = c;
     const sections = [];
-    for (const [i, title] of ['First', 'Second'].entries()) {
+    for (const [i, title] of ['First steps: a long section title that has to wrap onto two lines', 'Second'].entries()) {
       const { data } = await admin.from('sections').insert({ course_id: course.id, title, order_index: i, is_published: true }).select().single();
       sections.push(data);
     }
@@ -116,4 +116,36 @@ test.describe('Lesson panel: editing tools', () => {
     await expect(row).not.toHaveClass(/lesson-focus-flash/, { timeout: 6000 }); // fades, then clears
   });
 
+  test('course sections fold from the course panel, stay folded, and open for a lesson inside', async ({ page }) => {
+    student = await createTestUser(false);
+    await openLesson(page, student);
+    await page.evaluate(() => document.getElementById('closeLessonBtn')?.click());
+    await page.evaluate(() => document.getElementById('toggleSidebarBtn')?.click());
+    await expect(page.locator('#courseSidebar.open')).toBeVisible();
+
+    const second = page.getByRole('button', { name: /Second/ });
+    const target = page.locator(`.lesson-link[data-id="${lesson.id}"]`);
+    await expect(second).toHaveAttribute('aria-expanded', 'true');
+    await second.click();
+    await expect(second).toHaveAttribute('aria-expanded', 'false');
+    await expect(target).toBeHidden();
+    await expect(page.locator('.lesson-link', { hasText: 'Warm-up' })).toBeVisible(); // the other section stays open
+    // A long title wraps inside the panel instead of widening it
+    expect(await page.locator('#courseSidebar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.locator('#courseSidebar .sidebar-header h3').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+    // Folded after a reload
+    await page.reload();
+    await page.waitForSelector('.measure-row', { timeout: 20000 });
+    await page.evaluate(() => document.getElementById('toggleSidebarBtn')?.click());
+    await expect(page.getByRole('button', { name: /Second/ })).toHaveAttribute('aria-expanded', 'false');
+    await expect(target).toBeHidden();
+
+    // Next from Warm-up lands in the folded section: it unfolds
+    await page.locator('.lesson-link', { hasText: 'Warm-up' }).click();
+    await page.locator('#nextLessonBtn').click();
+    await expect(page.locator('#activeLessonTitle')).toContainText('Target lesson');
+    // (the course panel is shut while a lesson is open: check the element itself)
+    await expect(page.locator('.section-toggle', { hasText: 'Second' })).toHaveAttribute('aria-expanded', 'true');
+  });
 });

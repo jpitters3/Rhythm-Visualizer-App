@@ -9,8 +9,10 @@
   width: 360px;
   height: 100%;
   z-index: 2000;
-  overflow-y: scroll;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin; /* no full-height track down the edge with a mouse plugged in */
+  scrollbar-color: var(--ui-tint-hover) transparent;
 
   background: var(--ui-surface-solid);
   border-right: 1px solid var(--panel-border);
@@ -38,16 +40,18 @@ body.dark .sidebar.open {
    ============================== */
 .sidebar-header {
   height: 63px;
-  padding: 0 20px;
+  padding: 0 12px 0 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   flex-shrink: 0;
   background: var(--ui-surface-solid);
   border-bottom: 1px solid var(--panel-border);
 }
 
 .sidebar-header h3 {
+  min-width: 0; /* the title wraps before the buttons spill past the panel */
   margin: 0;
   display: flex;
   align-items: center;
@@ -67,10 +71,17 @@ body.dark .sidebar.open {
   color: var(--ui-icon);
 }
 
+/* Two browse buttons and the close leave no room for icons beside the words */
+#courseSidebar .sidebar-header h3 svg,
+#courseSidebar .browse-icon-btn svg {
+  display: none;
+}
+
 .sidebar-header-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .browse-icon-btn {
@@ -79,7 +90,8 @@ body.dark .sidebar.open {
   color: var(--ui-icon);
   border-radius: var(--ui-radius-sm);
   cursor: pointer;
-  padding: 6px 12px;
+  padding: 6px 9px;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 600;
   display: flex;
@@ -302,6 +314,36 @@ body.accent-zen:not(.dark) {
   align-items: center;
   gap: 10px;
   padding: 10px 16px 10px 20px;
+}
+
+/* The header folds its section (a button: reset the browser's styling) */
+.section-toggle {
+  width: 100%;
+  margin: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal; /* buttons are nowrap app-wide: long titles must wrap, not widen the panel */
+  cursor: pointer;
+}
+
+.section-toggle .section-header-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.section-toggle:hover .course-chevron {
+  color: var(--ui-ink);
+}
+
+.course-section.collapsed .section-toggle .course-chevron {
+  transform: rotate(-90deg);
+}
+
+.course-section.collapsed .lesson-list {
+  display: none;
 }
 
 .section-header-title {

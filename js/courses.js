@@ -24,6 +24,19 @@ import { MOBILE_MAX_WIDTH } from './config.js';
 
 let activeCourseId = null;
 let activeCourseCollapsed = false; // true = active course is visually folded
+// Sections folded shut in the course panel, remembered on this device
+const COLLAPSED_SECTIONS_KEY = 'panafide_collapsed_sections';
+const collapsedSections = new Set(JSON.parse(localStorage.getItem(COLLAPSED_SECTIONS_KEY) || '[]'));
+
+function setSectionCollapsed(sectionId, collapsed) {
+  if (collapsed) collapsedSections.add(sectionId);
+  else collapsedSections.delete(sectionId);
+  localStorage.setItem(COLLAPSED_SECTIONS_KEY, JSON.stringify([...collapsedSections]));
+  const el = document.querySelector(`.course-section[data-section-id="${sectionId}"]`);
+  el?.classList.toggle('collapsed', collapsed);
+  el?.querySelector('.section-toggle')?.setAttribute('aria-expanded', String(!collapsed));
+}
+
 let lessonContentExpanded = true; // lesson player content: expanded by default, collapses only on explicit click
 export let allCourses = [];
 export let allSections = [];
@@ -283,12 +296,14 @@ export function renderCourseSidebar(courses) {
                 </div>`;
             }).join('');
 
+          const collapsed = collapsedSections.has(section.id);
           return `
-            <div class="course-section">
-              <div class="section-header">
+            <div class="course-section${collapsed ? ' collapsed' : ''}" data-section-id="${section.id}">
+              <button type="button" class="section-header section-toggle" data-action="toggle-section" data-section-id="${section.id}" aria-expanded="${!collapsed}">
                 ${courseStatusSVG(state)}
                 <span class="section-header-title">${section.title}${draftBadge}</span>
-              </div>
+                ${chevronDown}
+              </button>
               <div class="lesson-list">${lessonsHtml}</div>
             </div>`;
         }).join('');
@@ -445,6 +460,9 @@ export async function loadLesson(lessonId) {
 
     // Force visible as a sidebar
     openLessonSidebar();
+
+    // A lesson in a folded section (e.g. reached with Next) unfolds it
+    if (collapsedSections.has(lesson.section_id)) setSectionCollapsed(lesson.section_id, false);
 
     // Add active lesson style to lesson-link
     const lessonLink = document.querySelector(`.lesson-link[data-id="${lessonId}"]`);
@@ -1014,6 +1032,11 @@ document.body.addEventListener('click', async (e) => {
       const lid = target.dataset.lessonId;
       if (lid) toggleLessonCompletion(lid);
       break;
+    case 'toggle-section': {
+      const sid = target.dataset.sectionId;
+      if (sid) setSectionCollapsed(sid, !collapsedSections.has(sid));
+      break;
+    }
     case 'edit-lesson':
       if (target.dataset.lessonId) editLesson(target.dataset.lessonId);
       break;
