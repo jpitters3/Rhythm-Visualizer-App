@@ -601,25 +601,24 @@ export async function loadLesson(lessonId) {
         previewCanvas.height = 180;
         previewCanvas.className = 'lesson-pattern-preview';
 
-        if (window.innerWidth <= MOBILE_MAX_WIDTH) {
-          const openInStudio = () => {
-            closeSidebar();
-            if (window.location.hash !== '#studio' && window.location.hash !== '') {
-              window.location.hash = '#studio';
-            }
-          };
-          previewCanvas.addEventListener('click', openInStudio);
+        // The phrase is already in the grid: just show the Studio. Phones close
+        // the panel (it covers the screen); desktop keeps it beside the Studio.
+        const openInStudio = () => {
+          if (window.innerWidth <= MOBILE_MAX_WIDTH) closeSidebar();
+          if (window.location.hash !== '#studio') window.location.hash = '#studio';
+        };
+        previewCanvas.addEventListener('click', openInStudio);
 
-          const previewHint = document.createElement('p');
-          previewHint.id = 'lessonPatternHint';
-          previewHint.className = 'lesson-pattern-hint';
-          previewHint.addEventListener('click', openInStudio);
-          previewHint.textContent = 'Tap to open in studio';
-          videoContainer?.after(previewHint);
-        }
+        const previewHint = document.createElement('p');
+        previewHint.id = 'lessonPatternHint';
+        previewHint.className = 'lesson-pattern-hint';
+        previewHint.addEventListener('click', openInStudio);
+        videoContainer?.after(previewHint);
 
         videoContainer?.after(previewCanvas);
       }
+      const hint = document.getElementById('lessonPatternHint');
+      if (hint) hint.textContent = `${matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} to open in Studio`;
       requestAnimationFrame(() => renderThumbnail(previewCanvas, lesson.pattern_json));
     } else {
       previewCanvas?.remove();

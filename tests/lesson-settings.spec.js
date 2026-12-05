@@ -240,4 +240,22 @@ test.describe('Lesson Settings (Reset/Restore)', () => {
     await page.click('#confirmCancelBtn');
     await expect(discardModal).not.toHaveClass(/open/);
   });
+
+  // Desktop and phones alike; phones close the panel, desktop keeps it beside the Studio
+  test('the lesson\'s phrase preview opens the Studio', async ({ page, isMobile }) => {
+    await openLesson(page, lesson, isMobile, { freeGrid: false });
+    await expect(page.locator('#lessonPatternHint')).toHaveText(isMobile ? 'Tap to open in Studio' : 'Click to open in Studio');
+
+    // Leaving the Studio closes the panel: reopen the lesson from elsewhere
+    await page.evaluate(() => { location.hash = '#library'; });
+    await expect(page.locator('body')).toHaveClass(/route-library/);
+    await openLesson(page, lesson, isMobile, { freeGrid: false });
+    await expect(page.locator('body')).toHaveClass(/route-library/);
+
+    await page.locator('#lessonPatternPreview').click();
+    await expect(page.locator('body')).toHaveClass(/route-studio/);
+    await expect(page.locator('#measures .cell .inner').first()).toHaveText('1');
+    if (isMobile) await expect(page.locator('#lessonPlayer')).not.toHaveClass(/open/);
+    else await expect(page.locator('#lessonPlayer')).toHaveClass(/open/);
+  });
 });
