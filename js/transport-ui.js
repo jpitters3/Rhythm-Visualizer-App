@@ -3,6 +3,12 @@ import { start, stop, getMetronomeSound, setMetronomeSound, getAudioCtx, handleB
 import { Bus, BUS_EVENT } from './bus.js';
 import { MOBILE_MAX_WIDTH } from './config.js';
 
+// update() runs every tick while playing; rewriting unchanged text swaps the
+// button's text node, and Safari drops a click whose press spans the swap.
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
 
 function suppressHover(btn) {
   btn.classList.add('no-hover');
@@ -307,7 +313,7 @@ export class TransportUI {
   update() {
     if (this.playBtn) {
       const isPlaying = this.ctx.playing;
-      this.playBtn.textContent = isPlaying ? '⏹' : '►';
+      setText(this.playBtn, isPlaying ? '⏹' : '►');
       this.playBtn.classList.toggle('active', isPlaying);
       this.playBtn.classList.toggle('playing', isPlaying);
     }
@@ -326,7 +332,7 @@ export class TransportUI {
     if (this.metroToggleRow) {
       const isOn = this.ctx.metronomeOn;
       const sound = getMetronomeSound();
-      this.metroToggleRow.textContent = isOn ? `🔔 Metronome: ${sound}` : '🔔 Metronome: Off';
+      setText(this.metroToggleRow, isOn ? `🔔 Metronome: ${sound}` : '🔔 Metronome: Off');
       this.metroToggleRow.classList.toggle('active', isOn);
     }
 
@@ -367,7 +373,7 @@ export class TransportUI {
     }
 
     if (this.muteBtn) {
-      this.muteBtn.textContent = this.ctx.isMuted ? '🔇' : '🔊';
+      setText(this.muteBtn, this.ctx.isMuted ? '🔇' : '🔊');
       this.muteBtn.classList.toggle('muted', this.ctx.isMuted);
     }
   }

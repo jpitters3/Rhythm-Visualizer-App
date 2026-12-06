@@ -4,6 +4,7 @@ import { currentUser, setCurrentUser, isAdminUser } from './state.js';
 import { loadCurrentProfile } from './profile.js';
 import { Modal } from './modal.js';
 import { open as openAccountSettings } from './account-settings.js';
+import { trackAppWork } from './app-ready.js';
 
 export async function isAuthed() {
   if (currentUser) return true; // Fast path: trust already-resolved auth state
@@ -285,7 +286,8 @@ export async function initAuthSession() {
     }
 
     // IMPORTANT: never await Supabase calls inside this callback directly to avoid blocking.
-    setTimeout(async () => {
+    // Tracked from now, not from the timeout, so the app isn't "ready" in between
+    trackAppWork(new Promise(resolve => setTimeout(() => {
       try {
         // Emit events instead of dynamic imports
         Bus.emit(BUS_EVENT.PATTERN_REFRESH_NEEDED);
@@ -293,7 +295,8 @@ export async function initAuthSession() {
       } catch (e) {
         console.warn('Post-auth refresh failed:', e);
       }
-    }, 500);
+      resolve();
+    }, 500)));
   });
 }
 

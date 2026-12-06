@@ -2,6 +2,7 @@
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, supabaseAdmin } = require('./utils/auth-helper');
 const { gotoStudio, openMobileControlsIfNeeded, phraseAction } = require('./helpers');
+const { waitForAppReady } = require('./utils/page-helper');
 
 // The status beside the phrase title (js/save-status.js) and auto-save (js/autosave.js).
 // "Saved" only appears after a confirmed save, then fades.
@@ -16,7 +17,7 @@ async function signInToStudio(page, user) {
   await page.click('#authLogin');
   await page.locator('#accountBtn').waitFor({ state: 'visible', timeout: 15000 });
   await page.goto('/#studio');
-  await page.waitForSelector('.measure-row');
+  await waitForAppReady(page);
 }
 
 // Turns auto-save off through account settings (stored on the profile)

@@ -81,6 +81,9 @@ async function waitForPageReady(page) {
  */
 async function waitForAppReady(page) {
   await page.locator('.measure-row').first().waitFor({ state: 'attached', timeout: 15000 });
+  // Rows exist before startup (and post-sign-in) work finishes, which can wipe
+  // or "un-dirty" an edit made in between (js/app-ready.js).
+  await page.locator('html[data-app-ready]').waitFor({ state: 'attached', timeout: 15000 });
 }
 
 module.exports = { waitForPageReady, waitForAppReady, hideNetlifyBadge };

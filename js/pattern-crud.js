@@ -10,6 +10,7 @@ import { renderAllMeasures, clearSelection, setDualGrid } from './notegrid.js';
 import { TransportRegistry } from './transport-ui.js';
 import { Bus, BUS_EVENT } from './bus.js';
 import { MOBILE_MAX_WIDTH } from './config.js';
+import { trackAppWork } from './app-ready.js';
 
 export const STORAGE_KEY = 'groovepan_patterns';
 export const LAST_USED_KEY = 'groovepan_last_pattern';
@@ -454,6 +455,4 @@ export async function ensureHasSelection() {
 }
 
 // Event Bus Listener: Pattern Refresh
-Bus.on(BUS_EVENT.PATTERN_REFRESH_NEEDED, async ({ detail }) => {
-  await refreshPatternSelect(detail?.selectedName);
-});
+Bus.on(BUS_EVENT.PATTERN_REFRESH_NEEDED, ({ detail }) => trackAppWork(refreshPatternSelect(detail?.selectedName)));

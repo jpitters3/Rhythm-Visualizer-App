@@ -73,6 +73,7 @@ import { initScrollIndicators } from './scroll-indicators.js';
 import { initMethod, wireMethodEvents } from './method.js';
 import { initExercises } from './exercises.js';
 import { initFlashCards } from './technique-flash-cards.js';
+import { trackAppWork } from './app-ready.js';
 
 /**
  * Main application initializer
@@ -356,7 +357,7 @@ function safeInit() {
     renderAllMeasures();
     console.log('Initial Render Complete');
 
-    (async () => {
+    trackAppWork((async () => {
       const loadedShared = await loadSharedFromURL();
       if (loadedShared) navigate('studio');
       await loadSharedCompositionFromURL();
@@ -392,8 +393,7 @@ function safeInit() {
 
       // Snapshot AFTER loading pattern
       snapshotCurrentState();
-
-    })();
+    })());
 
     updatePatternButtons();
     updateAutoAdvanceUI();

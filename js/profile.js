@@ -4,6 +4,7 @@ import { supabase } from './supabase-client.js';
 import { renderAllMeasures } from './notegrid.js';
 import { Bus, BUS_EVENT } from './bus.js';
 import { setAccentPreset } from './brand.js';
+import { trackAppWork } from './app-ready.js';
 
 // ===== USER PROFILES =====
 // Handles fetching, updating, and caching user profiles
@@ -345,9 +346,7 @@ saveProfileBtn?.addEventListener('click', async () => {
 });
 
 // Event Bus Listener: Profile Load
-Bus.on(BUS_EVENT.PROFILE_LOAD_NEEDED, async () => {
-  await loadCurrentProfile({ refresh: true });
-});
+Bus.on(BUS_EVENT.PROFILE_LOAD_NEEDED, () => trackAppWork(loadCurrentProfile({ refresh: true })));
 
 // ===== SUBSCRIPTION EXPIRY BANNER =====
 

@@ -33,6 +33,8 @@ import { makeSortable } from './sortable.js';
 // State
 // ============================================================
 let compositions = [];   // [{ id, title, folder_id, sections: [...] }]
+let fetchVersion = 0;     // only the newest fetchCompositions() may replace the list
+let fetchInFlight = false;
 let expandedId   = null; // currently expanded composition id
 let composerFolderId   = null; // null = root
 let composerFolderName = null;
@@ -212,7 +214,10 @@ function updateBodySidebarClass() {
 // ============================================================
 async function fetchCompositions() {
   if (!currentUser) return;
-  setListHTML('<p class="loading">Loading...</p>');
+  const version = ++fetchVersion;
+  fetchInFlight = true;
+  // A refetch (e.g. login resolving after the panel opened) keeps the list on screen
+  if (!compositions.length) setListHTML('<p class="loading">Loading...</p>');
 
   const [foldersRes, compsRes] = await Promise.all([
     supabase
@@ -229,6 +234,8 @@ async function fetchCompositions() {
       .order('created_at', { ascending: false }),
   ]);
 
+  if (version !== fetchVersion) return; // a newer fetch will render
+  fetchInFlight = false;
   composerFolders = foldersRes.data || [];
 
   if (compsRes.error) { console.error('[Composer] fetch error', compsRes.error); return; }
@@ -282,6 +289,8 @@ async function createComposition() {
   showPlaybar(data.title);
   updatePlaybarSection();
   renderCompositions();
+  // A fetch that started before this insert would drop it; replace it with one that won't
+  if (fetchInFlight) fetchCompositions();
 }
 
 function genCompShareToken(len = 12) {
