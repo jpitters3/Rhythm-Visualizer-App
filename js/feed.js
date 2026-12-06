@@ -104,7 +104,7 @@ async function fetchFeed(filter) {
             created_at,
             user_id,
             pattern_json,
-            profiles:profile_id (username)
+            profiles:public_profiles!profile_id (username)
         `);
 
   if (filter === 'newest') {

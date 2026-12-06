@@ -551,7 +551,7 @@ async function fetchPosts() {
     .from('community_posts')
     .select(`
             *,
-            profiles:user_id (username),
+            profiles:public_profiles!user_id (username),
             pattern:shared_pattern_id (name, id),
             post_likes(count),
             post_comments(count)
@@ -796,7 +796,7 @@ async function loadComments(postId) {
 
   const { data } = await supabase
     .from('post_comments')
-    .select('*, profiles:user_id(username)')
+    .select('*, profiles:public_profiles!user_id(username)')
     .eq('post_id', postId)
     .order('created_at', { ascending: true });
 

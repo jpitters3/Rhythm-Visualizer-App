@@ -192,7 +192,6 @@ async function createDefaultProfile() {
     first_name: currentUser.user_metadata?.first_name || null,
     last_name: currentUser.user_metadata?.last_name || null,
     bio: '',
-    role: currentUser.user_metadata?.is_admin ? 'admin' : 'student',
     updated_at: new Date(),
   };
 
@@ -214,7 +213,7 @@ async function createDefaultProfile() {
 // Fetch ANY user's profile by ID (public)
 export async function getProfileById(userId) {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('public_profiles')
     .select('username, bio, avatar_url')
     .eq('user_id', userId)
     .maybeSingle();
