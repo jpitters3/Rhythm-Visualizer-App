@@ -34,7 +34,7 @@ async function addPasskeyThenSignOut(page, user) {
   await waitForAppReady(page);
   await openAccountSettings(page);
   await page.locator('#acctAddPasskeyBtn').click();
-  await expect(page.locator('#acctPasskeyStatus')).toHaveText('Passkey added. Next time, sign in with it.', { timeout: 15000 });
+  await expect(page.locator('#acctPasskeyStatus')).toHaveText('Passkey added. You can sign in with it next time.', { timeout: 15000 });
   await expect(page.locator('.acct-passkey-item')).toHaveCount(1);
   await page.locator('#acctSignOutBtn').click();
   await expect(page.locator('#accountBtn')).toBeHidden({ timeout: 15000 });
@@ -83,6 +83,28 @@ test('the email field offers the passkey, and picking it signs in', async ({ pag
   } finally {
     await deleteTestUser(user.user.id);
   }
+});
+
+test('a device that has never used a passkey explains how to add one, and can try anyway', async ({ page }) => {
+  const challenges = [];
+  page.on('request', r => { if (r.url().includes('/passkeys/authentication')) challenges.push(r.url()); });
+  await gotoStudio(page);
+  await waitForAppReady(page);
+  await page.evaluate(() => document.getElementById('authBtn')?.click());
+  const help = page.locator('#authPasskeyHelp');
+  await page.locator('#authPasskeyBtn').click();
+  await expect(help).toBeVisible();
+  await expect(help).toContainText('Account settings → Passkeys');
+  expect(challenges).toEqual([]);
+
+  await page.locator('#authPasskeyHelpClose').click();
+  await expect(help).toBeHidden();
+  await expect(page.locator('#authEmail')).toBeVisible();
+
+  await page.locator('#authPasskeyBtn').click();
+  await page.locator('#authPasskeyAnywayBtn').click();
+  await expect(help).toBeHidden();
+  await expect.poll(() => challenges.length).toBeGreaterThan(0);
 });
 
 test('a device that has never used a passkey asks the server for nothing on opening sign-in', async ({ page }) => {

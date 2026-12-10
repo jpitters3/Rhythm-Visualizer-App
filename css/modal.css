@@ -221,6 +221,46 @@
   background: var(--ui-tint);
 }
 
+/* "No passkey yet?" card under the passkey button */
+.auth-passkey-help {
+  position: relative;
+  padding: 12px 36px 12px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--ui-tint);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.auth-passkey-help p,
+.auth-passkey-help ol {
+  margin: 6px 0;
+}
+
+.auth-passkey-help ol {
+  padding-left: 20px;
+}
+
+.auth-passkey-help .auth-link-btn {
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+#authModal .auth-passkey-help-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transform: none;
+}
+
 .auth-legal {
   margin: 48px 0 0;
   font-size: 12px;

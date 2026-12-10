@@ -65,8 +65,13 @@ function markPasskeyUsed() {
   localStorage.setItem(PASSKEY_USED_KEY, '1');
 }
 
+// Browsers can't say whether a passkey exists; this device having used one is the best hint
+export function passkeyUsedHere() {
+  return localStorage.getItem(PASSKEY_USED_KEY) === '1';
+}
+
 export async function passkeyAutofillAvailable() {
-  return passkeysSupported && localStorage.getItem(PASSKEY_USED_KEY) === '1'
+  return passkeysSupported && passkeyUsedHere()
     && !!(await window.PublicKeyCredential.isConditionalMediationAvailable?.());
 }
 
@@ -121,7 +126,7 @@ export function renderPasskeySection(container) {
       return;
     }
     markPasskeyUsed();
-    status.textContent = 'Passkey added. Next time, sign in with it.';
+    status.textContent = 'Passkey added. You can sign in with it next time.';
     await refresh();
   });
 

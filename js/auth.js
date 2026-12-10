@@ -7,7 +7,7 @@ import { open as openAccountSettings } from './account-settings.js';
 import { trackAppWork } from './app-ready.js';
 import { show, hide } from './dom.js';
 import { markSignInReturn } from './router.js';
-import { passkeysSupported, signInWithPasskey, stopPasskeyAutofill, passkeyAutofillAvailable } from './passkeys.js';
+import { passkeysSupported, signInWithPasskey, stopPasskeyAutofill, passkeyAutofillAvailable, passkeyUsedHere } from './passkeys.js';
 
 export async function isAuthed() {
   if (currentUser) return true; // Fast path: trust already-resolved auth state
@@ -413,12 +413,21 @@ export async function initAuth() {
   });
 
   // ── Sign in with a passkey (no email needed: the device knows the account) ──
-  document.getElementById('authPasskeyBtn')?.addEventListener('click', async () => {
+  const passkeyHelp = document.getElementById('authPasskeyHelp');
+  const askForPasskey = async () => {
+    hide(passkeyHelp);
     authHint.textContent = 'Follow the prompt on your device…';
     const result = await signInWithPasskey();
     if (result.user) finishPasskeySignIn(result.user);
     else authHint.textContent = result.error || '';
+  };
+  // A device that has never used a passkey most likely has none: explain how to add one
+  document.getElementById('authPasskeyBtn')?.addEventListener('click', () => {
+    if (passkeyUsedHere()) askForPasskey();
+    else show(passkeyHelp);
   });
+  document.getElementById('authPasskeyAnywayBtn')?.addEventListener('click', askForPasskey);
+  document.getElementById('authPasskeyHelpClose')?.addEventListener('click', () => hide(passkeyHelp));
 
   // ── Continue with Google ─────────────────────────────────────────────────
   // Back to this page; js/router.js lets Supabase read the #access_token
@@ -804,6 +813,7 @@ function resetToEmailStep() {
   authHint.textContent = '';
   show(document.getElementById('authSocial'));
   document.getElementById('authPasskeyBtn').hidden = !passkeysSupported;
+  hide(document.getElementById('authPasskeyHelp'));
   offerPasskeyAutofill();
   show(document.getElementById('authLegal'));
   hide(document.getElementById('authEmailCodeBtn'));
