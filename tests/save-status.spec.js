@@ -57,7 +57,7 @@ test('with auto-save off, Save saves the open phrase without a prompt', async ({
     const profileLoaded = page.waitForResponse(r => r.url().includes('/rest/v1/profiles') && r.request().method() === 'GET');
     await page.reload();
     await profileLoaded;
-    await page.waitForSelector('.measure-row');
+    await waitForAppReady(page);
     const status = page.locator('#phraseSaveStatus');
     await saveNewPhrase(page, 'Status');
     await expect(status).toBeHidden({ timeout: 6000 });
