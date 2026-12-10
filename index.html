@@ -1570,13 +1570,17 @@
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
             Continue with Google
           </button>
+          <button type="button" id="authPasskeyBtn" class="auth-passkey-btn" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+            Sign in with a passkey
+          </button>
           <div class="auth-divider"><span>or</span></div>
         </div>
 
         <div class="auth-fields">
           <!-- Step 1: Email only. Placeholders name the fields; aria-label for screen readers -->
           <label id="authEmailRow">
-            <input id="authEmail" class="auth-input" type="email" autocomplete="email" placeholder="Email" aria-label="Email" />
+            <input id="authEmail" class="auth-input" type="email" autocomplete="username webauthn" placeholder="Email" aria-label="Email" />
           </label>
 
           <!-- Step 2a/b: Password (shown after email check) -->

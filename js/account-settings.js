@@ -14,6 +14,7 @@ import { currentProfile, updateUserAccentColor } from './profile.js';
 import { navigate } from './router.js';
 import { loadDashboard } from './dashboard.js';
 import { isAutoSaveOn, setAutoSaveOn } from './autosave.js';
+import { renderPasskeySection } from './passkeys.js';
 
 const ACCENT_CHOICES = [
   { id: 'blue',   label: 'Blue' },
@@ -76,6 +77,11 @@ function renderSidebar() {
     </div>
 
     <div class="acct-section">
+      <div class="acct-section-title">Passkeys</div>
+      <div id="acctPasskeysContainer"></div>
+    </div>
+
+    <div class="acct-section">
       <div class="acct-section-title">Appearance</div>
       <div class="acct-row">
         <span class="acct-row-label">Theme colour</span>
@@ -122,6 +128,7 @@ function renderSidebar() {
   `;
 
   renderNotifSettings(body.querySelector('#acctNotifSettingsContainer'));
+  renderPasskeySection(body.querySelector('#acctPasskeysContainer'));
 
   const activeAccent = currentProfile?.accent_color || 'blue';
   const swatches = body.querySelectorAll('.acct-accent-swatch');

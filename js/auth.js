@@ -7,6 +7,7 @@ import { open as openAccountSettings } from './account-settings.js';
 import { trackAppWork } from './app-ready.js';
 import { show, hide } from './dom.js';
 import { markSignInReturn } from './router.js';
+import { passkeysSupported, signInWithPasskey, stopPasskeyAutofill, passkeyAutofillAvailable } from './passkeys.js';
 
 export async function isAuthed() {
   if (currentUser) return true; // Fast path: trust already-resolved auth state
@@ -361,6 +362,7 @@ export async function initAuth() {
   authModal = document.getElementById('authModal');
   authPanel = new Modal(authModal, {
     onClose: () => {
+      stopPasskeyAutofill();
       authModal.querySelectorAll('.auth-eye-btn').forEach(btn => setPasswordShown(btn, false));
       ['authPass', 'authPassConfirm', 'authCurrentPass'].forEach(id => {
         const el = document.getElementById(id);
@@ -408,6 +410,14 @@ export async function initAuth() {
       setPasswordShown(btn, btn.getAttribute('aria-pressed') !== 'true');
       btn.parentElement.querySelector('input')?.focus();
     });
+  });
+
+  // ── Sign in with a passkey (no email needed: the device knows the account) ──
+  document.getElementById('authPasskeyBtn')?.addEventListener('click', async () => {
+    authHint.textContent = 'Follow the prompt on your device…';
+    const result = await signInWithPasskey();
+    if (result.user) finishPasskeySignIn(result.user);
+    else authHint.textContent = result.error || '';
   });
 
   // ── Continue with Google ─────────────────────────────────────────────────
@@ -756,6 +766,29 @@ function setPasswordShown(btn, shown) {
   btn.setAttribute('aria-label', shown ? 'Hide password' : 'Show password');
 }
 
+// ── Passkeys ─────────────────────────────────────────────────────────────────
+
+function finishPasskeySignIn(user) {
+  setCurrentUser(user);
+  updateAccountUI();
+  updateAdminUI();
+  closeAuthModal(); // onAuthStateChange emits AUTH_LOGIN, as for a password sign-in
+}
+
+// Offers this device's passkeys in the email field's suggestions while the
+// email step is open; stopped by Continue, the passkey button or closing
+async function offerPasskeyAutofill() {
+  if (!(await passkeyAutofillAvailable())) return;
+  for (;;) {
+    if (confirmedEmail || !authModal.classList.contains('open')) return; // left the email step meanwhile
+    const result = await signInWithPasskey({ autofill: true });
+    if (result.user) { finishPasskeySignIn(result.user); return; }
+    // A quiet offer: its failures mustn't replace what the modal is saying
+    if (result.error) { console.warn('[passkeys] autofill offer stopped:', result.error); return; }
+    if (!result.expired) return;
+  }
+}
+
 // ── Email-first step helpers ─────────────────────────────────────────────────
 
 function resetToEmailStep() {
@@ -770,6 +803,8 @@ function resetToEmailStep() {
   authModalSubtitle && (authModalSubtitle.textContent = '');
   authHint.textContent = '';
   show(document.getElementById('authSocial'));
+  document.getElementById('authPasskeyBtn').hidden = !passkeysSupported;
+  offerPasskeyAutofill();
   show(document.getElementById('authLegal'));
   hide(document.getElementById('authEmailCodeBtn'));
   hide(document.getElementById('authResendCodeBtn'));
@@ -799,6 +834,7 @@ function resetToEmailStep() {
 }
 
 function showLoginStep(email) {
+  stopPasskeyAutofill();
   const authContinueBtn = document.getElementById('authContinueBtn');
   const authBackBtn = document.getElementById('authBackBtn');
   const authForgotPassword = document.getElementById('authForgotPassword');
@@ -831,6 +867,7 @@ function showLoginStep(email) {
 }
 
 function showSignupStep(email) {
+  stopPasskeyAutofill();
   const authContinueBtn = document.getElementById('authContinueBtn');
   const authBackBtn = document.getElementById('authBackBtn');
   const authForgotPassword = document.getElementById('authForgotPassword');

@@ -202,6 +202,25 @@
   background: #f7f8f8;
 }
 
+.auth-passkey-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: 500 15px/1.2 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+
+.auth-passkey-btn:hover {
+  background: var(--ui-tint);
+}
+
 .auth-legal {
   margin: 48px 0 0;
   font-size: 12px;
