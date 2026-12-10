@@ -344,9 +344,10 @@ function renderNoteProps(tf) {
   byId('calPitchDown').disabled = index <= 0;
   byId('calPitchUp').disabled = index >= PITCH_RANGE - 1;
   if (calNumberSelect) calNumberSelect.value = tf.assignedNumber || '1';
-  byId('calNoteSide')?.querySelectorAll('[data-note-side]').forEach(btn => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.noteSide === (tf.side || 'top')));
-  });
+  const flipTo = tf.side === 'bottom' ? 'Flip to top' : 'Flip to bottom';
+  byId('calFlipNote')?.setAttribute('aria-label', flipTo);
+  const flipLabel = document.querySelector('#calFlipNote .cal-flip-label');
+  if (flipLabel) flipLabel.textContent = flipTo;
 
   // A bottom note on Pan is a puck: only its place around the rim changes here
   const isPuck = tf.side === 'bottom' && currentCalibrationSide === 'merged';
@@ -495,6 +496,8 @@ function setNoteSide(side) {
     ?? (side === 'bottom' ? freeRimPoint(currentNoteMap.filter(t => t.side === 'bottom')) : { x: 50, y: 50 });
   Object.assign(tf, place, { side });
   if (currentCalibrationSide === 'bottom') setCalibrationSide('merged'); // the Bottom view has no top notes
+  // With a bottom photo, show it, so the note can be dragged onto its tonefield
+  else if (side === 'bottom' && currentHandpanData.bottom_image_url) setCalibrationSide('bottom');
   else renderTonefields();
   selectTonefield(tf.id);
   triggerAutoSave();
@@ -568,9 +571,9 @@ export function initCalibration() {
   byId('calSheetHandle')?.addEventListener('click', () => setSheetOpen(!sheetOpen));
   byId('calNoteClose')?.addEventListener('click', () => selectTonefield(null));
   byId('calNextNote')?.addEventListener('click', selectNextNote);
-  byId('calNoteSide')?.addEventListener('click', (e) => {
-    const side = e.target.closest('[data-note-side]')?.dataset.noteSide;
-    if (side) setNoteSide(side);
+  byId('calFlipNote')?.addEventListener('click', () => {
+    const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
+    if (tf) setNoteSide(tf.side === 'bottom' ? 'top' : 'bottom');
   });
   byId('calNoteStrip')?.addEventListener('click', (e) => {
     const chip = e.target.closest('.cal-chip');

@@ -31,6 +31,7 @@ let currentDetected = null;
 let isListeningForDing = true;
 let currentSide    = 'top'; // 'bottom' while placing bottom notes
 let watchingResize = false;
+let refreshForSide = null; // redraws the current screen's side-specific text after a flip
 
 let recordingMode = 'system'; // 'system' | 'record'
 let tipsShown     = false;
@@ -56,7 +57,7 @@ const GRACE_MS  = 220;  // brief dropouts/blips shorter than this don't reset th
 
 
 // DOM refs
-let overlay, imageEl, dotsLayer, statusEl, pitchEl, actionsEl, canvasContainer, closeBtn;
+let overlay, imageEl, dotsLayer, statusEl, pitchEl, actionsEl, canvasContainer, closeBtn, flipBtn;
 
 // ── Public API ─────────────────────────────────────────────────────────────────
 
@@ -124,6 +125,11 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
     closeOverlay();
     onCancel?.();
   };
+  // Any time after the Ding: the next note heard, or the one being placed, goes on the side showing
+  flipBtn.onclick = () => {
+    showSide(onBottom() ? 'top' : 'bottom');
+    refreshForSide?.();
+  };
 
   showModeChoice();
 }
@@ -139,6 +145,7 @@ function grabDOM() {
   actionsEl       = document.getElementById('guidedCalActions');
   canvasContainer = document.getElementById('guidedCalCanvasContainer');
   closeBtn        = document.getElementById('guidedCalCloseBtn');
+  flipBtn         = document.getElementById('guidedCalFlipBtn');
 
 }
 
@@ -150,6 +157,13 @@ function showSide(side) {
   const src = side === 'bottom' && handpanData.bottom_image_url ? handpanData.bottom_image_url : handpanData.top_image_url;
   if (imageEl.getAttribute('src') !== src) imageEl.src = src;
   renderSideNotes();
+  updateFlipBtn();
+}
+
+// The Ding is always on top, so Flip shows once it's placed
+function updateFlipBtn() {
+  flipBtn.hidden = isListeningForDing;
+  flipBtn.textContent = onBottom() ? 'Flip to top' : 'Flip to bottom';
 }
 
 function renderSideNotes() {
@@ -304,6 +318,7 @@ function showWelcome() {
 
 // Routes to the right prompt for the current mode + resume state.
 function goToNextPrompt() {
+  updateFlipBtn();
   if (isListeningForDing) {
     recordingMode === 'record' ? promptDingRecord() : promptDing();
   } else {
@@ -327,6 +342,7 @@ function promptNextNote() {
   pitchEl.innerHTML = `<span class="gcal-listening">Listening…</span>`;
   renderManualEntry(`<button class="gcal-btn-secondary" id="gcalDoneBtn">All done →</button>`);
   document.getElementById('gcalDoneBtn').addEventListener('click', showSummary);
+  refreshForSide = () => setStatus(nextNoteHeading());
   startDetection(onNoteDetected);
 }
 
@@ -366,18 +382,26 @@ function onNoteDetected(detected) {
   currentDetected = detected;
   const { note, octave } = currentDetected;
 
-  setStatus(
-    `<h2>Got it!</h2>
-     <p>Your ${isListeningForDing ? 'Ding' : 'note'} is tuned to <strong>${note}${octave}</strong>.<br>
-     Now <strong>tap where it is</strong> on your handpan.</p>`
-  );
   pitchEl.innerHTML = `<span class="gcal-note-confirmed">${note}${octave}</span>`;
-  setActions(`<button class="gcal-btn-secondary" id="gcalRetryBtn">Try again</button>`);
-  document.getElementById('gcalRetryBtn').addEventListener('click', () => {
-    if (isListeningForDing) promptDing(); else promptNextNote();
+  showTapStep({
+    heading: `<h2>Got it!</h2>
+     <p>Your ${isListeningForDing ? 'Ding' : 'note'} is tuned to <strong>${note}${octave}</strong>.</p>`,
+    actions: `<button class="gcal-btn-secondary" id="gcalRetryBtn">Try again</button>`,
+    wire: () => document.getElementById('gcalRetryBtn').addEventListener('click', () => {
+      if (isListeningForDing) promptDing(); else promptNextNote();
+    }),
   });
+}
 
-  // Enable tap on the canvas container
+// "Tap where it is": the note goes on whichever side is showing when it's tapped
+function showTapStep({ heading, actions = '', wire = () => {} }) {
+  const rimHint = onRim() ? '<p class="gcal-hint">No bottom photo, so here’s the top: tap the rim where this note sits underneath.</p>' : '';
+  setStatus(`${heading}
+     <p>Now <strong>tap where it is</strong> on ${onBottom() ? 'the bottom of ' : ''}your handpan.</p>${rimHint}`);
+  setActions(actions);
+  wire();
+  refreshForSide = () => showTapStep({ heading, actions, wire });
+
   canvasContainer.classList.add('gcal-tappable');
   canvasContainer.addEventListener('pointerup', handleTap, { once: true });
 }
@@ -451,6 +475,7 @@ function showSummary() {
   document.getElementById('gcalAddMoreBtn').addEventListener('click', goToNextPrompt);
   document.getElementById('gcalBottomBtn')?.addEventListener('click', startBottomNotes);
   document.getElementById('gcalSaveBtn').addEventListener('click', showSharePrompt);
+  refreshForSide = showSummary;
 }
 
 // ── Share prompt ───────────────────────────────────────────────────────────────
@@ -643,6 +668,7 @@ function promptNextNoteRecord() {
   `);
   document.getElementById('gcalReadyBtn').addEventListener('click', startNoteRecording);
   document.getElementById('gcalDoneBtn').addEventListener('click', showSummary);
+  refreshForSide = () => setStatus(nextNoteHeading(' Tap Ready, then play it.'));
 }
 
 function startNoteRecording() {
@@ -774,13 +800,7 @@ function showConfirmScreen(trimmedBlob) {
   });
 
   document.getElementById('gcalConfirmRecordBtn').addEventListener('click', () => {
-    setStatus(
-      `<h2>Great!</h2>
-       <p>Now <strong>tap where it is</strong> on your handpan.</p>`
-    );
-    setActions('');
-    canvasContainer.classList.add('gcal-tappable');
-    canvasContainer.addEventListener('pointerup', handleTap, { once: true });
+    showTapStep({ heading: '<h2>Great!</h2>' });
   });
 }
 
@@ -942,4 +962,4 @@ function detectDominantFreq(freqData, sampleRate, fftSize) {
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 function setStatus(html)  { statusEl.innerHTML  = html; }
-function setActions(html) { actionsEl.innerHTML = html; }
+function setActions(html) { actionsEl.innerHTML = html; refreshForSide = null; } // a new screen: no stale redraw

@@ -3,7 +3,7 @@
 // a cancelled touch on a rim puck, pitch guessing after switching handpans,
 // deleting the selected note, keyboard turning, and the log-scale Shape slider.
 const { test, expect } = require('./fixtures');
-const { deleteTestUser } = require('./utils/auth-helper');
+const { deleteTestUser, supabaseAdmin } = require('./utils/auth-helper');
 const { SOURCE_MODULES_ONLY } = require('./helpers');
 const { openCalibrate, enterCalibrate, seedHandpan, savedNote } = require('./utils/calibrate-helper');
 
@@ -161,13 +161,14 @@ test.describe('Calibrate: edits', () => {
     await expect(page.locator('#valShape')).toHaveText('2.00');
   });
 
-  test('Side moves a note between top and bottom, keeping its angle, pitch, number and sound', async ({ page }) => {
-    // Top → Bottom: the stray top note becomes a puck on the right of the rim
+  test('Flip moves a note between top and bottom, keeping its angle, pitch, number and sound', async ({ page }) => {
+    // Top → Bottom: the stray top note becomes a puck on the right of the rim.
+    // Flip is in the note's header, so phones don't need to open the sheet.
     await page.locator('#tf-5').click();
-    await openMore(page);
-    const side = page.locator('#calNoteSide');
-    await expect(side.getByRole('button', { name: 'Top' })).toHaveAttribute('aria-pressed', 'true');
-    await side.getByRole('button', { name: 'Bottom' }).click();
+    const flip = page.locator('#calFlipNote');
+    await expect(flip).toHaveAccessibleName('Flip to bottom');
+    await flip.click();
+    await expect(flip).toHaveAccessibleName('Flip to top');
     await expect(page.locator('#tf-5')).toHaveCount(0);
     const puck = page.locator('.cal-arc-label[data-id="5"]');
     await expect(puck).toHaveClass(/selected/);
@@ -184,14 +185,28 @@ test.describe('Calibrate: edits', () => {
     // Bottom → Top from the Bottom view: back on the photo, and the view follows it to Pan
     await page.locator('#calViewSwitch').getByRole('button', { name: 'Bottom' }).click();
     await page.locator('#tf-5').click();
-    await openMore(page);
-    await side.getByRole('button', { name: 'Top' }).click();
+    await flip.click();
     await expect(page.locator('#calViewSwitch').getByRole('button', { name: 'Pan' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#tf-5')).toHaveClass(/selected/);
     tf = await savedNote(page, hp, 5);
     expect(tf).toMatchObject({ side: 'top', audio_url: 'kept.wav' });
     expect(tf.x).toBeCloseTo(85, 5);
     expect(tf.y).toBeCloseTo(50, 5);
+  });
+
+  test('with a bottom photo, Flip to bottom opens the Bottom view to drag the note onto its tonefield', async ({ page }) => {
+    const withBottom = { ...hp, bottom_image_url: hp.top_image_url };
+    await supabaseAdmin.from('user_handpans').update({ bottom_image_url: withBottom.bottom_image_url }).eq('id', hp.id);
+    await enterCalibrate(page, withBottom);
+    await page.waitForTimeout(300);
+
+    await page.locator('#tf-5').click();
+    await page.locator('#calFlipNote').click();
+    await expect(page.locator('#calViewSwitch').getByRole('button', { name: 'Bottom' })).toHaveAttribute('aria-pressed', 'true');
+    const note = page.locator('#tf-5');
+    await expect(note).toHaveClass(/selected/); // on the bottom photo, ready to drag
+    await expect(page.locator('#calNoteMeta')).toHaveText('Note 4 · bottom');
+    expect(await savedNote(page, hp, 5)).toMatchObject({ side: 'bottom', assignedNumber: '4', audio_url: 'kept.wav' });
   });
 
   test('a failed save is retried; after the retries it says so, and the next edit saves', async ({ page }) => {
