@@ -187,11 +187,14 @@ export async function updateDashboardMute(muted) {
 async function createDefaultProfile() {
   if (!currentUser) return;
 
+  // Our sign-up form sets first/last name; Google sets a full name
+  const meta = currentUser.user_metadata || {};
+  const [googleFirst, ...googleRest] = String(meta.full_name || meta.name || '').trim().split(/\s+/);
   const defaultUser = {
     user_id: currentUser.id,
     username: currentUser.email.split('@')[0], // heuristic
-    first_name: currentUser.user_metadata?.first_name || null,
-    last_name: currentUser.user_metadata?.last_name || null,
+    first_name: meta.first_name || googleFirst || null,
+    last_name: meta.last_name || googleRest.join(' ') || null,
     bio: '',
     updated_at: new Date(),
   };

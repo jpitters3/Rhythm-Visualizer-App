@@ -16,8 +16,7 @@ test.describe('Dashboard', () => {
     ({ course } = await seedCourse(owner.user.id, { title: `Dashboard Course ${Date.now()}` }));
     await enroll(student.user.id, course.id);
     await loginAsTestUser(page, student);
-    // Signing in lands on the Dashboard; navigate anyway so the test also
-    // exercises the Dashboard nav link.
+    // Signing in lands in the Studio; reach the Dashboard by its nav link
     await navigateTo(page, 'dashboard');
     await expect(page.locator('#view-dashboard')).toBeVisible();
   });

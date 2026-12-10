@@ -1561,54 +1561,51 @@
         <div class="modal-title" style="margin:0;" id="authModalTitle">Log in or sign up</div>
         <button id="closeAuthBtn" class="close-btn">&times;</button>
       </div>
-      <div class="modal-subtitle" id="authModalSubtitle">Save your grooves to the cloud.</div>
+      <div class="modal-subtitle" id="authModalSubtitle"></div>
 
       <form id="authForm" novalidate>
-        <div class="modal-grid">
-          <!-- Step 1: Email only -->
-          <label class="modal-row" id="authEmailRow">
-            <span>Email</span>
-            <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);" />
+        <!-- Step 1 only (js/auth.js) -->
+        <div id="authSocial" class="auth-social" hidden>
+          <button type="button" id="authGoogleBtn" class="auth-google-btn">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+            Continue with Google
+          </button>
+          <div class="auth-divider"><span>or</span></div>
+        </div>
+
+        <div class="auth-fields">
+          <!-- Step 1: Email only. Placeholders name the fields; aria-label for screen readers -->
+          <label id="authEmailRow">
+            <input id="authEmail" class="auth-input" type="email" autocomplete="email" placeholder="Email" aria-label="Email" />
           </label>
 
           <!-- Step 2a/b: Password (shown after email check) -->
-          <label id="authCurrentPassRow" class="modal-row" style="display:none;">
-            <span>Current Password</span>
-            <input id="authCurrentPass" type="password" autocomplete="current-password" placeholder="Confirm email change"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);" />
+          <label id="authCurrentPassRow" class="auth-password-field" style="display:none;">
+            <input id="authCurrentPass" class="auth-input" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password" />
+            <button type="button" class="auth-eye-btn" aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10.5 10.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.3M6.6 6.6A17.5 17.5 0 0 0 2 12s3.5 8 10 8a10.6 10.6 0 0 0 5.4-1.4"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="m2 2 20 20"/></svg></button>
           </label>
 
-          <label id="authPasswordRow" class="modal-row" style="display:none;">
-            <span>Password</span>
-            <input id="authPass" type="password" autocomplete="current-password" placeholder="••••••••"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);" />
+          <label id="authPasswordRow" class="auth-password-field" style="display:none;">
+            <input id="authPass" class="auth-input" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" />
+            <button type="button" class="auth-eye-btn" aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10.5 10.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.3M6.6 6.6A17.5 17.5 0 0 0 2 12s3.5 8 10 8a10.6 10.6 0 0 0 5.4-1.4"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="m2 2 20 20"/></svg></button>
           </label>
 
           <!-- Step 2b: Confirm password (signup only) -->
-          <label id="authPasswordConfirmRow" class="modal-row" style="display:none;">
-            <span>Confirm Password</span>
-            <input id="authPassConfirm" type="password" autocomplete="new-password" placeholder="Confirm new password"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);" />
+          <label id="authPasswordConfirmRow" class="auth-password-field" style="display:none;">
+            <input id="authPassConfirm" class="auth-input" type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password" />
+            <button type="button" class="auth-eye-btn" aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10.5 10.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.3M6.6 6.6A17.5 17.5 0 0 0 2 12s3.5 8 10 8a10.6 10.6 0 0 0 5.4-1.4"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="m2 2 20 20"/></svg></button>
           </label>
 
           <!-- Step 2b: Name fields (signup only) -->
-          <label id="authFirstNameRow" class="modal-row" style="display:none;">
-            <span>First Name <span style="color:var(--accent,#6366f1);">*</span></span>
-            <input id="authFirstName" type="text" autocomplete="given-name" placeholder="Your first name"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);" />
+          <label id="authFirstNameRow" style="display:none;">
+            <input id="authFirstName" class="auth-input" type="text" autocomplete="given-name" placeholder="First name" aria-label="First name" required />
           </label>
-          <label id="authLastNameRow" class="modal-row" style="display:none;">
-            <span>Last Name</span>
-            <input id="authLastName" type="text" autocomplete="family-name" placeholder="Optional"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);" />
+          <label id="authLastNameRow" style="display:none;">
+            <input id="authLastName" class="auth-input" type="text" autocomplete="family-name" placeholder="Last name (optional)" aria-label="Last name (optional)" />
           </label>
 
-          <label id="authOtpRow" class="modal-row" style="display:none;">
-            <span>Verification Code</span>
-            <input id="authOtp" type="text" autocomplete="one-time-code" placeholder="12345678"
-              style="width:200px;padding:10px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);text-align:center;letter-spacing:0.2em;font-size:16px;"
-              maxlength="8" />
+          <label id="authOtpRow" style="display:none;">
+            <input id="authOtp" class="auth-input auth-otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="8-digit code" aria-label="8-digit code" maxlength="8" />
           </label>
         </div>
 
@@ -1631,6 +1628,8 @@
           <button type="button" id="authForgotPassword"
             style="display:none; background:none; border:none; color:var(--text-secondary); font-size:12px; cursor:pointer; text-decoration:underline;">Forgot
             Password?</button>
+          <button type="button" id="authEmailCodeBtn" class="auth-link-btn" hidden>Email me a code instead</button>
+          <button type="button" id="authResendCodeBtn" class="auth-link-btn" hidden>Send a new code</button>
           <button type="button" id="authTogglePasswordBtn"
             style="display:none; background:none; border:none; color:var(--text-secondary); font-size:12px; cursor:pointer; text-decoration:underline;">Change
             Password</button>
@@ -1652,6 +1651,8 @@
           <button type="button" id="authLogout" style="display:none;">Sign out</button>
           <button type="button" id="authVerifyOtp" style="display:none;" class="active">Verify Code</button>
         </div>
+
+        <p id="authLegal" class="auth-legal" hidden>By continuing, you agree to the <a href="./tos.html" target="_blank">Terms of Service</a> and <a href="./privacy.html" target="_blank">Privacy Policy</a>.</p>
       </form>
     </div>
   </div>

@@ -79,6 +79,174 @@
   z-index: 10001;
 }
 
+/* Sign-in: Continue with Google, then "or" (js/auth.js) */
+.auth-social {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+/* Space under the title (and email line) on every step, not just the first */
+#authForm {
+  margin-top: 72px;
+}
+
+/* The sign-in modal is the narrowest; other modals keep 520px */
+#authModal .modal {
+  width: min(420px, 100%);
+}
+
+/* Full-width fields, named by their placeholders */
+.auth-fields {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* #authModal outranks the global input[type="text"] rule in course-creator.css */
+#authModal .auth-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 15px;
+}
+
+/* Same focus ring whatever the type (shown passwords are type="text") */
+#authModal .auth-input:focus {
+  outline: auto;
+  outline: -webkit-focus-ring-color auto 1px; /* the browser's own ring; Firefox keeps the line above */
+}
+
+#authModal .auth-otp-input {
+  text-align: center;
+  letter-spacing: 0.2em;
+  font-size: 16px;
+}
+
+/* Show-password eye, inside the field on the right */
+.auth-password-field {
+  position: relative;
+}
+
+#authModal .auth-password-field .auth-input {
+  padding-right: 48px;
+}
+
+/* Centred by insets, not transform: the global button:hover transform would move it */
+.auth-eye-btn,
+.auth-eye-btn:hover:not(:disabled),
+.auth-eye-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.auth-eye-btn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 8px;
+  height: 32px;
+  margin: auto 0;
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.auth-eye-btn:hover {
+  color: var(--text);
+}
+
+.auth-eye-btn .auth-eye-hide,
+.auth-eye-btn[aria-pressed="true"] .auth-eye-show {
+  display: none;
+}
+
+.auth-eye-btn[aria-pressed="true"] .auth-eye-hide {
+  display: block;
+}
+
+/* One action at a time fills the width, as the fields do */
+#authModal .modal-actions button {
+  flex: 1;
+}
+
+/* Google's own button look: white, their logo, dark text, in both themes */
+.auth-google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #dadce0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 15px/1.2 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+
+.auth-google-btn:hover {
+  background: #f7f8f8;
+}
+
+.auth-legal {
+  margin: 48px 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.auth-legal a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--panel-border);
+}
+
+/* Matches "Forgot Password?" beside it */
+.auth-link-btn {
+  background: none;
+  border: none;
+  margin-left: 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.auth-link-btn:disabled,
+#authForgotPassword:disabled {
+  cursor: default;
+  text-decoration: none;
+  opacity: 0.6;
+}
+
 /* Compact size for handpan drawer modals */
 .hp-drawer-modal {
   max-width: 400px;

@@ -10,7 +10,19 @@ const validRoutes = ['studio', 'home', 'dashboard', 'compose', 'community', 'lib
 const LAST_ROUTE_KEY = 'gp_last_route';
 let currentRoute = '';
 
+// Back from Google or an email link → the Studio. Read as this module loads:
+// Supabase clears the #access_token from the URL at an unpredictable moment.
+const SIGN_IN_RETURN_KEY = 'panafide_sign_in_return';
+const isSignInReturn = location.hash.includes('access_token=') || sessionStorage.getItem(SIGN_IN_RETURN_KEY) === '1';
+sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+
+/** Call just before leaving for a sign-in page that will send the user back here */
+export function markSignInReturn() {
+  sessionStorage.setItem(SIGN_IN_RETURN_KEY, '1');
+}
+
 export function initRouter() {
+  if (isSignInReturn && currentUser) history.replaceState(null, '', '#studio');
   window.addEventListener('hashchange', handleHashChange);
   handleHashChange();
 }
@@ -26,7 +38,7 @@ function handleHashChange() {
   const isAuthCallback = hash.includes('access_token=') || hash.includes('refresh_token=');
 
   if (isAuthCallback) {
-    hash = 'dashboard';
+    hash = 'studio';
   } else if (!hash) {
     // Cold load, no hash: signed-in users resume wherever they left off;
     // everyone else lands on 'dashboard', which itself redirects to 'home'

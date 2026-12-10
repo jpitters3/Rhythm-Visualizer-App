@@ -28,16 +28,10 @@ export function initDashboard() {
     }
   });
 
-  // On login: go to bespoke dashboard, then start the tour if unseen. Navigating
-  // fires routeChanged, which loads it and starts the tour (above); only an
-  // already-open Dashboard (no hash change, no event) needs loading here.
-  Bus.on(BUS_EVENT.AUTH_LOGIN, async () => {
-    if (getCurrentRoute() !== 'dashboard') {
-      navigate('dashboard');
-      return;
-    }
-    await loadDashboard();
-    if (!localStorage.getItem(TOUR_KEY)) startTour('dashboard');
+  // Signing in lands in the Studio. Registered after initAuth, so a session
+  // restored on page load doesn't move anyone; Google returns: js/router.js
+  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
+    if (getCurrentRoute() !== 'studio') navigate('studio');
   });
 
   // Profile loads 500ms after AUTH_LOGIN — update the greeting once it arrives

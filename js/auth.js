@@ -5,6 +5,8 @@ import { loadCurrentProfile } from './profile.js';
 import { Modal } from './modal.js';
 import { open as openAccountSettings } from './account-settings.js';
 import { trackAppWork } from './app-ready.js';
+import { show, hide } from './dom.js';
+import { markSignInReturn } from './router.js';
 
 export async function isAuthed() {
   if (currentUser) return true; // Fast path: trust already-resolved auth state
@@ -53,6 +55,60 @@ let authVerifyOtp = null;
 
 // Stores the email confirmed at step 1 — not re-read from the DOM to prevent autofill corruption
 let confirmedEmail = '';
+let otpPurpose = 'recovery'; // what the code in #authOtp is for: 'recovery' | 'email' (sign-in)
+
+// ── Waiting between code emails ─────────────────────────────────────────────
+// Supabase allows one email per address per minute, plus a project-wide hourly
+// cap. Kept in localStorage so reopening the modal doesn't reset the wait.
+const CODE_WAIT_KEY = 'panafide_code_wait';
+const CODE_WAIT_SECS = 60;
+const CODE_BUTTON_LABELS = {
+  authEmailCodeBtn: 'Email me a code instead',
+  authResendCodeBtn: 'Send a new code',
+  authForgotPassword: 'Forgot password?',
+};
+let codeWaitTimer = null;
+
+function codeWaitLeft(email) {
+  try {
+    const { email: waitEmail, until } = JSON.parse(localStorage.getItem(CODE_WAIT_KEY)) || {};
+    return waitEmail === email ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : 0;
+  } catch { return 0; }
+}
+
+function formatWait(secs) {
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+
+function showCodeWait(email) {
+  clearInterval(codeWaitTimer);
+  const tick = () => {
+    const left = codeWaitLeft(email);
+    for (const [id, label] of Object.entries(CODE_BUTTON_LABELS)) {
+      const btn = document.getElementById(id);
+      if (!btn) continue;
+      btn.disabled = left > 0;
+      btn.textContent = left ? `${label} (${formatWait(left)})` : label;
+    }
+    if (!left) clearInterval(codeWaitTimer);
+  };
+  tick();
+  codeWaitTimer = setInterval(tick, 1000);
+}
+
+function startCodeWait(email, secs = CODE_WAIT_SECS) {
+  localStorage.setItem(CODE_WAIT_KEY, JSON.stringify({ email, until: Date.now() + secs * 1000 }));
+  showCodeWait(email);
+}
+
+// Plain words for a failed send; a rate limit starts the wait instead
+function codeSendErrorText(email, error) {
+  if (error.status !== 429) return `Error: ${error.message}`;
+  // The per-address limit says how long ("…after 42 seconds"); the hourly cap doesn't
+  const secs = Number(error.message.match(/after (\d+) seconds?/)?.[1]) || 5 * 60;
+  startCodeWait(email, secs);
+  return 'Too many emails have been sent just now. You can ask for another code when the timer runs out.';
+}
 
 // Auth modal
 export function openAuthModal() {
@@ -61,16 +117,20 @@ export function openAuthModal() {
 
   if (currentUser) {
     // PRE-FILL if signed in
+    hide(document.getElementById('authSocial'));
+    hide(document.getElementById('authLegal'));
+    hide(document.getElementById('authEmailCodeBtn'));
+    hide(document.getElementById('authResendCodeBtn'));
     if (authEmail) authEmail.value = currentUser.email;
     if (authEmail) authEmail.readOnly = false;
     if (authPass) {
       authPass.value = '';
-      authPass.placeholder = 'New Password';
+      authPass.placeholder = 'New password';
     }
   } else {
     // Reset to email-first step
     if (authEmail) { authEmail.value = ''; authEmail.readOnly = false; }
-    if (authPass) { authPass.value = ''; authPass.placeholder = '••••••••'; }
+    if (authPass) { authPass.value = ''; authPass.placeholder = 'Password'; }
     resetToEmailStep();
     setTimeout(() => authEmail?.focus(), 0);
   }
@@ -226,11 +286,7 @@ export function updateAccountUI() {
     if (authVerifyOtp) authVerifyOtp.style.display = 'none';
 
     // Reset inputs
-    if (authPass) authPass.placeholder = '••••••••';
-
-    // Reset hint to default
-    const hint = document.getElementById('authHint');
-    if (hint) hint.textContent = 'Tip: Use Register once, then Sign in.';
+    if (authPass) authPass.placeholder = 'Password';
   }
 }
 
@@ -305,6 +361,7 @@ export async function initAuth() {
   authModal = document.getElementById('authModal');
   authPanel = new Modal(authModal, {
     onClose: () => {
+      authModal.querySelectorAll('.auth-eye-btn').forEach(btn => setPasswordShown(btn, false));
       ['authPass', 'authPassConfirm', 'authCurrentPass'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
@@ -337,8 +394,57 @@ export async function initAuth() {
   authVerifyOtp = document.getElementById('authVerifyOtp');
   const authContinueBtn = document.getElementById('authContinueBtn');
   const authBackBtn = document.getElementById('authBackBtn');
+  const authEmailCodeBtn = document.getElementById('authEmailCodeBtn');
+
+  // Read before the router replaces the hash: a cancelled or failed Google
+  // sign-in comes back as #error=…&error_description=…
+  const oauthError = new URLSearchParams(location.hash.slice(1)).get('error_description');
 
   Bus.on(BUS_EVENT.OPEN_AUTH_MODAL, openAuthModal);
+
+  // ── Show password (eye in each password field) ─────────────────────────────
+  authModal.querySelectorAll('.auth-eye-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setPasswordShown(btn, btn.getAttribute('aria-pressed') !== 'true');
+      btn.parentElement.querySelector('input')?.focus();
+    });
+  });
+
+  // ── Continue with Google ─────────────────────────────────────────────────
+  // Back to this page; js/router.js lets Supabase read the #access_token
+  document.getElementById('authGoogleBtn')?.addEventListener('click', async () => {
+    authHint.textContent = 'Opening Google…';
+    markSignInReturn();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname },
+    });
+    if (error) authHint.textContent = error.message;
+  });
+
+  // ── Email me a code (existing accounts) ──────────────────────────────────
+  async function sendSignInCode() {
+    const email = confirmedEmail || authEmail.value.trim();
+    if (codeWaitLeft(email)) return;
+    authHint.textContent = 'Sending a sign-in code…';
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error) { authHint.textContent = codeSendErrorText(email, error); return; }
+    startCodeWait(email);
+    otpPurpose = 'email';
+    authHint.textContent = 'Code sent! Check your email and enter it below.';
+    hide(authEmailCodeBtn);
+    show(document.getElementById('authResendCodeBtn'));
+    document.getElementById('authForgotPassword').style.display = 'none';
+    document.getElementById('authPasswordRow').style.display = 'none';
+    authLogin.style.display = 'none';
+    authOtpRow.style.display = '';
+    authVerifyOtp.style.display = '';
+    authOtp.value = '';
+    authOtp.focus();
+  }
+  authEmailCodeBtn?.addEventListener('click', sendSignInCode);
+  document.getElementById('authResendCodeBtn')?.addEventListener('click', () =>
+    (otpPurpose === 'email' ? sendSignInCode : sendResetCode)());
 
   // Account button behaviour
   accountBtn?.addEventListener('click', (e) => {
@@ -502,20 +608,25 @@ export async function initAuth() {
   });
 
   // ── Forgot password ──────────────────────────────────────────────────────
-  authForgotPassword?.addEventListener('click', async () => {
+  async function sendResetCode() {
     const email = confirmedEmail || authEmail.value.trim();
     if (!email) {
       authHint.textContent = 'Please enter your email above first.';
       authEmail.focus();
       return;
     }
+    if (codeWaitLeft(email)) return;
     authHint.textContent = 'Sending reset code…';
+    otpPurpose = 'recovery';
     const { error } = await supabase.auth.resetPasswordForEmail(email);
     if (error) {
-      authHint.textContent = `Error: ${error.message}`;
+      authHint.textContent = codeSendErrorText(email, error);
     } else {
+      startCodeWait(email);
       authHint.textContent = 'Reset code sent! Check your email and enter it below.';
       authForgotPassword.style.display = 'none';
+      hide(authEmailCodeBtn);
+      show(document.getElementById('authResendCodeBtn'));
       authLogin.style.display = 'none';
       authRegister.style.display = 'none';
       document.getElementById('authPasswordRow').style.display = 'none';
@@ -523,7 +634,8 @@ export async function initAuth() {
       authVerifyOtp.style.display = '';
       authOtp.focus();
     }
-  });
+  }
+  authForgotPassword?.addEventListener('click', sendResetCode);
 
   // ── Verify OTP ───────────────────────────────────────────────────────────
   authVerifyOtp?.addEventListener('click', async () => {
@@ -535,6 +647,15 @@ export async function initAuth() {
       return;
     }
     authHint.textContent = 'Verifying code…';
+    if (otpPurpose === 'email') {
+      const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) { authHint.textContent = `Error: ${error.message}`; return; }
+      setCurrentUser(data.user);
+      updateAccountUI();
+      updateAdminUI();
+      closeAuthModal(); // onAuthStateChange emits AUTH_LOGIN, as for a password sign-in
+      return;
+    }
     const { error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
     if (error) {
       authHint.textContent = `Error: ${error.message}`;
@@ -616,7 +737,23 @@ export async function initAuth() {
 
   authLogout?.addEventListener('click', async () => { logout(); });
 
+  authOtp?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') authVerifyOtp?.click();
+  });
+
   await initAuthSession();
+
+  if (oauthError && !currentUser) {
+    openAuthModal();
+    authHint.textContent = `Google sign-in didn't finish: ${oauthError}`;
+  }
+}
+
+function setPasswordShown(btn, shown) {
+  const input = btn.parentElement.querySelector('input');
+  if (input) input.type = shown ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(shown));
+  btn.setAttribute('aria-label', shown ? 'Hide password' : 'Show password');
 }
 
 // ── Email-first step helpers ─────────────────────────────────────────────────
@@ -630,8 +767,16 @@ function resetToEmailStep() {
   const authModalSubtitle = document.getElementById('authModalSubtitle');
 
   authModalTitle && (authModalTitle.textContent = 'Log in or sign up');
-  authModalSubtitle && (authModalSubtitle.textContent = 'Save your grooves to the cloud.');
+  authModalSubtitle && (authModalSubtitle.textContent = '');
   authHint.textContent = '';
+  show(document.getElementById('authSocial'));
+  show(document.getElementById('authLegal'));
+  hide(document.getElementById('authEmailCodeBtn'));
+  hide(document.getElementById('authResendCodeBtn'));
+  clearInterval(codeWaitTimer);
+  authOtpRow.style.display = 'none';
+  authVerifyOtp.style.display = 'none';
+  otpPurpose = 'recovery';
 
   // Show email row, hide rest
   const emailEl = document.getElementById('authEmail');
@@ -663,6 +808,9 @@ function showLoginStep(email) {
   authModalTitle && (authModalTitle.textContent = 'Welcome back!');
   authModalSubtitle && (authModalSubtitle.textContent = email);
   authHint.textContent = '';
+  hide(document.getElementById('authSocial'));
+  show(document.getElementById('authEmailCodeBtn'));
+  showCodeWait(email);
 
   // Lock email field
   if (authEmail) authEmail.readOnly = true;
@@ -694,6 +842,10 @@ function showSignupStep(email) {
   authModalTitle && (authModalTitle.textContent = 'Create an account');
   authModalSubtitle && (authModalSubtitle.textContent = email);
   authHint.textContent = '';
+  hide(document.getElementById('authSocial'));
+  hide(document.getElementById('authLegal')); // signup has its own Terms checkbox
+  hide(document.getElementById('authEmailCodeBtn'));
+  hide(document.getElementById('authResendCodeBtn'));
 
   // Lock email field
   if (authEmail) authEmail.readOnly = true;
