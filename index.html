@@ -1554,6 +1554,27 @@
     </div>
   </div>
 
+  <!-- Tell students about newly published lessons (js/course-updates.js) -->
+  <div id="courseUpdateModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="courseUpdateTitle">
+      <div class="course-update-header">
+        <div class="modal-title" id="courseUpdateTitle">Tell your students?</div>
+        <button type="button" id="courseUpdateCloseBtn" class="close-btn" aria-label="Ask me later">&times;</button>
+      </div>
+      <p id="courseUpdateIntro" class="course-update-intro"></p>
+      <ul id="courseUpdateLessons" class="course-update-lessons"></ul>
+      <label class="course-update-note">
+        <span>Note (optional)</span>
+        <textarea id="courseUpdateNote" rows="3" maxlength="500" placeholder="e.g. This week's lessons are up!"></textarea>
+      </label>
+      <p id="courseUpdateReach" class="modal-hint"></p>
+      <div class="modal-actions">
+        <button type="button" id="courseUpdateSkipBtn">Don't notify</button>
+        <button type="button" id="courseUpdateSendBtn" class="active">Send</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Auth Modal -->
   <div id="authModal" class="modal-overlay" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-label="Account">

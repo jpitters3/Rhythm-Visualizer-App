@@ -49,6 +49,7 @@ async function seedCourse(ownerId, { title, sections = [['Lesson One']] } = {}) 
           description: `Description for ${lessonTitle}`,
           pattern_name: 'demo',
           pattern_json: DEMO_PATTERN,
+          announced_at: new Date().toISOString(), // not "new" to the course-update prompt
         }).select().single(),
         'lesson'
       ));

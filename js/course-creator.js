@@ -6,6 +6,7 @@ import { supabase } from './supabase-client.js';
 import { alert, confirm, prompt } from './alert.js';
 import { escapeHtml } from './utils.js';
 import { appLinkChoices, cleanCustomLink, isPickedLink } from './app-links.js';
+import { offerCourseUpdate } from './course-updates.js';
 
 // ===== STATE =====
 let currentCourseData = {
@@ -1242,6 +1243,7 @@ async function handleCourseSave(shouldClose = true) {
     }
 
     console.log("Save successful!");
+    await offerCourseUpdate(courseId, title);
 
     if (shouldClose) {
       await alert("Course saved successfully!");

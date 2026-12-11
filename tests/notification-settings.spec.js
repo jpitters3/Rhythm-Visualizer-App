@@ -70,11 +70,12 @@ test.describe('Notification settings', () => {
     await expect(body.locator('.acct-notif-row-label', { hasText: 'Assignment sent back' })).toBeVisible();
     await expect(body.locator('.acct-notif-row-label', { hasText: 'Assignment complete' })).toBeVisible();
     await expect(body.locator('.acct-notif-row-label', { hasText: 'Practice reminders' })).toBeVisible();
+    await expect(body.locator('.acct-notif-row-label', { hasText: 'New course lessons' })).toBeVisible();
 
     // Each row has two toggles (in-app + email), all on by default
     const toggles = body.locator('.notif-toggle input[type="checkbox"]');
     const count = await toggles.count();
-    expect(count).toBe(8); // 4 types × 2 channels (js/notification-settings.js's NOTIF_TYPES, student-role rows)
+    expect(count).toBe(10); // 5 types × 2 channels (js/notification-settings.js's NOTIF_TYPES, student-role rows)
 
     for (let i = 0; i < count; i++) {
       await expect(toggles.nth(i)).toBeChecked();

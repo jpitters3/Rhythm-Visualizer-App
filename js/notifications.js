@@ -168,7 +168,7 @@ function renderPanel() {
         `;
       }
       return `
-        <div class="notif-item${unreadCls}" data-id="${n.id}" data-type="${escapeHtml(n.type)}" data-post-id="${escapeHtml(String(n.data?.post_id || ''))}" data-handpan-id="${escapeHtml(String(n.data?.handpanId || ''))}">
+        <div class="notif-item${unreadCls}" data-id="${n.id}" data-type="${escapeHtml(n.type)}" data-post-id="${escapeHtml(String(n.data?.post_id || ''))}" data-handpan-id="${escapeHtml(String(n.data?.handpanId || ''))}" data-course-id="${escapeHtml(String(n.data?.course_id || ''))}">
           <div class="notif-item-title">${escapeHtml(n.title)}</div>
           ${n.body ? `<div class="notif-item-body">${escapeHtml(n.body)}</div>` : ''}
           <div class="notif-item-time">${timeStr}</div>
@@ -250,6 +250,9 @@ async function handlePanelClick(e) {
     Bus.emit(BUS_EVENT.OPEN_ASSIGNMENTS);
   } else if (type === 'handpan_share_invite') {
     Bus.emit(BUS_EVENT.OPEN_HANDPAN_SHARE, { handpanId: item.dataset.handpanId });
+  } else if (type === 'course_update' && item.dataset.courseId) {
+    navigate('studio');
+    Bus.emit(BUS_EVENT.OPEN_COURSE, { courseId: item.dataset.courseId });
   } else if (COMMENT_NOTIFICATION_TYPES.has(type)) {
     const postId = item.dataset.postId;
     navigate('community');

@@ -1049,3 +1049,54 @@ button#subdivKeepBtn {
 #confirmMessage {
   white-space: pre-line;
 }
+
+/* Tell students about new lessons (js/course-updates.js) */
+#courseUpdateModal .modal {
+  width: min(460px, 100%);
+}
+
+.course-update-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.course-update-header .modal-title {
+  margin: 0;
+}
+
+.course-update-intro {
+  margin: 0 0 6px;
+  color: var(--text);
+}
+
+.course-update-lessons {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  max-height: 160px;
+  overflow-y: auto;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.course-update-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.course-update-note textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
