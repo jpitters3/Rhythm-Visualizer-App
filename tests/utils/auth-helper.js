@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { test, expect } = require('@playwright/test');
 const { createClient } = require('@supabase/supabase-js');
-const { waitForPageReady } = require('./page-helper');
+const { waitForPageReady, waitForAppReady } = require('./page-helper');
 
 const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -118,6 +118,8 @@ async function loginAsTestUser(page, testUser) {
     // Verify login success with longer timeout
     await expect(page.locator('#authHint')).toContainText('Signed in', { timeout: 15000 });
     await expect(page.locator('#authModal')).not.toHaveClass(/open/);
+    // Post-sign-in work can reset the phrase list or the unsaved-changes snapshot
+    await waitForAppReady(page);
   }
 }
 

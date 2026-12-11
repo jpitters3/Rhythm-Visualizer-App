@@ -9,10 +9,6 @@ test.describe('Pattern Management', () => {
     await gotoStudio(page);
     testUser = await createTestUser();
     await loginAsTestUser(page, testUser);
-    // A successful login redirects to #dashboard (js/controls.js) regardless
-    // of the page it was triggered from — head back to Studio afterward.
-    await page.goto('/#studio');
-    await page.waitForSelector('.measure-row');
   });
 
   test.afterEach(async () => {

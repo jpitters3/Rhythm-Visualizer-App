@@ -35,10 +35,6 @@ test.describe('Import / Export Features', () => {
     await page.waitForSelector('.measure-row');
     testUser = await createTestUser(true); // Export/Import JSON is now admin-only
     await loginAsTestUser(page, testUser);
-    // A successful login redirects to #dashboard (js/controls.js) — head
-    // back to Studio since this test edits the grid.
-    await page.goto('/#studio');
-    await page.waitForSelector('.measure-row');
   });
 
   test.afterEach(async () => {

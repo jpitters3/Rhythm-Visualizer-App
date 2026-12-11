@@ -9,6 +9,7 @@ const { waitForAppReady } = require('./utils/page-helper');
 
 async function signInToStudio(page, user) {
   await gotoStudio(page);
+  await waitForAppReady(page); // the sign-in button does nothing until startup wires it
   await page.evaluate(() => document.getElementById('authBtn')?.click());
   await page.locator('#authEmail').fill(user.email);
   await page.click('#authContinueBtn');

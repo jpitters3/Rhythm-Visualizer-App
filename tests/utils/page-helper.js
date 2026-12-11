@@ -75,8 +75,8 @@ async function waitForPageReady(page) {
  * (seen on Mobile Safari) that can still be pending after networkidle; a
  * click on #mobileMenuBtn before then does nothing. The grid is rendered right after all of those
  * are wired (safeInit()), so its rows existing means startup got there.
- * Attached rather than visible: a signed-in reload lands on Dashboard, where
- * the grid exists but is hidden.
+ * Attached rather than visible: on other routes (e.g. Dashboard) the grid
+ * exists but is hidden.
  * @param {import('@playwright/test').Page} page
  */
 async function waitForAppReady(page) {

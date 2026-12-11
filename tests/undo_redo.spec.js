@@ -62,10 +62,6 @@ test.describe('Undo/Redo Features', () => {
     test.beforeEach(async ({ page }) => {
       testUser = await createTestUser(true); // Import JSON is now admin-only
       await loginAsTestUser(page, testUser);
-      // A successful login redirects to #dashboard (js/controls.js) — head
-      // back to Studio since these tests edit the grid.
-      await page.goto('/#studio');
-      await page.waitForSelector('.measure-row');
     });
 
     test.afterEach(async () => {
