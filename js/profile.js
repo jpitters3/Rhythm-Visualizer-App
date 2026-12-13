@@ -9,6 +9,7 @@ import { trackAppWork } from './app-ready.js';
 // ===== USER PROFILES =====
 // Handles fetching, updating, and caching user profiles
 
+/** @type {import('./types/app').Profile | null} */
 export let currentProfile = null;
 
 // Several modules react to sign-in at once and each awaits this; they share

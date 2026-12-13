@@ -17,6 +17,8 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
   );
 }
 
+// Typed from the schema (npm run db:types), so queries know each table's columns
+/** @type {import('@supabase/supabase-js').SupabaseClient<import('./types/database').Database>} */
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     persistSession: true,

@@ -1,0 +1,81 @@
+// Shared app types, used from JS through JSDoc: /** @type {import('./types/app').PhraseState} */
+import type { User } from '@supabase/supabase-js';
+import type { Tables } from './database';
+
+/** A cell: one note, a chord/multi (array), or empty */
+export type StepLabel = string | string[] | null;
+
+export type MeasureSection = {
+  name?: string;
+  color?: string;
+};
+
+/** One grid as saved: patterns.data, lesson pattern_json, composition snapshots.
+ *  Type aliases (not interfaces) so they're assignable to the database's Json. */
+export type GridState = {
+  beats: number;
+  subdivision: number;
+  bpm: number;
+  measures: number;
+  labels: StepLabel[];
+  hands: (string | string[] | null)[];
+  flams: string[];
+  measureSections?: (MeasureSection | null)[];
+};
+
+/** What serializePattern() returns */
+export type PhraseState = GridState & {
+  version: string;
+  handSplit: boolean;
+  steps: number;
+  tags: string[];
+  /** Dual mode only */
+  gridB?: GridState;
+};
+
+export type Profile = Tables<'profiles'>;
+
+/** Payload (event.detail) of each Bus event, keyed by event name */
+export interface BusEvents {
+  'auth:logout': undefined;
+  'auth:login': { user: User };
+  'course:open': { courseId: string };
+  'course:unlocked': any; // listened for, never emitted
+  'lesson:load': { lessonId: string };
+  'sidebar:close-all': { reason?: string; source?: string } | undefined;
+  'state:change': undefined;
+  'course:data-changed': undefined;
+  'playback:start': undefined;
+  'playback:stop': undefined;
+  'pattern:refresh-needed': { selectedName?: string } | undefined;
+  'profile:load-needed': undefined;
+  'profile:loaded': { profile: Profile | null };
+  'coaching:evaluate': any; // listened for, never emitted
+  'transcription:set-accent-sensitivity': { threshold: number };
+  'transcription:note-detected': { label: string; step: number; time: number };
+  'transcription:accent-detected': { step: number; time: number };
+  'grid:rendered': { gridId: string };
+  'grid:changed': undefined;
+  'pattern:saved': { name: string; fromSave?: boolean };
+  'pattern:autosave-toggled': { on: boolean };
+  'pattern:autosave-failed': { name: string };
+  'library:open-tab': { tab: string };
+  'listen:open-clip': { clip: unknown };
+  'scale:applied': { name: string };
+  'transcription:challenge-correction': { targetNote: string };
+  'monetization:show-upgrade-modal': { feature: string | { slug: string; name: string; tier: string }; featureId?: string } | undefined;
+  'monetization:show-congrats-modal': any; // listened for, never emitted
+  'monetization:show-manage-subscription': undefined;
+  'auth:open-modal': undefined;
+  'caret-changed': undefined;
+  'grid:cell-clicked': undefined;
+  'assignments:open-student': undefined;
+  'assignments:open': undefined;
+  'handpans:open-share': { handpanId: string };
+  'practice:items-changed': undefined;
+  'grid:zoom-changed': { ctx: unknown };
+  'studio:free-play-changed': { on: boolean };
+  'handpan:set-label-pref': { value: string };
+}
+
+export type BusEventName = keyof BusEvents;

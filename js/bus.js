@@ -1,4 +1,5 @@
-export const BUS_EVENT = {
+// `as const` keeps each value a literal, so Bus.emit/on can look up its payload type
+export const BUS_EVENT = /** @type {const} */ ({
   AUTH_LOGOUT: 'auth:logout',
   AUTH_LOGIN: 'auth:login',
   OPEN_COURSE: 'course:open',
@@ -38,35 +39,45 @@ export const BUS_EVENT = {
   GRID_ZOOM_CHANGED: 'grid:zoom-changed',
   FREE_PLAY_CHANGED: 'studio:free-play-changed',
   SET_LABEL_PREF: 'handpan:set-label-pref',
-};
+});
+
+/**
+ * @typedef {import('./types/app').BusEvents} BusEvents
+ * @typedef {import('./types/app').BusEventName} BusEventName
+ */
 
 /**
  * Lightweight wrapper around window.dispatchEvent for centralized event handling.
+ * Payload types per event: js/types/app.d.ts (BusEvents).
  */
 export const Bus = {
   /**
    * Emit a custom event.
-   * @param {string} event - Event name from BUS_EVENT constants.
-   * @param {any} [detail] - Optional payload.
+   * @template {BusEventName} K
+   * @param {K} event - Event name from BUS_EVENT constants.
+   * @param {BusEvents[K]} [detail] - Optional payload.
    */
   emit: (event, detail) => {
-    // console.log(`[BUS] EMIT: ${event}`, detail);
     window.dispatchEvent(new CustomEvent(event, { detail }));
   },
 
   /**
    * Listen for an event.
-   * @param {string} event - Event name.
-   * @param {Function} cb - Callback handler.
+   * @template {BusEventName} K
+   * @param {K} event - Event name.
+   * @param {(e: CustomEvent<BusEvents[K]>) => void} cb - Callback handler.
    */
   on: (event, cb) => {
-    window.addEventListener(event, cb);
+    window.addEventListener(event, /** @type {EventListener} */ (cb));
   },
 
   /**
    * Remove an event listener.
+   * @template {BusEventName} K
+   * @param {K} event
+   * @param {(e: CustomEvent<BusEvents[K]>) => void} cb
    */
   off: (event, cb) => {
-    window.removeEventListener(event, cb);
+    window.removeEventListener(event, /** @type {EventListener} */ (cb));
   }
 };

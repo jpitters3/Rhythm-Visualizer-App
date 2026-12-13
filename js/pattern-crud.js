@@ -88,6 +88,7 @@ export async function dbListPatternsWithData() {
   return data || [];
 }
 
+/** @returns {Promise<import('./types/app').PhraseState | null>} */
 export async function dbLoadPatternByName(name) {
   const { data, error } = await supabase
     .from('patterns')
@@ -97,9 +98,10 @@ export async function dbLoadPatternByName(name) {
     .maybeSingle();
 
   if (error) throw error;
-  return data?.data || null;
+  return /** @type {import('./types/app').PhraseState | null} */ (data?.data || null);
 }
 
+/** @param {string} name @param {import('./types/app').PhraseState} stateObj */
 export async function dbSavePattern(name, stateObj, source = 'manual', { replace = false } = {}) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
@@ -283,6 +285,7 @@ export async function refreshPatternSelect(selectedName = '') {
   }
 }
 
+/** @returns {import('./types/app').PhraseState} */
 export function serializePattern(ctx = gridA) {
   // On mobile, the grid runs at subdivision=1 with a scaled-up BPM.
   // Reverse that normalization before persisting so saved data matches the
@@ -353,6 +356,7 @@ function normalizeMobileSubdivision(state) {
   state.subdivision = 1;
 }
 
+/** @param {Partial<import('./types/app').PhraseState>} state Stored phrase data, any version (validated and migrated here) */
 export async function applyPattern(state, ctx = gridA) {
   if (!state || !Array.isArray(state.labels)) {
     console.error('Invalid pattern state:', state);

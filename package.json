@@ -13,6 +13,8 @@
     "test:report": "npx playwright show-report",
     "test:unit": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"tests/unit/*.unit.mjs\"",
     "lint": "eslint .",
+    "typecheck": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/typecheck.js",
+    "db:types": "supabase gen types typescript --project-id mececymulqnvmaqbcnok --schema public > js/types/database.ts",
     "prepare": "husky",
     "db:push:staging": "supabase link --project-ref mececymulqnvmaqbcnok && supabase db push",
     "db:push:prod": "supabase link --project-ref ycdlqkaymkgpbpgtqubs && supabase db push"
@@ -31,6 +33,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.4.1",
     "terser": "^5.46.0",
+    "typescript": "^5.9.3",
     "vite": "^7.3.1"
   },
   "dependencies": {
