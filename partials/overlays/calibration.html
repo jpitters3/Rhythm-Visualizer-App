@@ -1,0 +1,160 @@
+  <!-- HANDPAN CALIBRATION OVERLAY -->
+  <!-- Guided Calibration Wizard -->
+  <div id="guidedCalOverlay" class="cal-overlay" hidden>
+    <header class="cal-header">
+      <div class="cal-title-group">
+        <span class="cal-eyebrow">Set up</span>
+        <h2 id="guidedCalName">Your handpan</h2>
+      </div>
+      <div class="cal-actions">
+        <button type="button" id="guidedCalFlipBtn" class="cal-btn cal-btn-secondary" hidden>Flip to bottom</button>
+        <button type="button" id="guidedCalCloseBtn" class="cal-btn cal-btn-secondary">Close</button>
+      </div>
+    </header>
+
+    <div class="cal-workspace">
+      <div id="guidedCalStage" class="cal-stage">
+        <div class="cal-canvas-container" id="guidedCalCanvasContainer">
+          <img id="guidedCalImage" class="cal-bg-img" alt="Your handpan" draggable="false">
+          <div class="cal-layer" id="guidedCalDotsLayer"></div>
+        </div>
+      </div>
+
+      <aside class="cal-properties guided-cal-panel" aria-label="Setup steps">
+        <div class="guided-cal-status" id="guidedCalStatus"></div>
+        <div class="guided-cal-pitch-display" id="guidedCalPitchDisplay"></div>
+        <div class="guided-cal-actions" id="guidedCalActions"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="calibrationOverlay" class="cal-overlay" hidden>
+    <header class="cal-header">
+      <div class="cal-title-group">
+        <span class="cal-eyebrow">Calibrate</span>
+        <h2 id="calHandpanName">Handpan</h2>
+        <p id="calSaveStatus" class="cal-status" aria-live="polite"></p>
+      </div>
+
+      <div id="calViewSwitch" class="cal-view-switch" role="group" aria-label="Which notes">
+        <button type="button" data-cal-side="merged" aria-pressed="true">Pan</button>
+        <button type="button" data-cal-side="bottom" aria-pressed="false">Bottom</button>
+      </div>
+
+      <div class="cal-actions">
+        <div class="cal-popover-anchor">
+          <button type="button" id="headerAddTonefieldBtn" class="cal-btn cal-btn-secondary" aria-label="Add note" aria-haspopup="menu" aria-expanded="false" aria-controls="calAddMenu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="cal-wide-only">Add note</span>
+          </button>
+          <div id="calAddMenu" class="cal-popover cal-add-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-cal-add="top">Top note<span>A tonefield on the photo</span></button>
+            <button type="button" role="menuitem" data-cal-add="bottom">Bottom note<span>On the rim, at a free spot</span></button>
+          </div>
+        </div>
+        <div class="cal-popover-anchor">
+          <button type="button" id="calMoreBtn" class="cal-btn cal-btn-secondary" aria-label="More: photo rotation" aria-expanded="false" aria-controls="calMoreMenu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </button>
+          <div id="calMoreMenu" class="cal-popover cal-more-menu" hidden>
+            <!-- Hidden since 277f58c (Mar 2026) -->
+            <button type="button" id="autoDetectBtn" class="cal-more-item" hidden>Auto-detect notes</button>
+            <label class="cal-more-field" for="calImgRotInput">
+              <span>Photo rotation <output id="valImgRot">0°</output></span>
+              <input type="range" id="calImgRotInput" min="-180" max="180" value="0">
+            </label>
+          </div>
+        </div>
+        <button type="button" id="calDoneBtn" class="cal-btn cal-btn-primary">Done</button>
+      </div>
+    </header>
+
+    <div class="cal-workspace">
+      <div class="cal-main">
+        <div id="calStage" class="cal-stage">
+          <div id="calCanvasContainer" class="cal-canvas-container">
+            <img id="calHandpanImage" class="cal-bg-img" src="" alt="Handpan Reference">
+            <div id="calTonefieldsLayer" class="cal-layer"></div>
+          </div>
+        </div>
+        <div class="cal-strip-bar">
+          <span id="calRecordedCount" class="cal-strip-count cal-wide-only"></span>
+          <div id="calNoteStrip" class="cal-strip" role="group" aria-label="Notes"></div>
+        </div>
+      </div>
+
+      <aside id="calPropertiesPanel" class="cal-properties" aria-label="Note settings">
+        <div id="calGlobalProps">
+          <h3 id="calPanelName" class="cal-panel-name"></h3>
+          <p class="cal-empty-hint">Select a note on the pan to change its pitch, shape or sound.</p>
+        </div>
+
+        <div id="calNoteProps" hidden>
+          <button type="button" id="calSheetHandle" class="cal-sheet-handle" aria-controls="calNoteMore" aria-expanded="false" aria-label="Show pitch, size and shape"><span></span></button>
+
+          <div class="cal-note-head">
+            <span id="calNoteName" class="cal-note-name"></span>
+            <span id="calNoteMeta" class="cal-note-meta"></span>
+            <button type="button" id="calFlipNote" class="cal-btn cal-btn-secondary cal-flip-btn" aria-label="Flip to bottom" title="Move to the other side; keeps its pitch, number and recording">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>
+              <span class="cal-wide-only cal-flip-label">Flip to bottom</span>
+            </button>
+            <button type="button" id="calNextNote" class="cal-btn cal-btn-secondary cal-next-btn" aria-label="Next note">
+              <span class="cal-wide-only">Next note</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <button type="button" id="deleteTonefieldBtn" class="cal-icon-btn cal-delete-btn" aria-label="Delete note" title="Delete note">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+            </button>
+            <button type="button" id="calNoteClose" class="cal-icon-btn cal-wide-only" aria-label="Close note settings">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+
+          <section id="calSoundRow" class="cal-section cal-sound" aria-label="Sound" hidden>
+            <h4>Sound</h4>
+            <p class="cal-sound-status" aria-live="polite"></p>
+            <div class="cal-sound-actions"></div>
+            <p class="cal-sound-message" aria-live="polite"></p>
+          </section>
+
+          <div id="calNoteMore" class="cal-note-more">
+            <section class="cal-section" aria-label="Pitch">
+              <h4>Pitch</h4>
+              <div class="cal-stepper">
+                <button type="button" id="calPitchDown" class="cal-btn cal-btn-secondary" aria-label="A semitone lower">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <output id="calPitchValue" aria-live="polite"></output>
+                <button type="button" id="calPitchUp" class="cal-btn cal-btn-secondary" aria-label="A semitone higher">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+              <label class="cal-field">Number
+                <select id="calNumberSelect"></select>
+              </label>
+            </section>
+
+            <section class="cal-section" aria-label="Shape">
+              <h4>Shape</h4>
+              <p id="calShapeHint" class="cal-hint" hidden></p>
+              <div id="calShapeFields">
+                <label class="cal-slider">Size
+                  <input type="range" id="calSizeInput" min="5" max="50" value="12">
+                  <output id="valSize">12</output>
+                </label>
+                <label class="cal-slider">Shape
+                  <input type="range" id="calShapeInput" min="-2" max="2" step="0.01" value="0" aria-describedby="valShape">
+                  <output id="valShape">1.00</output>
+                </label>
+                <label class="cal-slider">Rotation
+                  <input type="range" id="calRotInput" min="0" max="360" value="0">
+                  <output id="valRot">0°</output>
+                </label>
+              </div>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>

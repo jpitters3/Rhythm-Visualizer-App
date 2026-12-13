@@ -1,0 +1,20 @@
+  <!-- Lesson Save Changes Modal (js/lesson-settings.js) — shown instead of
+       the generic "Discard unsaved changes?" confirm whenever the grid
+       would be replaced while a course lesson is loaded. -->
+  <div id="lessonSaveChangesModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal lesson-save-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Save your changes to this lesson?</h2>
+        <button id="closeLessonSaveModal" class="close-btn">&times;</button>
+      </div>
+      <div class="lesson-save-body">
+        <p id="lessonSaveModalSubtitle" class="lesson-save-subtitle"></p>
+        <div id="lessonSaveDiffList" class="lesson-save-diff-list"></div>
+      </div>
+      <div class="modal-footer lesson-save-footer">
+        <button id="lessonSaveConfirmBtn" class="primary-btn">Save for this lesson</button>
+        <button id="lessonSaveDiscardBtn" class="danger-btn">Discard</button>
+        <button id="lessonSaveCancelBtn" class="text-btn">Cancel</button>
+      </div>
+    </div>
+  </div>

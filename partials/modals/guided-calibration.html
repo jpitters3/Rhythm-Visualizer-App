@@ -1,0 +1,19 @@
+  <!-- Guided Calibration Modal -->
+  <div id="guidedCalModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content">
+      <h2>Sensitivity Calibration</h2>
+      <p id="guidedCalInstruction">Strike this note when the circle turns green.</p>
+
+      <div class="calibration-guide">
+        <div id="guideNoteBox" class="guide-note-box" style="--cal-color: hsl(0, 70%, 50%)">D</div>
+        <div class="progress-bar-container">
+          <div id="guideProgress" class="progress-bar"></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="startGuidedBtn" class="primary-btn">Begin</button>
+        <button id="closeGuidedBtn" class="text-btn">Cancel</button>
+      </div>
+    </div>
+  </div>

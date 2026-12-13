@@ -1,0 +1,411 @@
+    <!-- FREE PLAY VIEW -->
+    <div id="view-studio" class="route-view active">
+      <!-- Subscription Expiry Banner -->
+      <div id="subscriptionBanner" class="shared-banner subscription-banner" style="display:none;">
+        <div class="shared-left">
+          <div class="shared-title" id="subscriptionBannerTitle"></div>
+          <div class="shared-sub" id="subscriptionBannerSub"></div>
+        </div>
+        <div class="shared-actions">
+          <button id="subscriptionBannerBtn" class="active">Renew Access</button>
+          <label id="subscriptionBannerDismissLabel" class="banner-dismiss-label" style="display:none;">
+            <input type="checkbox" id="subscriptionBannerDismiss" />
+            Don't show again
+          </label>
+          <button id="subscriptionBannerCloseBtn">Close</button>
+        </div>
+      </div>
+
+      <!-- Shared Pattern Banner -->
+      <div id="sharedBanner" class="shared-banner" style="display:none;">
+        <div class="shared-left">
+          <div class="shared-title">Viewing shared pattern</div>
+          <div class="shared-sub" id="sharedBannerSub"></div>
+        </div>
+
+        <div class="shared-actions">
+          <button id="sharedSaveCopyBtn" class="active" title="Save a copy to your patterns">Save a copy</button>
+          <button id="sharedExitBtn" title="Exit shared view">Close</button>
+        </div>
+      </div>
+
+      <!-- Guest Banner: warns before they invest effort that saving needs an account -->
+      <div id="guestBanner" class="shared-banner" style="display:none;">
+        <div class="shared-left">
+          <div class="shared-title">You're not signed in</div>
+          <div class="shared-sub">Create a free account to save what you compose here — otherwise it'll be lost when you leave.</div>
+        </div>
+
+        <div class="shared-actions">
+          <button id="guestBannerSignInBtn" class="active">Sign In</button>
+          <button id="guestBannerCloseBtn" title="Dismiss">Close</button>
+        </div>
+      </div>
+
+      <!-- Control buttons -->
+      <div id="primaryControlsWrapper" class="controls pattern-row player">
+        <div class="scrollable-controls-wrapper">
+          <div class="scroll-indicator left">◂</div>
+          <div class="controls-primary scrollable-controls-content" id="primaryControlsRow">
+            <button data-compose-only id="clearBtn-A" class="ctl-btn" title="Clear the grid">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>
+              <span class="ctl-label">Clear</span>
+            </button>
+            <button id="grooveBtn" title="Generate a random groove" style="display: none;">Give me a groove!</button>
+            <button data-compose-only id="labelNotationBtn" class="ctl-btn" title="Toggle label notation (Musical vs Numeric)">
+              <span class="ctl-glyph">1 2 3</span>
+              <span class="ctl-label">Notation</span>
+            </button>
+            <button id="gridBtn" style="display:none;" title="Toggle between 8th and 16th grid">8ths</button>
+            <button id="handBtn" style="display: none;" class="active"
+              title="Toggle left/right hand coloring">Left/Right:
+              Off</button>
+            <button data-compose-only id="stickingBtn" class="ctl-btn" title="Edit Sticking Mode: Click cells to toggle Hand (R/L)">
+              <span class="ctl-dots" aria-hidden="true"><span></span><span></span></span>
+              <span class="ctl-label">Sticking</span>
+            </button>
+            <button id="flipHandsBtn" style="display:none;"
+              title="Flip Remaining: Inverts hands from current selection onwards">🔁</button>
+            <!-- Kept (hidden) because dual mode state lives on it: saved two-grid phrases load and save Grid B through it -->
+            <button id="dualModeBtn" class="ctl-btn" title="Toggle Dual Grid Mode" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect></svg>
+              <span class="ctl-label">Dual grid</span>
+            </button>
+            <!-- Measure settings (beats × subdivision) moved into the transport
+                 bar's #transport-template — they're phrase-owned data (saved/
+                 restored with the pattern, just like BPM), not an editing tool
+                 or app preference, so they now live beside BPM instead of here. -->
+
+            <button data-compose-only id="undoBtn" class="ctl-btn ctl-desktop" data-undo title="Undo (Cmd+Z)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>
+              <span class="ctl-label">Undo</span>
+            </button>
+            <button id="redoBtn" title="Redo (Cmd+Shift+Z)" style="display:none;" disabled>↪️</button>
+            <!-- Microphone -->
+            <div class="dropdown">
+              <button id="micBtn" style="display:none;" class="secondary-btn" title="Toggle mic (Click) / Settings (Auto-open)">🎤</button>
+              <div id="micDropdownMenu" class="dropdown-content">
+                <div style="padding: 8px 12px;">
+                  <div class="setting-group" style="margin-bottom: 12px;">
+                    <label
+                      style="font-size: 13px; font-weight: 500; display:block; margin-bottom:4px;">Sensitivity</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <input type="range" id="micSensInput" min="0.01" max="0.3" step="0.01" value="0.05"
+                        style="width:100px;">
+                      <span id="sensVal" style="font-size:12px; font-family:monospace;">0.05</span>
+                    </div>
+                  </div>
+
+                  <div class="setting-group" style="margin-bottom:12px;">
+                    <label style="font-size: 13px; font-weight: 500; display:block; margin-bottom:4px;">Latency
+                      Comp</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <input type="range" id="micDelayInput" min="-100" max="100" step="1" value="0"
+                        style="width:100px;">
+                      <span id="delayVal" style="font-size:12px; font-family:monospace;">0ms</span>
+                    </div>
+                  </div>
+
+                  <button id="fullCalBtn" class="primary-btn" style="margin-bottom:8px; width: 100%;">Full Calibration
+                    (Recommended)</button>
+                  <button id="micCalBtn">1. Pitch Calibration</button>
+                  <button id="guidedCalBtn" style="margin-top:8px;">2. Sensitivity Calibration</button>
+                  <button id="advancedCalBtn" style="margin-top:8px;" title="Manually adjust note thresholds">3.
+                    Advanced
+                    Calibration</button>
+                </div>
+              </div>
+            </div>
+            <button data-compose-only id="zoomOutBtn" class="ctl-btn ctl-desktop" data-zoom-out title="Zoom out (fit more per row)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4M8 11h6"></path></svg>
+              <span class="ctl-label">Zoom out</span>
+            </button>
+            <button data-compose-only id="zoomInBtn" class="ctl-btn ctl-desktop" data-zoom-in title="Zoom in (fewer per row)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4M8 11h6M11 8v6"></path></svg>
+              <span class="ctl-label">Zoom in</span>
+            </button>
+            <button data-compose-only class="ctl-btn ctl-desktop" data-follow-toggle aria-pressed="true" title="Follow playback: scroll the grid with the music">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"></path><path d="M18 5v14M15 16l3 3 3-3"></path></svg>
+              <span class="ctl-label">Follow</span>
+            </button>
+            <button data-compose-only id="autoAdvanceBtn" class="auto-advance-btn ctl-btn ctl-desktop" aria-pressed="false" aria-label="Auto-advance"
+              title="Auto-advance: after writing a note, move to the next step (Alt = write without moving)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+              <span class="ctl-label">Advance</span>
+            </button>
+            <button data-compose-only id="presentBtn" class="ctl-btn" title="Toggle presentation mode (Esc exits)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"></path></svg>
+              <span class="ctl-label">Present</span>
+            </button>
+            <button class="ctl-btn ctl-mobile" data-chord-panel data-closes-controls title="Chords">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+              <span class="ctl-label">Chords</span>
+            </button>
+            <button data-compose-only class="ctl-btn ctl-mobile" data-pan-hero data-closes-controls title="Pan Hero">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+              <span class="ctl-label">Pan Hero</span>
+            </button>
+            <button data-compose-only class="ctl-btn ctl-mobile" data-play-along data-closes-controls title="Play Along">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="13" rx="2"></rect><rect x="14" y="3" width="7" height="13" rx="2"></rect><path d="M2 20h20"></path></svg>
+              <span class="ctl-label">Play Along</span>
+            </button>
+            <button class="ctl-btn" data-free-play data-closes-controls aria-pressed="false" title="Free play: just the handpan, no grid">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2"></path></svg>
+              <span class="ctl-label">Free play</span>
+            </button>
+            <a class="ctl-btn admin-only" style="display:none;" href="#listen" data-closes-controls title="Chord listen: play chords, see the progression">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"></path></svg>
+              <span class="ctl-label">Listen</span>
+            </a>
+            <a class="ctl-btn" href="#games" data-closes-controls title="Handpan Games">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5"></rect><path d="M8 11v3M6.5 12.5h3"></path><circle cx="15.5" cy="12" r="0.8" fill="currentColor"></circle><circle cx="17.5" cy="14" r="0.8" fill="currentColor"></circle></svg>
+              <span class="ctl-label">Games</span>
+            </a>
+            <button id="flipSideBtn" class="ctl-btn ctl-mobile" data-closes-controls style="display:none;" title="Flip to Bottom">
+              <span class="hp-flip-icon ctl-glyph">🔄</span>
+              <span class="hp-flip-label ctl-label">Flip to Bottom</span>
+            </button>
+
+            <div id="calibrationStatus" class="calibration-overlay" style="display:none;">
+              <div class="cal-progress-wrapper">
+                <svg class="cal-progress-svg" viewBox="0 0 36 36">
+                  <circle class="cal-circle-bg" cx="18" cy="18" r="16"></circle>
+                  <circle id="calProgressCircle" class="cal-circle-progress" cx="18" cy="18" r="16"></circle>
+                </svg>
+                <div class="cal-info">
+                  <span class="cal-label">Tap Note</span>
+                  <span id="targetNoteName" class="cal-note">Ding</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="scroll-indicator right">▸</div>
+        </div>
+      </div>
+      <div id="cwFreeplayOverlay" class="cw-studio-overlay" style="display:none;">
+        <div id="cw-progress-tracker" class="cw-progress-tracker">
+          <!-- Step 1 -->
+          <div class="cw-step-indicator" id="cw-step-1">
+            <div class="cw-step-dot active"></div>
+            <div class="cw-step-label active">Step 1</div>
+          </div>
+          <div class="cw-step-line" id="cw-line-1"></div>
+
+          <!-- Step 2 -->
+          <div class="cw-step-indicator" id="cw-step-2">
+            <div class="cw-step-dot"></div>
+            <div class="cw-step-label">Step 2</div>
+          </div>
+          <div class="cw-step-line" id="cw-line-2"></div>
+
+          <!-- Step 3 -->
+          <div class="cw-step-indicator" id="cw-step-3">
+            <div class="cw-step-dot"></div>
+            <div class="cw-step-label">Step 3</div>
+          </div>
+          <div class="cw-step-line" id="cw-line-3"></div>
+
+          <!-- Step 4 -->
+          <div class="cw-step-indicator" id="cw-step-4">
+            <div class="cw-step-dot"></div>
+            <div class="cw-step-label">Step 4</div>
+          </div>
+        </div>
+        <div class="cw-step-record"></div>
+      </div>
+
+
+
+      <!-- Grid -->
+      <div id="main" class="main">
+        <div class="left">
+          <div class="grid-phrase-name-row">
+            <button type="button" id="sidebarToggleBtn" class="phrase-sidebar-btn" data-action="toggle-last-sidebar" title="Course sidebar" aria-label="Toggle sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button>
+            <button type="button" id="gridPhraseNameBtn" class="grid-phrase-name-btn" title="Open or create a phrase" aria-label="Open or create a phrase">
+              <span id="gridPhraseName" class="grid-phrase-name">Untitled</span>
+              <svg class="grid-phrase-name-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <span class="grid-phrase-name-extras">
+              <span id="phraseSaveStatus" class="phrase-save-status" role="status" hidden></span>
+              <button id="quickSaveBtn" class="quick-save-btn" title="Save phrase" aria-label="Quick save">Save</button>
+              <span id="composerSaveStatus" class="composer-save-status"></span>
+            </span>
+          </div>
+          <!-- Mobile notation tools: size on the left, undo and measures on the right -->
+          <div class="notation-tools">
+            <div class="notation-size" role="group" aria-label="Grid size">
+              <button type="button" class="notation-icon-btn" data-zoom-out title="Smaller (fit more per row)" aria-label="Smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4M8 11h6"></path></svg></button>
+              <button type="button" class="notation-icon-btn" data-zoom-in title="Bigger (fewer per row)" aria-label="Bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4M8 11h6M11 8v6"></path></svg></button>
+            </div>
+            <button type="button" class="notation-follow-btn" data-follow-toggle aria-pressed="true" title="Follow playback: scroll the grid with the music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"></path><path d="M18 5v14M15 16l3 3 3-3"></path></svg><span>Follow</span></button>
+            <button type="button" id="autoAdvanceBtnMobile" class="auto-advance-btn notation-icon-btn notation-auto-advance" aria-pressed="false" aria-label="Auto-advance" title="Auto-advance: after writing a note, move to the next step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+            <div class="notation-tools-end">
+              <button type="button" class="notation-icon-btn notation-undo" data-undo title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg></button>
+              <button type="button" class="addMeasureBtn notation-measure-btn notation-measure-add" title="Add a new measure">+ Measure</button>
+              <button type="button" class="delMeasureBtn notation-measure-btn notation-measure-del" title="Delete active measure">− Measure</button>
+            </div>
+          </div>
+          <div id="measures" class="measures player" aria-label="Rhythm grid"></div>
+
+          <!-- Secondary Grid (Only shows in Dual Mode) -->
+          <div id="controls-B" class="controls secondary-controls" style="display:none;">
+            <div class="instance-label">Grid B</div>
+            <div id="mainTransport-B" class="transport-container" data-grid="B">
+              <!-- Will be populated by TransportUI -->
+            </div>
+            <button id="clearBtn-B" class="ctl-btn" title="Clear grid B">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>
+              <span class="ctl-label">Clear</span>
+            </button>
+          </div>
+          <div id="measures-B" class="measures secondary-measures" style="display:none;"
+            aria-label="Secondary rhythm grid">
+          </div>
+        </div>
+
+        <!-- Drag handle: mobile-only, resizes .handpan-panel's height (and,
+             via flex, how much of .left's grid is visible above it) -->
+        <div id="panelResizeHandle" class="panel-resize-handle" role="separator"
+          aria-orientation="horizontal" aria-label="Resize handpan and notation"
+          aria-valuemin="0" aria-valuemax="100" tabindex="0">
+          <div class="panel-resize-grip"></div>
+          <span class="panel-resize-hint" aria-hidden="true">Drag to resize</span>
+        </div>
+
+        <!-- HANDPAN OPTIONS -->
+        <div class="handpan-panel" aria-label="Handpan map">
+          <!-- TABS -->
+          <div class="handpan-tabs player">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <span class="handpan-tabs-label">Scale options</span>
+              <div class="tab-btn-row" style="display: flex; gap: 12px;">
+                <button class="tab-btn" data-tab="handpanSettingsDrawer" title="Scale settings" aria-label="Scale settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="6.5" r="1"></circle><circle cx="17" cy="14" r="1"></circle><circle cx="7" cy="14" r="1"></circle></svg></button>
+                <button class="tab-btn" data-chord-panel title="Chords" aria-label="Chords"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></button>
+                                <button data-compose-only class="tab-btn" data-pan-hero title="Pan Hero" aria-label="Pan Hero"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg></button>
+                <button data-compose-only class="tab-btn" data-play-along title="Play Along" aria-label="Play Along"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="13" rx="2"></rect><rect x="14" y="3" width="7" height="13" rx="2"></rect><path d="M2 20h20"></path></svg></button>
+                <button class="tab-btn" id="flipSideBtnDesktop" style="display:none;" title="Flip to Bottom">🔄</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB PANES (Moved to bottom of body for stacking context) -->
+
+          <!-- Slot for mobile controls/selection panels -->
+          <div id="panelControlsSlot"></div>
+
+          <!-- Mobile top row: scale pill (opens Settings), labels toggle -->
+          <div class="hp-top-row">
+            <button type="button" id="scalePillBtn" class="hp-corner-btn hp-scale-pill" title="Scale settings">
+              <span id="scalePillName" class="hp-scale-pill-name">D Kurd</span>
+              <span id="scalePillCount" class="hp-scale-pill-count">9 notes</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="labelModeToggle" class="hp-label-toggle" role="group" aria-label="Note labels">
+              <button type="button" data-label="Numbers" title="Show note numbers">123</button>
+              <button type="button" data-label="Pitches" title="Show note names">C D</button>
+            </div>
+          </div>
+
+          <!-- HANDPAN WRAP -->
+          <div class="handpan-wrap" id="handpanWrap">
+            <div id="handpanLoading" class="hp-loading-overlay">
+              <div class="hp-loader"></div>
+              <span>Loading Scale...</span>
+            </div>
+
+            <img id="handpanImg" class="handpan-img" src="./assets/images/handpan-for-groovepan.png"
+              alt="Handpan note layout" />
+            <div class="handpan-overlay" id="handpanOverlay"></div>
+          </div>
+
+          <!-- DUAL VIEW: BOTTOM WRAP -->
+          <div class="handpan-wrap" id="handpanWrapBottom" style="display:none; margin-top: 5px;">
+            <img id="handpanImgBottom" class="handpan-img" src="" alt="Handpan Bottom" />
+            <div class="handpan-overlay" id="handpanOverlayBottom"></div>
+          </div>
+          <div id="ghostNoteSection" class="under-handpan pill-group player">
+            <button type="button" class="free-play-exit" data-free-play aria-pressed="false">Exit free play</button>
+            <div class="ghost-pill">
+              <button id="ghostBackBtn" title="Move caret left" aria-label="Move caret left" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+              <button id="ghostBtn" title="Place ghost note" disabled><img src="./assets/images/ghost.png" /></button>
+              <button id="ghostFwdBtn" title="Move caret right" aria-label="Move caret right" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+            </div>
+            <button id="mobileControlsBtn" class="mobile-controls-btn hp-controls-btn" aria-label="Controls" title="Controls">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="18" x2="20" y2="18"></line>
+                <circle cx="8" cy="6" r="2" fill="currentColor" stroke="none"></circle>
+                <circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"></circle>
+                <circle cx="10" cy="18" r="2" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </button>
+            <div id="aiFabMobile" class="ai-fab" data-action="toggle-ai" title="AI Assistant">
+              <svg viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z" /></svg>
+            </div>
+          </div>
+
+          <!-- PLAYBACK MENU -->
+          <div id="virtualHandpanPlaybackControls" class="transport-container" data-grid="A">
+            <!-- Will be populated by TransportUI -->
+          </div>
+
+          <!-- PLAYBACK MENU -->
+
+          <!-- Lesson Player -->
+
+        </div>
+      </div>
+
+      <!-- Measure Actions -->
+      <div class="grid-bottom-row player">
+        
+        <div data-compose-only class="measure-tools" id="measureTools">
+          <div class="measure-group desktop-only"
+            style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
+            <span class="measure-tools-label">Measures</span>
+            <div style="display: flex; gap: 4px;">
+              <button id="addMeasureBtn" class="addMeasureBtn" title="Add a new measure">＋</button>
+              <button id="delMeasureBtn" class="delMeasureBtn" title="Delete active measure">−</button>
+            </div>
+          </div>
+
+          <div id="selectionMenuColumn" class="selection-menu-column">
+            <div id="selectionToolsWrapper" class="scrollable-controls-wrapper">
+              <div class="scroll-indicator left">◂</div>
+              <div id="selectionTools" class="selection-group scrollable-controls-content">
+                <div class="separator"></div>
+                <span id="selBarText" class="sel-bar-text">0 selected</span>
+                <button id="selCopyBtn">Copy</button>
+                <button id="selDuplicateBtn">Duplicate</button>
+                <button id="selPasteBtn" disabled>Paste</button>
+                <button id="selDeleteBtn">Delete</button>
+                <button id="selCancelBtn">Cancel</button>
+                <button class="auto-advance-btn ctl-btn" aria-pressed="false" title="Auto-advance: after writing a note, move to the next step" aria-label="Auto-advance">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                </button>
+              </div>
+              <div class="scroll-indicator right">▸</div>
+            </div>
+            <div id="insertMeasureRow" class="selection-group insert-measure-row">
+              <div class="insert-measure-pair">
+                <button id="selInsertAboveBtn" class="ctl-btn">+ Insert measure above</button>
+                <button id="selInsertBelowBtn" class="ctl-btn">+ Insert measure below</button>
+              </div>
+              <button id="selDeleteMeasureBtn" class="sel-delete-measure-btn ctl-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>Delete measure</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-transport">
+          <div id="mainTransport-A" class="transport-container" data-grid="A">
+            <!-- Will be populated by TransportUI -->
+          </div>
+        </div>
+        
+      </div>
+
+
+    </div><!-- End view-studio -->

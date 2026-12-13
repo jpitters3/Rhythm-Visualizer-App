@@ -1,0 +1,31 @@
+    <!-- COMMUNITY VIEW -->
+    <div id="view-community" class="route-view community-view">
+      <div class="community-view-inner">
+        <div class="feed-main-header">
+          <div class="feed-nav-group">
+            <button id="navDiscussionBtn" class="feed-main-tab active">Discussion</button>
+            <button id="navCompositionsBtn" class="feed-main-tab">Compositions</button>
+          </div>
+        </div>
+
+        <!-- COMPOSITIONS VIEW -->
+        <div id="compositionsView" class="feed-view" style="display:none;">
+          <div class="feed-filters">
+            <button class="feed-filter-tab active" data-filter="newest">Newest</button>
+            <button class="feed-filter-tab" data-filter="top">Top Rated</button>
+            <button class="feed-filter-tab" data-filter="mine">My Shares</button>
+          </div>
+          <div id="feedGrid" class="feed-grid">
+            <div class="loading-spinner">Loading...</div>
+          </div>
+        </div>
+
+        <!-- DISCUSSION VIEW -->
+        <div id="discussionView" class="feed-view active">
+          <div id="createPostContainer" class="create-post-container"></div>
+          <div id="postsFeed" class="posts-feed">
+            <div class="loading-spinner">Loading discussion...</div>
+          </div>
+        </div>
+      </div>
+    </div> <!-- END view-community -->

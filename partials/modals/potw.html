@@ -1,0 +1,70 @@
+  <!-- POTW MODAL -->
+  <div id="potwModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content potw-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Pattern of the Week</h2>
+        <button class="close-modal-btn" id="closePotwBtn">&times;</button>
+      </div>
+
+      <!-- TABS -->
+      <div class="potw-tabs">
+        <button class="potw-tab active" data-tab="potwSchedule">Schedule</button>
+        <button class="potw-tab" data-tab="potwManage">Manage & History</button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- SCHEDULE TAB -->
+        <div id="potwSchedule" class="potw-tab-content active">
+          <div class="potw-section">
+            <h3>Schedule Weekly Pattern</h3>
+            <p class="desc">Select a pattern from your saved library to feature.</p>
+
+            <div class="form-group">
+              <label>Saved Pattern</label>
+              <select id="potwPatternSelect" class="full-width">
+                <option value="">Loading...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Launch Date</label>
+              <input type="date" id="potwLaunchDate" class="full-width" />
+            </div>
+
+            <div class="form-group">
+              <label>Difficulty (1-10)</label>
+              <input type="number" id="potwDifficulty" min="1" max="10" value="5" class="full-width" />
+            </div>
+
+            <div class="form-group">
+              <label>Description</label>
+              <textarea id="potwDesc" rows="3" placeholder="Why is this pattern cool?"></textarea>
+            </div>
+
+            <button id="potwScheduleBtn" class="primary-btn full-width">Schedule Pattern</button>
+            <div id="potwStatus" class="status-msg"></div>
+          </div>
+        </div>
+
+        <!-- MANAGE TAB -->
+        <div id="potwManage" class="potw-tab-content">
+          <div class="potw-section">
+            <h3>Upcoming Patterns</h3>
+            <div id="potwUpcomingList" class="potw-list">Loading...</div>
+          </div>
+
+          <div class="potw-section">
+            <h3>Active Now</h3>
+            <div id="potwActiveList" class="potw-list">Loading...</div>
+          </div>
+
+          <div class="potw-section">
+            <h3>History</h3>
+            <div id="potwHistoryList" class="potw-list">Loading...</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,46 @@
+  <!-- Student Assignments Inbox Modal -->
+  <div id="studentAssignmentsModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal student-inbox-modal">
+
+      <div class="modal-header">
+        <h2 class="modal-title">My Assignments</h2>
+        <button id="closeStudentAssignmentsModal" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- List view -->
+      <div id="studentInboxListView" class="student-inbox-list-view">
+        <div id="studentInboxList" class="student-inbox-list"></div>
+      </div>
+
+      <!-- Detail view (hidden until an assignment is opened) -->
+      <div id="studentInboxDetailView" class="student-inbox-detail-view" hidden>
+        <div class="student-inbox-detail-header">
+          <button id="studentInboxBackBtn" class="student-inbox-back-btn">← Back</button>
+          <h3 id="studentInboxDetailTitle"></h3>
+        </div>
+
+        <div class="student-inbox-scroll-body">
+          <p id="studentInboxDetailDesc" class="student-inbox-detail-desc"></p>
+
+          <div id="studentInboxDetailVideo" class="student-inbox-video-container" hidden></div>
+
+          <div id="studentInboxPhraseRef" hidden></div>
+
+          <div id="studentInboxItemsList" class="student-inbox-items-list"></div>
+
+          <!-- Teacher feedback (shown when reviewed) -->
+          <div id="studentInboxFeedbackSection" class="student-inbox-feedback-section" hidden>
+            <div class="student-inbox-feedback-label">Teacher Feedback</div>
+            <div id="studentInboxFeedbackText" class="student-inbox-feedback-text"></div>
+          </div>
+        </div>
+
+        <div class="student-inbox-detail-footer">
+          <span id="studentInboxSaveStatus" class="asgn-save-status"></span>
+          <button id="studentInboxSaveBtn" class="secondary-btn">Save</button>
+          <button id="studentInboxSubmitBtn" class="primary-btn">Submit</button>
+        </div>
+      </div>
+
+    </div>
+  </div>

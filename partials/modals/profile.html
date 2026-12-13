@@ -1,0 +1,34 @@
+  <!-- Profile Editor Modal -->
+  <div id="profileModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal">
+      <div class="profile-header">
+        <h3>👤 Edit Profile</h3>
+        <button id="closeProfileBtn" class="close-btn">&times;</button>
+      </div>
+      <div id="profileError" class="profile-error" style="display: none;"></div>
+      <div class="profile-content">
+        <div class="profile-form-group">
+          <label for="profileFirstName">First Name</label>
+          <input type="text" id="profileFirstName" maxlength="30" placeholder="e.g. John">
+        </div>
+
+        <div class="profile-form-group">
+          <label for="profileLastName">Last Name</label>
+          <input type="text" id="profileLastName" maxlength="30" placeholder="e.g. Doe">
+        </div>
+
+        <div class="profile-form-group">
+          <label for="profileUsername">Username</label>
+          <input type="text" id="profileUsername" maxlength="20" placeholder="e.g. RhythmMaster">
+        </div>
+
+        <div class="profile-form-group">
+          <label for="profileBio">Bio</label>
+          <textarea id="profileBio" maxlength="150" placeholder="Tell us about your rhythm journey..."></textarea>
+        </div>
+        <div class="profile-actions">
+          <button id="saveProfileBtn">Save Profile</button>
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,79 @@
+    <!-- DASHBOARD VIEW (logged-in) -->
+    <div id="view-dashboard" class="route-view" style="display: none;">
+
+      <!-- Teacher "viewing as student" banner -->
+      <div id="dashViewingBanner" class="dash-viewing-banner" hidden>
+        <span>Viewing as <strong id="dashViewingName"></strong></span>
+        <button id="dashViewingExitBtn" class="dash-viewing-exit">Exit</button>
+      </div>
+
+      <!-- Main dashboard content -->
+      <div class="dash-content">
+
+        <!-- Greeting -->
+        <div class="dash-greeting">
+          <h1>Hey, <span id="dashGreetName">there</span></h1>
+          <a href="#studio" class="dash-studio-btn">Studio</a>
+        </div>
+
+        <!-- Current Assignment (hero) -->
+        <section class="dash-section dash-section--assignment">
+          <div class="dash-section-header">
+            <h2 class="dash-section-title">Current Assignment</h2>
+          </div>
+          <div id="dashAssignmentCard"></div>
+        </section>
+
+        <!-- Goals -->
+        <section id="dashGoals" class="dash-section dash-section--goals">
+          <div class="dash-section-header">
+            <h2 class="dash-section-title">Your Goals</h2>
+            <button class="dash-section-edit-btn" id="dashGoalsEditBtn">Edit</button>
+          </div>
+          <div id="dashGoalsContent" class="dash-goals-grid"></div>
+        </section>
+
+        <!-- Practice Plan -->
+          <section id="dashPracticePlan" class="dash-section dash-section--practice">
+            <div class="dash-section-header">
+              <h2 class="dash-section-title">Practice Plan</h2>
+              <button class="dash-section-link" id="dashPracticeLink">View all</button>
+            </div>
+            <button type="button" id="dashRemindersBtn" class="reminders-cta-btn">Set Reminders</button>
+            <div id="dashPracticeContent" class="dash-practice-list"></div>
+          </section>
+
+          <!-- Active Courses -->
+          <section id="dashCourses" class="dash-section dash-section--courses">
+            <div class="dash-section-header">
+              <h2 class="dash-section-title">Active Courses</h2>
+            </div>
+            <div id="dashCoursesContent" class="dash-courses-list"></div>
+          </section>
+
+        <!-- Daily Quote -->
+        <div class="dash-quote">
+          <p id="dashQuoteText" class="dash-quote-text"></p>
+          <p id="dashQuoteAuthor" class="dash-quote-author"></p>
+        </div>
+
+      </div>
+
+      <!-- Goals edit modal -->
+      <div id="dashGoalsModal" class="dash-goals-modal" hidden>
+        <div class="dash-goals-modal-box">
+          <h3>Set Your Goals</h3>
+          <label class="dash-goals-label">Dream Goal</label>
+          <p class="dash-goals-hint">Where do you ultimately want to go with handpan?</p>
+          <textarea id="dashDreamGoalInput" class="dash-goals-textarea" rows="3" maxlength="500" placeholder="e.g. Play a live concert for 500 people"></textarea>
+          <label class="dash-goals-label">Current Short-Term Goal</label>
+          <p class="dash-goals-hint">What are you working toward right now?</p>
+          <textarea id="dashShortGoalInput" class="dash-goals-textarea" rows="3" maxlength="500" placeholder="e.g. Master the alternating hand pattern at 80 BPM"></textarea>
+          <div class="dash-goals-modal-actions">
+            <button id="dashGoalsCancelBtn" class="dash-goals-cancel-btn">Cancel</button>
+            <button id="dashGoalsSaveBtn" class="dash-goals-save-btn">Save Goals</button>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- END view-dashboard -->

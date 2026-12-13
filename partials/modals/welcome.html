@@ -1,0 +1,80 @@
+  <!-- Getting Started Modal -->
+  <div id="welcomeModal" class="modal-overlay dark-bg" aria-hidden="true">
+    <div class="modal welcome-modal">
+      <div class="welcome-modal-actions">
+        <button class="welcome-auth-btn" id="welcomeAuthBtn" aria-label="Sign in or out"></button>
+        <button class="welcome-mute-btn" id="welcomeMuteBtn" aria-label="Mute preview">🔊</button>
+        <button class="welcome-close-btn" id="welcomeCloseBtn" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Authenticated: Dashboard -->
+      <div id="welcomeDashboard" class="welcome-dashboard" style="display:none;">
+        <div class="welcome-dashboard-header">
+          <h2 style="color: white;">Dashboard</h2>
+          <hr/>
+          <p><span class="welcome-heading">Welcome back, </span><span id="welcomeGreetName" class="welcome-heading"></span></p>
+        </div>
+        <div class="welcome-dashboard-body">
+          <!-- Handpan preview -->
+          <div class="welcome-hp-preview">
+            <div class="welcome-hp-wrap">
+              <img class="welcome-hp-img" src="./public/assets/images/handpan-for-groovepan.png" alt="">
+              <div class="welcome-hp-overlay" id="welcomeHpOverlay"></div>
+            </div>
+          </div>
+          <!-- Sections -->
+          <div class="welcome-dashboard-sections">
+            <div class="welcome-section">
+              <div class="welcome-section-label">Recent Phrases</div>
+              <div class="welcome-section-items" id="dashRecentPhrases"></div>
+            </div>
+            <div class="welcome-section">
+              <div class="welcome-section-label">Continue Learning</div>
+              <div class="welcome-section-items" id="dashRecentCourses"></div>
+            </div>
+            <div class="welcome-section">
+              <div class="welcome-section-label">Continue Practicing</div>
+              <div class="welcome-section-items" id="dashRecentPractice"></div>
+            </div>
+          </div>
+        </div>
+        <div class="welcome-dashboard-footer">
+          <label class="welcome-nowelcome-label">
+            <input type="checkbox" id="welcomeNoShowCheck"> Don't show Dashboard when app loads
+          </label>
+        </div>
+      </div>
+
+      <!-- Unauthenticated: Full-width decorative background + tutorial video -->
+      <div id="welcomeVideoPreview" class="welcome-video-preview">
+        <div class="welcome-title-block">
+          <h2 class="welcome-heading">Welcome to Panafide</h2>
+          <p class="welcome-subheading">Your creative space for handpan composition</p>
+        </div>
+        <div id="welcomeVideo" class="welcome-video-player">
+          <button class="welcome-play-btn" id="welcomePlayBtn" aria-label="Play Getting Started video">
+            <div class="welcome-play-icon">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </div>
+            <span>Watch: Getting Started</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div id="welcomeOptions" class="welcome-options">
+        <button id="newPhraseWelcomeBtn" class="welcome-btn welcome-btn--primary">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Phrase
+        </button>
+        <button id="coursesWelcomeBtn" class="welcome-btn welcome-btn--ghost">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Courses
+        </button>
+        <button id="justPlayWelcomeBtn" class="welcome-btn welcome-btn--ghost">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Just Play
+        </button>
+      </div>
+    </div>
+  </div>

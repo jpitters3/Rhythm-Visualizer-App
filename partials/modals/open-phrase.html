@@ -1,0 +1,19 @@
+  <!-- OPEN PHRASE MODAL -->
+  <div id="openPhraseModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content open-phrase-modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Open Phrase</h3>
+        <button class="close-modal-btn">&times;</button>
+      </div>
+      <div class="open-phrase-search">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="phraseSearchInput" placeholder="Search phrases…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="open-phrase-create-row">
+        <button id="openPhraseCreateBtn" class="primary-btn">+ Create New Phrase</button>
+      </div>
+      <div id="phraseList" class="phrase-list"></div>
+    </div>
+  </div>

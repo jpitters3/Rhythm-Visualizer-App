@@ -1,0 +1,42 @@
+  <!-- Calibration Profiles Modal -->
+  <div id="calProfilesModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2>Calibration Profiles</h2>
+        <button id="closeCalProfilesBtn" class="close-btn">&times;</button>
+      </div>
+      <div style="padding: 20px 24px;">
+        <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin: 0 0 16px;">
+          Profiles store per-note sensitivities for a specific mic and room. Activate a profile to load its settings,
+          then use <strong>Advanced Calibration</strong> from the 🎤 mic menu to fine-tune it.
+        </p>
+        <div id="calProfilesList" class="cp-list"></div>
+      </div>
+      <div class="modal-actions" style="padding: 12px 24px; border-top: 1px solid var(--panel-border);">
+        <button id="calProfileCreateBtn" class="primary-btn">+ Save Current Settings as Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Name / Rename Sub-Modal -->
+  <div id="cpNameModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content" style="max-width: 380px;">
+      <div class="modal-header">
+        <h2 id="cpNameModalTitle">New Profile</h2>
+      </div>
+      <div style="padding: 20px 24px;">
+        <div style="margin-bottom: 14px;">
+          <label for="cpMicInput" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px;">Mic / Device Name</label>
+          <input type="text" id="cpMicInput" class="cp-text-input" placeholder="e.g. Yeti, Built-in, AirPods" autocomplete="off" />
+        </div>
+        <div>
+          <label for="cpLocInput" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px;">Location</label>
+          <input type="text" id="cpLocInput" class="cp-text-input" placeholder="e.g. Living Room, Studio, Bedroom" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-actions" style="padding: 12px 24px; border-top: 1px solid var(--panel-border);">
+        <button id="cpNameCancelBtn" class="secondary-btn">Cancel</button>
+        <button id="cpNameSaveBtn" class="primary-btn">Save Profile</button>
+      </div>
+    </div>
+  </div>

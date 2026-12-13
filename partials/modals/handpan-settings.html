@@ -1,0 +1,74 @@
+  <div id="handpanSettingsDrawer" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content hp-drawer-modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Settings</h3>
+        <button class="close-modal-btn">&times;</button>
+      </div>
+      <div class="drawer-content">
+        <div class="setting-row">
+          <label class="setting-label" for="scaleSelect">Scale</label>
+          <div class="setting-scale-controls">
+            <select id="scaleSelect" title="Choose your handpan scale"></select>
+            <button id="settingsMyHandpansBtn" type="button" class="secondary-btn small-btn">My Handpans</button>
+          </div>
+        </div>
+        <span id="scaleStatus" class="setting-note" style="display:none;"></span>
+
+        <div class="setting-row">
+          <label class="setting-label" for="handpanColorSelect">Color</label>
+          <select id="handpanColorSelect" title="Choose your handpan color">
+            <option value="Bronze">Bronze</option>
+            <option value="Sketch">Sketch</option>
+          </select>
+        </div>
+
+        <label class="setting-row setting-toggle" for="showOctaveCheck" id="showOctaveRow" style="display:none;">
+          <span class="setting-label">Show octaves</span>
+          <span class="ui-switch">
+            <input type="checkbox" id="showOctaveCheck" />
+            <span class="ui-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <label class="setting-row setting-toggle" for="chordShapeToggle">
+          <span class="setting-label">Show chord shapes</span>
+          <span class="ui-switch">
+            <input type="checkbox" id="chordShapeToggle" />
+            <span class="ui-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <label class="setting-row setting-toggle" for="vHandsToggle">
+          <span class="setting-label">Show ghost hands</span>
+          <span class="ui-switch">
+            <input type="checkbox" id="vHandsToggle" checked />
+            <span class="ui-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <div class="setting-row setting-sub" id="vHandsStyleRow">
+          <label class="setting-label" for="vHandsStyleSelect">Ghost hands style</label>
+          <select id="vHandsStyleSelect" title="Orb markers or illustrated hands">
+            <option value="orbs">Orbs</option>
+            <option value="hands">Hands</option>
+          </select>
+        </div>
+
+        <label class="setting-row setting-toggle setting-sub" for="ghostNotesToggle" id="ghostNotesRow">
+          <span class="setting-label">Play ghost notes</span>
+          <span class="ui-switch">
+            <input type="checkbox" id="ghostNotesToggle" title="Play a soft touch sound and highlight the T tonefield on empty steps" />
+            <span class="ui-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <!-- Customize (was its own drawer) -->
+        <div id="hpCustomizeControls" class="hp-customize">
+          <div class="hp-customize-title">Customize</div>
+          <button id="calBtn" class="secondary-btn small-btn">Adjust Tonefields</button>
+          <button id="calibrateHandpanBtn" class="secondary-btn small-btn">Calibrate Handpan</button>
+          <button id="buildScaleBtn" class="primary-btn small-btn">Build Custom Handpan</button>
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,32 @@
+  <!-- Exercise Detail Modal -->
+  <div id="exerciseModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal exercise-detail-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="exerciseModalTitle"></h2>
+        <button id="exerciseModalClose" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="exercise-modal-body">
+        <div id="exerciseModalVideo" class="exercise-modal-video" hidden></div>
+        <p id="exerciseModalDesc" class="exercise-modal-desc"></p>
+        <div class="exercise-bpm-section">
+          <div class="exercise-bpm-label">Target BPM</div>
+          <div class="exercise-bpm-controls">
+            <button class="bpm-adj-btn" id="exBpmMinus" aria-label="Decrease BPM">−</button>
+            <span class="bpm-value" id="exBpmValue">90</span>
+            <button class="bpm-adj-btn" id="exBpmPlus" aria-label="Increase BPM">+</button>
+            <button class="bpm-check-btn" id="exBpmCheck" aria-label="Mark BPM as achieved">✓</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise-modal-footer">
+        <button id="exerciseModalStudioBtn" class="secondary-btn" hidden>Open in Studio</button>
+        <button id="exerciseModalAddToPlanBtn" class="secondary-btn">+ Add to Plan</button>
+        <div class="exercise-modal-status-group">
+          <button class="exercise-modal-status-btn" data-status="working_on_it">Working On It</button>
+          <button class="exercise-modal-status-btn" data-status="completed">Completed ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>

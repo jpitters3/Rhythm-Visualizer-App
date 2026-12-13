@@ -1,0 +1,55 @@
+  <!-- Song Composer Sidebar -->
+  <div id="composerSidebar" class="sidebar composer-sidebar" aria-hidden="true" data-panel-type="sidepanel">
+    <div class="sidebar-header">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="17" r="2.5"></circle><path d="M9.5 17V5l10-2v12"></path><circle cx="17" cy="15" r="2.5"></circle><path d="M9.5 9l10-2"></path></svg>Song Composer</h3>
+      <button id="closeComposerSidebar" class="close-btn">&times;</button>
+    </div>
+    <!-- Shared composition banner (shown when viewing via share link) -->
+    <div id="sharedCompBanner" class="shared-banner" style="display:none;">
+      <div class="shared-left">
+        <div class="shared-title">Viewing shared composition</div>
+        <div class="shared-sub" id="sharedCompBannerSub"></div>
+      </div>
+      <div class="shared-actions">
+        <button id="sharedCompAddBtn" class="active" title="Add a copy to your composer">Add to my Composer</button>
+        <button id="sharedCompExitBtn" title="Exit shared view">Exit</button>
+      </div>
+    </div>
+    <div class="composer-toolbar">
+      <button id="newCompositionBtn" class="primary-btn composer-new-btn">+ New Composition</button>
+    </div>
+    <div id="compositionList" class="composition-list">
+      <p class="loading">Loading...</p>
+    </div>
+    <!-- Playback bar -->
+    <div id="composerPlaybar" class="composer-playbar" style="display:none;" aria-hidden="true">
+      <div class="playbar-info">
+        <span id="composerPlaybarTitle" class="playbar-title"></span>
+        <span id="composerPlaybarSection" class="playbar-section"></span>
+      </div>
+      <div id="composerSeekRow" class="playbar-seek-row" style="display:none;">
+        <span id="composerSeekCurrent" class="playbar-time">0:00</span>
+        <input id="composerSeekBar" type="range" min="0" max="100" value="0" step="0.1" class="playbar-seek">
+        <span id="composerSeekDuration" class="playbar-time">0:00</span>
+      </div>
+      <!-- Trim panel — replaces seek row + controls when active -->
+      <div id="composerTrimPanel" class="composer-trim-panel" style="display:none;">
+        <canvas id="composerWaveform" class="trim-waveform"></canvas>
+        <div class="trim-times">
+          <span id="trimStartDisplay" class="trim-time">0:00</span>
+          <span class="trim-hint">drag handles to trim</span>
+          <span id="trimEndDisplay" class="trim-time">0:00</span>
+        </div>
+        <div class="trim-actions">
+          <button id="trimCancelBtn" class="trim-btn">Cancel</button>
+          <button id="trimPreviewBtn" class="trim-btn">▶ Preview</button>
+          <button id="trimApplyBtn" class="trim-btn trim-btn-primary">Apply</button>
+        </div>
+      </div>
+      <div class="playbar-controls">
+        <button id="composerPrevBtn" title="Previous section">⏮</button>
+        <button id="composerPlayBtn" title="Toggle playback">▶</button>
+        <button id="composerNextBtn" title="Next section">⏭</button>
+      </div>
+    </div>
+  </div>

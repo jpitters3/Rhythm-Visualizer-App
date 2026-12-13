@@ -1,0 +1,47 @@
+  <!-- Games Selection Modal -->
+  <div id="gameSelectionModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content coaching-results-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">⚄ Games Mode</h2>
+        <button class="close-modal-btn" id="closeGameSelectionBtn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 20px 0;">
+        <p style="color: var(--text-secondary); margin-bottom: 24px;">Select a game to start playing with your
+          handpan!
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <!-- Simon Game Card -->
+          <div
+            style="background: rgba(255,255,255,0.05); border: 1px solid var(--accent-glow); border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 20px; cursor: pointer; transition: all 0.2s ease;"
+            onclick="document.getElementById('startGameSimon').click()">
+            <div
+              style="font-size: 40px; background: rgba(79, 70, 229, 0.1); width: 80px; height: 80px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+              🔁</div>
+            <div style="flex: 1;">
+              <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700;">Simon</h3>
+              <p style="margin: 0; font-size: 14px; color: var(--text-secondary); line-height: 1.4;">Watch the app
+                play
+                a sequence, then mimic it back. Each success adds a note!</p>
+            </div>
+            <button id="startGameSimon" class="primary-btn"
+              style="height: 40px; padding: 0 20px; font-weight: 700;">Play</button>
+          </div>
+
+          <!-- Coming Soon Card -->
+          <div
+            style="background: rgba(255,255,255,0.02); border: 1px dashed var(--panel-border); border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 20px; opacity: 0.6;">
+            <div
+              style="font-size: 40px; background: rgba(255, 255, 255, 0.05); width: 80px; height: 80px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+              ⚡</div>
+            <div style="flex: 1;">
+              <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700;">Speed Test</h3>
+              <p style="margin: 0; font-size: 14px; color: var(--text-secondary); line-height: 1.4;">Coming soon: How
+                many notes can you play in 30 seconds?</p>
+            </div>
+            <button class="secondary-btn" disabled style="height: 40px; padding: 0 20px;">Locked</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

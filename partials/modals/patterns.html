@@ -1,0 +1,19 @@
+  <!-- Patterns Modal (browse Pattern Mini-Courses — reuses the Marketplace's
+       .market-* card/grid CSS and courses.js unlock/archive/activate flow) -->
+  <div id="patternsModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal marketplace-modal">
+      <div class="market-header">
+        <h2 class="market-title">Patterns</h2>
+        <button id="closePatternsBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="market-subtitle">Bite-sized pattern mini-courses, organized by category.</div>
+      <div class="patterns-scale-row">
+        <label for="patternsScaleSelect">My scale</label>
+        <select id="patternsScaleSelect" class="hp-input"><!-- Populated by patterns-modal.js --></select>
+      </div>
+      <div id="patternsCategoryPills" class="patterns-category-pills"></div>
+      <div id="patternsGrid" class="market-grid">
+        <div class="loading-spinner">Loading patterns...</div>
+      </div>
+    </div>
+  </div>

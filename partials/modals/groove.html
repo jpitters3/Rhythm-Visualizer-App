@@ -1,0 +1,38 @@
+  <!-- Groove Generator Modal -->
+  <div id="grooveModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-title">Give me a groove!</div>
+      <div class="modal-subtitle">Choose accents, or leave as Auto and hit Go.</div>
+
+      <select id="complexitySelect" title="Groove complexity">
+        <option value="1" selected>Simple</option>
+        <option value="2">Groovy</option>
+        <option value="3">Wild</option>
+        <option value="R">Completely Random</option>
+      </select>
+
+      <div class="modal-grid">
+        <label class="modal-row">
+          <span>Ding accents</span>
+          <input id="dingCount" type="number" min="0" max="8" placeholder="Auto" />
+        </label>
+
+        <label class="modal-row">
+          <span>Tak accents</span>
+          <input id="takCount" type="number" min="0" max="8" placeholder="Auto" />
+        </label>
+
+        <label class="modal-row">
+          <span>Slap accents</span>
+          <input id="slapCount" type="number" min="0" max="8" placeholder="Auto" />
+        </label>
+      </div>
+
+      <div class="modal-hint" id="grooveHint"></div>
+
+      <div class="modal-actions">
+        <button id="grooveCancel">Cancel</button>
+        <button id="grooveGo" class="active">Go!</button>
+      </div>
+    </div>
+  </div>

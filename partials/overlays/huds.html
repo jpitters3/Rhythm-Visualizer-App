@@ -1,0 +1,29 @@
+  <!-- Games HUD -->
+  <div id="gameHUD" class="coaching-hud game-hud" style="display:none;">
+    <button id="closeGameHUDBtn" class="close-hud-btn" title="Close">×</button>
+    <div class="hud-score">
+      <span class="hud-label">Level</span>
+      <span id="gameLevel" class="hud-value">1</span>
+    </div>
+    <div class="hud-notes">
+      <span class="hud-label" style="font-size: 0.8em; opacity: 0.7; margin-bottom: 2px;">Streak</span>
+      <span id="gameStreak" class="hud-value" style="color: var(--primary);">0</span>
+    </div>
+    <button id="startGameBtn" class="hud-stop"
+      style="background-color: var(--success); margin-bottom: 8px;">Start</button>
+    <button id="stopGameBtn" class="hud-stop">Exit Game</button>
+  </div>
+
+  <!-- Calibration HUD -->
+  <div id="calibrationHUD" class="coaching-hud calibration-hud" style="display:none;">
+    <button id="closeCalibrationHUDBtn" class="close-hud-btn" title="Close">×</button>
+    <div class="hud-score">
+      <span class="hud-label">Calibration</span>
+      <span id="calibrationMode" class="hud-value">Review</span>
+    </div>
+    <div class="hud-notes">
+      <span class="hud-label" style="font-size: 0.8em; opacity: 0.7; margin-bottom: 2px;">Long-press steps to view
+        logs</span>
+    </div>
+    <button id="exitCalibrationBtn" class="hud-stop">Exit Calibration</button>
+  </div>

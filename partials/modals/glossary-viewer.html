@@ -1,0 +1,41 @@
+  <!-- Glossary Viewer Modal (Student Facing) -->
+  <div id="glossaryViewerModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content coaching-results-modal"
+      style="max-width: 650px; padding: 0; overflow: hidden; background: rgba(var(--panel-rgb), 0.95);">
+      <div
+        style="position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--panel-border); padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; z-index: 10;">
+        <div style="font-size: 12px; font-weight: 800; letter-spacing: 2px; color: #8b5cf6; text-transform: uppercase;">
+          Glossary</div>
+        <button class="close-modal-btn" id="closeGlossaryViewerBtn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 30px; max-height: 75vh; overflow-y: auto;">
+        <h1 id="gvTitle"
+          style="font-size: 36px; font-weight: 800; margin: 0 0 20px 0; color: var(--text); letter-spacing: -0.5px;">
+          Term Name</h1>
+
+        <!-- Video Container -->
+        <div id="gvVideoContainer"
+          style="display: none; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 25px; background: #000; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
+          <iframe id="gvVideoFrame"
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;"
+            allowfullscreen></iframe>
+          <video id="gvVideoPlayer"
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none;" controls></video>
+        </div>
+
+        <!-- Definition Text -->
+        <div id="gvDefinition" style="font-size: 16px; line-height: 1.6; color: var(--text); margin-bottom: 40px;">
+          Definition goes here.
+        </div>
+
+        <!-- Related Courses Section -->
+        <div id="gvRelatedCoursesSection"
+          style="display: none; border-top: 1px solid var(--panel-border); padding-top: 25px;">
+          <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 15px; color: var(--text);">Go Deeper</h3>
+          <div id="gvRelatedCoursesList" style="display: grid; grid-template-columns: 1fr; gap: 15px;">
+            <!-- Course Cards populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
