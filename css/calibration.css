@@ -315,12 +315,20 @@
 
 .cal-note-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  grid-template-columns: max-content minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "meta flip next delete close"
-    "name flip next delete close";
+    "meta meta delete close"
+    "name name delete close"
+    "flip next next   next";
   align-items: center;
   column-gap: 8px;
+}
+
+/* Docked panel: Flip and Next note get their own row under the name */
+.cal-note-head .cal-flip-btn,
+.cal-note-head .cal-next-btn {
+  justify-self: start;
+  margin-top: 12px;
 }
 
 .cal-next-btn {
@@ -869,6 +877,19 @@
 
   .cal-wide-only {
     display: none;
+  }
+
+  /* Icon-only buttons fit beside the name */
+  .cal-note-head {
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas:
+      "meta flip next delete close"
+      "name flip next delete close";
+  }
+
+  .cal-note-head .cal-flip-btn,
+  .cal-note-head .cal-next-btn {
+    margin-top: 0;
   }
 
   .cal-header .cal-btn {

@@ -17,8 +17,25 @@ const NOTE_MAP = [
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const inside = (a, b) => a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.width <= b.x + b.width + 1 && a.y + a.height <= b.y + b.height + 1;
 
+// The note header's buttons sit apart, show their whole label and stay in the panel
+async function expectTidyNoteHeader(page, sizeName) {
+  const panel = await page.locator('#calPropertiesPanel').boundingBox();
+  const buttons = [];
+  for (const sel of ['#calFlipNote', '#calNextNote', '#deleteTonefieldBtn', '#calNoteClose']) {
+    const el = page.locator(sel);
+    if (!await el.isVisible()) continue;
+    buttons.push({ sel, box: await el.boundingBox() });
+    const clipped = await el.evaluate(b => b.scrollWidth > b.clientWidth + 1);
+    expect(clipped, `${sizeName}: ${sel} label fits`).toBe(false);
+  }
+  for (const [i, a] of buttons.entries()) {
+    expect(inside(a.box, panel), `${sizeName}: ${a.sel} inside the panel`).toBe(true);
+    for (const b of buttons.slice(i + 1)) expect(overlaps(a.box, b.box), `${sizeName}: ${a.sel} clear of ${b.sel}`).toBe(false);
+  }
+}
+
 const SIZES = {
-  chromium: [{ name: 'desktop', width: 1440, height: 900 }, { name: 'tablet', width: 820, height: 1180 }],
+  chromium: [{ name: 'desktop', width: 1440, height: 900 }, { name: 'laptop', width: 1280, height: 800 }, { name: 'tablet', width: 820, height: 1180 }],
   'Mobile Chrome': [{ name: 'phone' }],
   'Mobile Safari': [{ name: 'phone' }],
 };
@@ -52,9 +69,11 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
           for (const label of await page.locator('.cal-arc-label').all()) {
             expect(inside(await label.boundingBox(), stage), `${size.name}: rim note on screen`).toBe(true);
           }
+          if (selected) await expectTidyNoteHeader(page, size.name);
         }).toPass({ timeout: 10_000 });
       }
-      if (size.width !== 1440) {
+      const isSheet = !size.width || size.width <= 900;
+      if (isSheet) {
         // ≤900px: the sheet's handle opens pitch and shape; the pan shrinks, still uncovered
         await page.locator('#tf-2').click();
         const peekWidth = (await box('#calHandpanImage')).width;
@@ -71,7 +90,7 @@ test('Calibrate keeps the pan clear of the note panel, on desktop, tablet and ph
         await handle.click();
       }
       await page.mouse.click(5, (await box('#calStage')).y + 5); // deselect
-      if (size.width !== 1440) await expect(page.locator('#calPropertiesPanel')).toBeHidden(); // no sheet without a note
+      if (isSheet) await expect(page.locator('#calPropertiesPanel')).toBeHidden(); // no sheet without a note
     }
 
     // The strip lists the notes in the view: all four on Pan, only the bottom two in Bottom
