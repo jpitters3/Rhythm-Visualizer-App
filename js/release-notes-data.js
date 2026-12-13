@@ -4,6 +4,54 @@
 
 export const RELEASES = [
   {
+    week: '2026-12-07',
+    summary: [
+      'Sign in with Google, a code sent to your email, or a passkey (Face ID, fingerprint or device PIN).',
+      'Course creators can tell their students when new lessons are published.',
+      'Flip a note between the top and bottom of the pan with one button, in Calibrate and in setup.',
+    ],
+    features: [
+      {
+        title: 'New ways to sign in',
+        notes: [
+          'Continue with Google: one tap, no password. New accounts take your name from Google.',
+          'Forgot your password? Choose “Email me a code instead” and type the code we send you.',
+          'Sign in with a passkey: Face ID, your fingerprint or your device PIN, with no email or password to type. Add one under Account settings → Passkeys, where you can also see and remove your passkeys.',
+          'If this device has no passkey yet, Sign in with a passkey shows how to add one.',
+          'The sign-in window is cleaner, with a show-password eye, and signing in always takes you to the Studio.',
+        ],
+        images: [
+          { src: 'release-notes/2026-12-07/sign-in.webp', alt: 'Sign-in window with Continue with Google, Sign in with a passkey and an Email field', caption: 'The new sign-in window' },
+          { src: 'release-notes/2026-12-07/passkey-help.webp', alt: 'Sign-in window showing a “No passkey yet?” card with three steps to add one', caption: 'No passkey yet? Here’s how to add one' },
+          { src: 'release-notes/2026-12-07/passkeys-settings.webp', alt: 'Passkeys section of Account settings with one passkey and an Add a passkey on this device button', caption: 'Account settings → Passkeys' },
+        ],
+      },
+      {
+        title: 'New lesson announcements',
+        notes: [
+          'When a course creator saves a course with newly published lessons, Panafide asks “Tell your students?”, lists the new lessons and lets them add a note.',
+          'Send gives every student who unlocked the course a notification and an email. Students can turn either off under “New course lessons” in their settings.',
+          'Don’t notify publishes quietly. Closing the window asks again on the next save.',
+        ],
+        images: [
+          { src: 'release-notes/2026-12-07/course-update-dialog.webp', alt: '“Tell your students?” window listing two new lessons with an optional note', caption: 'Course creators: tell students about new lessons' },
+          { src: 'release-notes/2026-12-07/course-update-notification.webp', alt: 'Notification reading “2 new lessons in Grooves for Beginners” with the creator’s note', caption: 'What students see' },
+        ],
+      },
+      {
+        title: 'Calibrate',
+        notes: [
+          'The selected note has a Flip button in its header, which moves it between the top and the bottom of the pan. It keeps its pitch, number and recording. On phones it no longer hides under More.',
+          'With a bottom photo, flipping a note to the bottom opens the Bottom view with the note selected, ready to drag into place.',
+          'Setup has a Flip button too, once the Ding is placed: the next note you place goes on the side showing.',
+        ],
+        images: [
+          { src: 'release-notes/2026-12-07/calibrate-flip.webp', alt: 'Calibrate on a phone with Bb3 selected and the Flip button in the note’s header', caption: 'Flip sits next to Next note', phone: true },
+        ],
+      },
+    ],
+  },
+  {
     week: '2026-11-30',
     summary: [
       'Calibrate has been rebuilt: one note panel, a strip of notes under the pan, and handles to stretch and turn notes.',

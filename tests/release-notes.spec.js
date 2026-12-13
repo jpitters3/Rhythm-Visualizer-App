@@ -43,12 +43,24 @@ test.describe('Release notes', () => {
     const dates = await view.locator('.rn-week time').evaluateAll(els => els.map(el => el.getAttribute('datetime')));
     expect(dates).toEqual([...dates].sort().reverse());
 
+    // Screenshots load: thumbnails under the week (Summary), full size under each feature (Detailed)
+    const loaded = (imgs) => imgs.evaluateAll(els => Promise.all(els.map(img => {
+      img.loading = 'eager';
+      return img.decode().then(() => img.naturalWidth > 0, () => false);
+    })));
+    const thumbs = weeks.first().locator('.rn-thumb img');
+    await expect(thumbs.first()).toBeVisible();
+    expect(await loaded(thumbs)).not.toContain(false);
+
     // Detailed: grouped by feature, more lines than the summary
     const summaryLines = await view.locator('li').count();
     await detailed.click();
     await expect(detailed).toHaveAttribute('aria-checked', 'true');
     await expect(weeks.first().locator('.rn-feature h4').first()).toBeVisible();
     expect(await view.locator('li').count()).toBeGreaterThan(summaryLines);
+    const shotImgs = weeks.first().locator('.rn-shot img');
+    await expect(shotImgs.first()).toBeVisible();
+    expect(await loaded(shotImgs)).not.toContain(false);
 
     // Remembered on this device
     await page.reload();

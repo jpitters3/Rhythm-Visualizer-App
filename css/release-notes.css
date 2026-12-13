@@ -114,6 +114,56 @@
   line-height: 1.5;
 }
 
+/* Screenshots: under a feature (Detailed), thumbnails under the week (Summary) */
+.rn-shot {
+  margin: 12px 0 4px;
+}
+
+.rn-shot img {
+  display: block;
+  max-width: min(100%, 420px);
+  height: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+
+.rn-shot-phone img {
+  max-width: 260px;
+}
+
+.rn-shot figcaption,
+.rn-thumb figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.rn-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.rn-thumb {
+  margin: 0;
+  width: 200px;
+}
+
+.rn-thumb img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+
+.rn-thumb.rn-shot-phone img {
+  object-position: bottom;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rn-switch-track,
   .rn-switch-thumb {
