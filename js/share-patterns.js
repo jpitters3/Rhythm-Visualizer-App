@@ -10,7 +10,7 @@ const shareBtn = document.getElementById('shareBtn');
 const renameBtn = document.getElementById('renameBtn');
 const deleteBtn = document.getElementById('deleteBtn');
 
-function genShareId(len = 10) {
+export function genShareId(len = 10) {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   const bytes = new Uint8Array(len);
   crypto.getRandomValues(bytes);

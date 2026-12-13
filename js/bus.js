@@ -39,6 +39,7 @@ export const BUS_EVENT = /** @type {const} */ ({
   GRID_ZOOM_CHANGED: 'grid:zoom-changed',
   FREE_PLAY_CHANGED: 'studio:free-play-changed',
   SET_LABEL_PREF: 'handpan:set-label-pref',
+  CALIBRATION_DONE: 'transcription:calibration-done', // pitch calibration finished
 });
 
 /**
@@ -69,6 +70,16 @@ export const Bus = {
    */
   on: (event, cb) => {
     window.addEventListener(event, /** @type {EventListener} */ (cb));
+  },
+
+  /**
+   * Listen for the next occurrence only.
+   * @template {BusEventName} K
+   * @param {K} event
+   * @param {(e: CustomEvent<BusEvents[K]>) => void} cb
+   */
+  once: (event, cb) => {
+    window.addEventListener(event, /** @type {EventListener} */ (cb), { once: true });
   },
 
   /**

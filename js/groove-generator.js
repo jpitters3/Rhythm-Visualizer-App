@@ -1,9 +1,18 @@
-
 import { activeGrid } from './grid-context.js';
+import { cells, setInnerLabel, clearSelection } from './notegrid.js';
 import { alert } from './alert.js';
 import { Modal } from './modal.js';
 
 const groovePanel = new Modal(document.getElementById('grooveModal'));
+const byId = (id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+const grooveBtn = byId('grooveBtn');
+const grooveCancel = byId('grooveCancel');
+const grooveGo = byId('grooveGo');
+const grooveHint = byId('grooveHint');
+const dingCount = byId('dingCount');
+const takCount = byId('takCount');
+const slapCount = byId('slapCount');
+const complexitySelect = /** @type {HTMLSelectElement} */ (document.getElementById('complexitySelect'));
 
 // HELPER FUNTIONS
 
@@ -55,7 +64,7 @@ function pickPositions({ pool, count, used, strength }) {
   for (const i of candidates) {
     if (picks.length >= count) break;
 
-    const s = getStepCountPerMeasure();
+    const s = activeGrid.stepsPerMeasure;
     const hasAdj = neighbors(i, s).some(j => used.has(j) || picks.includes(j));
 
     if (strength === 'strict' && hasAdj) continue;
@@ -118,7 +127,7 @@ function applyGroove({ D, T, S, placement = 'none', completelyRandom = false, en
   let tLeft = Math.max(0, T);
   let sLeft = Math.max(0, S);
 
-  const s = getStepCountPerMeasure(ctx);
+  const s = ctx.stepsPerMeasure;
   const pool = Array.from({ length: s }, (_, i) => i).slice(1);
   const used = new Set([0]);
 
@@ -262,7 +271,7 @@ function pickWithRules({ pool, n, slots, used, avoidAdjacency = true }) {
 }
 
 function generateGroove(dCount, tCount, sCount, ctx = activeGrid) {
-  const s = getStepCountPerMeasure(ctx);
+  const s = ctx.stepsPerMeasure;
   const slots = Math.min(8, s);
   clearAllBeatsAndLabels(ctx);
 

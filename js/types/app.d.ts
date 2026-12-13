@@ -76,6 +76,7 @@ export interface BusEvents {
   'grid:zoom-changed': { ctx: unknown };
   'studio:free-play-changed': { on: boolean };
   'handpan:set-label-pref': { value: string };
+  'transcription:calibration-done': undefined;
 }
 
 export type BusEventName = keyof BusEvents;

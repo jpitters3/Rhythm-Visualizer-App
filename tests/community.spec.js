@@ -127,6 +127,24 @@ test.describe('Community Features', () => {
     await expect(postCard).not.toBeVisible({ timeout: 10000 });
   });
 
+  // The attachment is saved to shared_patterns, whose share_id is required:
+  // posting a phrase used to fail before the post was created
+  test('Post with the current phrase attached', async ({ page }) => {
+    await page.goto('/#community');
+    await expect(page.locator('#view-community')).toBeVisible({ timeout: 10000 });
+    await page.click('#navDiscussionBtn');
+    await expect(page.locator('#postsFeed')).toBeVisible();
+
+    const postContent = `Phrase post ${Date.now()}`;
+    await page.fill('#newPostContent', postContent);
+    await page.click('[data-action="attach-pattern"]');
+    await page.click('#publishPostBtn');
+
+    const postCard = page.locator('.post-card').filter({ hasText: postContent }).first();
+    await expect(postCard).toBeVisible({ timeout: 10000 });
+    await expect(postCard.locator('.post-pattern-card')).toBeVisible();
+  });
+
   test('Feed renders existing posts', async ({ page }) => {
     // 1. Seed a post via API
     const timestamp = Date.now();

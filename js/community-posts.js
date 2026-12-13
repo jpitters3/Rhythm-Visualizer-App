@@ -3,6 +3,7 @@ import { loadPatternFromFeed } from './feed.js';
 import { currentUser } from './state.js';
 import { supabase } from './supabase-client.js';
 import { serializePattern } from './pattern-crud.js';
+import { genShareId } from './share-patterns.js';
 import { alert, confirm, prompt } from './alert.js';
 import { showToast } from './toast.js';
 import { uploadFileWithProgress } from './storage-upload.js';
@@ -394,6 +395,7 @@ async function processPostUpload(tempId, content, attachment) {
     if (attachment) {
       if (attachment.type === 'pattern') {
         const { data, error } = await supabase.from('shared_patterns').insert([{
+          share_id: genShareId(), // required, no database default
           user_id: currentUser.id,
           name: attachment.name,
           pattern_json: attachment.data,

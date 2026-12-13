@@ -473,22 +473,6 @@ function injectCoachMixControls() {
   }
 }
 
-/**
- * UI: Inject "View Results" button into HUD
- */
-function injectResultsButton() {
-  if (coachingSidebar && !coachingSidebar.querySelector('#hudResultsBtn')) {
-    const resultsBtn = document.createElement('button');
-    resultsBtn.id = 'hudResultsBtn';
-    resultsBtn.className = 'secondary-btn';
-    resultsBtn.style.marginTop = '12px';
-    resultsBtn.style.width = '100%';
-    resultsBtn.textContent = '📊 View Results';
-    resultsBtn.onclick = () => showFinalResults(coachingSession);
-    const content = coachingSidebar.querySelector('.sidebar-content');
-    if (content) content.appendChild(resultsBtn);
-  }
-}
 function showCoachingSidebar(isReady = false) {
   if (!coachingSidebar) {
     coachingSidebar = document.getElementById('coachingSidebar');
@@ -1272,9 +1256,9 @@ function showCalibrationPrompt(ctx) {
     const micCalBtn = document.getElementById('micCalBtn');
     if (micCalBtn) micCalBtn.click();
 
-    // Auto-start session once calibration is done
+    // Auto-start the session once calibration is done, if Coaching is still open
     Bus.once(BUS_EVENT.CALIBRATION_DONE, () => {
-      startCoachingSession(ctx);
+      if (isCoachingUIOpen) startCoachingSessionActual(ctx);
     });
   };
 
