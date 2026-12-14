@@ -62,6 +62,9 @@ export type CompositionSection = Omit<Tables<'composition_sections'>, 'pattern_s
 /** A composition with its sections, in order (js/features/composer/song-composer.js) */
 export type Composition = Tables<'compositions'> & { sections: CompositionSection[] };
 
+/** A player's own handpan: the row, with its calibrated note map */
+export type UserHandpan = Omit<Tables<'user_handpans'>, 'note_map'> & { note_map: Tonefield[] | null };
+
 /** An assignment, with its item count from the list query */
 export type Assignment = Tables<'assignments'> & { item_count?: number };
 

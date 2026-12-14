@@ -24,6 +24,7 @@ import { updateNoteMap, withPositions } from './note-map.js';
 import { perimeterArc, perimeterArcRadius, dragAroundPerimeter } from '../calibration/perimeter-arc.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 import { byId, targetEl, qs, qsa, closestEl, context2d } from '../../core/dom.js';
+/** @import { UserHandpan } from '../../types/app' */
 
 // DOM Elements (previously globals)
 /** @type {HTMLElement} */
@@ -145,9 +146,11 @@ let overlayNumbers = false;
 /** @type {number | null} */
 let hpMapSaveTimeout = null;
 let currentHandpanSide = 'top'; // 'top' or 'bottom'
-let mountedHandpanData = null; // Store current handpan data for flipping
+/** @type {UserHandpan | null} the mounted handpan, kept for flipping sides */
+let mountedHandpanData = null;
 
 // Custom Handpan Cache
+/** @type {UserHandpan[]} */
 let customHandpansCache = [];
 
 /** @type {HTMLElement} */
@@ -333,10 +336,12 @@ export function updateCustomHandpanNoteMap(id, noteMap) {
   setCurrentScale({ ...getScale(), audioOverrides });
 }
 
+/** @param {UserHandpan} handpanData */
 function applyCustomHandpan(handpanData) {
   console.log('Applying custom handpan:', handpanData);
   mountedHandpanData = handpanData; // Store for flipping
   currentHandpanSide = 'top'; // Reset to top
+  const noteMap = handpanData.note_map ?? [];
 
   changeHandpanImage(handpanData.top_image_url, () => {
     // Apply Image Rotation
@@ -357,7 +362,7 @@ function applyCustomHandpan(handpanData) {
   const audioOverrides = {}; // { [label]: audio_url } — user-recorded notes (guided calibration's "record my own" mode) take priority over the shared built-in pitch samples, see noteplayer.js's resolveSampleKey()
   let dingPitch = "D3"; // Default
 
-  handpanData.note_map.forEach(tf => {
+  noteMap.forEach(tf => {
     const key = `${tf.note}${tf.octave}`;
     const r = tf.r || 8;
 
@@ -408,7 +413,7 @@ function applyCustomHandpan(handpanData) {
     'S_R': { x: 93.3, y: 47.9, r: 6 }, 'S_L': { x: 6.7,  y: 47.9, r: 6 },
   };
   for (const [key, def] of Object.entries(overlayDefaults)) {
-    const saved = handpanData.note_map.find(t => t.assignedNumber === key);
+    const saved = noteMap.find(t => t.assignedNumber === key);
     newMap[key] = { x: saved?.x ?? def.x, y: saved?.y ?? def.y, r: saved?.r ?? def.r, width: (saved?.r ?? def.r) * 2, height: (saved?.r ?? def.r) * 2, rotation: 0 };
   }
   HANDPAN_MAP = newMap;
@@ -510,6 +515,9 @@ export function setHandpanSide(side) {
 // Rebuild the visual map + overlay for the current `currentHandpanSide`.
 // Callers set currentHandpanSide first.
 function applyHandpanSide() {
+  const hp = mountedHandpanData;
+  if (!hp) return;
+  const noteMap = hp.note_map ?? [];
   localStorage.setItem('gp_handpanSide', currentHandpanSide);
 
   // The toggle names the face it flips to next
@@ -523,16 +531,16 @@ function applyHandpanSide() {
   if (handpanImgBottom) handpanImgBottom.src = "";
 
   const imgSide = (currentHandpanSide === 'bottom') ? 'bottom' : 'top';
-  const targetSrc = (imgSide === 'top') ? mountedHandpanData.top_image_url : mountedHandpanData.bottom_image_url;
+  const targetSrc = (imgSide === 'top') ? hp.top_image_url : hp.bottom_image_url;
   const rot = imgSide === 'bottom'
-    ? (mountedHandpanData.bottom_image_rotation || 0)
-    : (mountedHandpanData.image_rotation || 0);
+    ? (hp.bottom_image_rotation || 0)
+    : (hp.image_rotation || 0);
 
   // Re-run the visual map logic
   // We need to re-parse the note map but only keep notes for this side
   const newMap = {};
 
-  mountedHandpanData.note_map.forEach(tf => {
+  noteMap.forEach(tf => {
     // Default to 'top' if undefined
     const noteSide = tf.side || 'top';
 
@@ -579,7 +587,7 @@ function applyHandpanSide() {
   };
   for (const [key, def] of Object.entries(overlayDefaults2)) {
     if (!newMap[key]) {
-      const saved = mountedHandpanData.note_map.find(t => t.assignedNumber === key);
+      const saved = noteMap.find(t => t.assignedNumber === key);
       newMap[key] = { x: saved?.x ?? def.x, y: saved?.y ?? def.y, r: saved?.r ?? def.r, width: (saved?.r ?? def.r) * 2, height: (saved?.r ?? def.r) * 2, rotation: 0 };
     }
   }
@@ -649,6 +657,7 @@ async function openMyScalesModal(view = 'list') {
 }
 
 
+/** @type {string | null} */
 let editingHandpanId = null;
 
 
@@ -1365,6 +1374,7 @@ export function highlightHandpan(note, stepIndex, forceHand = null, latency = 0)
 let calBtn;
 let calibrateHandpanBtn;
 let calibrating = false;
+/** @type {string | null} */
 let selectedHpNote = null;
 
 // A bar over the pan while adjusting: the drawer with the toggle is closed
@@ -1516,6 +1526,7 @@ async function saveHandpanPositions() {
 
   const customHp = customHandpansCache.find(hp => hp.id === hpId);
   if (!customHp) return;
+  const noteMap = customHp.note_map ?? [];
 
   // Verify ownership? (RLS handles it, but good to check)
   if (!currentUser || customHp.user_id !== currentUser.id) return;
@@ -1524,11 +1535,11 @@ async function saveHandpanPositions() {
   const moved = [];
   for (const [note, p] of Object.entries(HANDPAN_MAP)) {
     if (p.id) {
-      const tf = customHp.note_map.find(t => t.id === p.id);
+      const tf = noteMap.find(t => t.id === p.id);
       if (tf && (tf.x !== p.x || tf.y !== p.y)) moved.push({ id: p.id, x: p.x, y: p.y });
     } else if (['T_R', 'T_L', 'S_R', 'S_L'].includes(note)) {
       // Tak/slap markers: saved as special note_map entries once moved
-      const tf = customHp.note_map.find(t => t.assignedNumber === note);
+      const tf = noteMap.find(t => t.assignedNumber === note);
       if (!tf || tf.x !== p.x || tf.y !== p.y) {
         moved.push({ assignedNumber: note, note, octave: '', x: p.x, y: p.y, r: p.r || 7, side: 'top' });
       }

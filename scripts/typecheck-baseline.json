@@ -98,7 +98,7 @@
   "js/features/handpan/handpan-pattern-preview.js": 19,
   "js/features/handpan/handpan-photo.js": 11,
   "js/features/handpan/handpan-share.js": 38,
-  "js/features/handpan/handpanmap.js": 251,
+  "js/features/handpan/handpanmap.js": 211,
   "js/features/handpan/note-audio.js": 21,
   "js/features/handpan/note-map.js": 16,
   "js/features/handpan/note-take.js": 14,
