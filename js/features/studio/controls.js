@@ -550,9 +550,6 @@ async function showOpenPhraseModal() {
 
     if (searchInput) {
       searchInput.addEventListener('input', () => renderList(searchInput.value), { signal });
-      searchInput.addEventListener('keydown', e => {
-        if (e.key === 'Escape') modal.close();
-      }, { signal });
     }
 
   } catch (err) {

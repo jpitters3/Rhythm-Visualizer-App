@@ -13,6 +13,7 @@ import { coachingSession, isCoaching, isReviewing } from '../features/coaching/c
 import { turnOffMic } from '../audio/transcription.js';
 import { confirm } from '../ui/alert.js';
 
+import { Modal } from '../ui/modal.js';
 const SOUND_TAK = 'Tak';
 const SOUND_SLAP = 'Slap';
 const SOUND_GHOST = 'Ghost';
@@ -1162,21 +1163,23 @@ function compressGrid(ctx, factor) {
   ctx.innerFlams  = newFlams;
 }
 
+let stretchModal = null;
+let settleStretch = null; // resolves the open dialog's promise
+
 function showSubdivStretchDialog(toSub) {
   return new Promise(resolve => {
-    const modal = document.getElementById('subdivStretchModal');
-    if (!modal) { resolve('keep'); return; }
+    const el = document.getElementById('subdivStretchModal');
+    if (!el) { resolve('keep'); return; }
     const title = document.getElementById('subdivStretchTitle');
     if (title) title.textContent = `Switching to ${SUB_NAMES[toSub] || `subdivision ${toSub}`}`;
-    modal.classList.add('open');
-    modal.setAttribute('aria-hidden', 'false');
-    function choose(val) {
-      modal.classList.remove('open');
-      modal.setAttribute('aria-hidden', 'true');
-      resolve(val);
-    }
-    document.getElementById('subdivStretchBtn')?.addEventListener('click', () => choose('stretch'), { once: true });
-    document.getElementById('subdivKeepBtn')?.addEventListener('click',   () => choose('keep'),    { once: true });
+    let choice = 'keep'; // Esc or a backdrop click keeps the notes as they are
+    const buttons = new AbortController();
+    settleStretch = () => { buttons.abort(); settleStretch = null; resolve(choice); };
+    stretchModal ??= new Modal(el, { onClose: () => settleStretch?.() });
+    const choose = (val) => { choice = val; stretchModal.close(); };
+    document.getElementById('subdivStretchBtn')?.addEventListener('click', () => choose('stretch'), { signal: buttons.signal });
+    document.getElementById('subdivKeepBtn')?.addEventListener('click', () => choose('keep'), { signal: buttons.signal });
+    stretchModal.open();
   });
 }
 

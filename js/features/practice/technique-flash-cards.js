@@ -4,6 +4,7 @@ import { currentProfile } from '../../core/profile.js';
 import { confirm } from '../../ui/alert.js';
 import { byId } from '../../core/dom.js';
 
+import { Modal } from '../../ui/modal.js';
 const SETTINGS_KEY = 'panafide_flash_card_settings';
 const INTERVALS = [3, 5, 10, 15];
 const METRO_SOUNDS = [ 'Shaker', 'Click', 'Off'];
@@ -40,6 +41,8 @@ let metroBtn, metroLabel, fcBpmControls, fcBpmValue, disableBtn;
 
 // Admin
 let adminModal, adminBody, techEditorModal;
+let adminPanel = null;
+let techPanel = null;
 let editingTechId = null;
 
 export function initFlashCards() {
@@ -77,6 +80,8 @@ export function initFlashCards() {
   adminModal     = document.getElementById('fcAdminModal');
   adminBody      = document.getElementById('fcAdminBody');
   techEditorModal = document.getElementById('fcTechEditorModal');
+  techPanel = new Modal(techEditorModal, { onClose: () => { editingTechId = null; } });
+  adminPanel = new Modal(adminModal, { onClose: closeTechEditor });
   document.getElementById('fcManageTechniquesBtn')?.addEventListener('click', openAdminModal);
   document.getElementById('fcAdminClose')?.addEventListener('click', closeAdminModal);
   document.getElementById('fcAdminAddBtn')?.addEventListener('click', () => openTechEditor(null));
@@ -442,6 +447,7 @@ function saveSettings() {
 
 function onKeydown(e) {
   if (!overlay.classList.contains('open')) return;
+  if (document.querySelector('dialog:modal')) return; // keys belong to the open dialog
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (e.key === ' ') { e.preventDefault(); togglePause(); return; }
@@ -460,15 +466,12 @@ function isTeacherOrAdmin() {
 
 async function openAdminModal() {
   if (!isTeacherOrAdmin()) return;
-  adminModal.classList.add('open');
-  adminModal.setAttribute('aria-hidden', 'false');
+  adminPanel.open();
   await renderAdminList();
 }
 
 function closeAdminModal() {
-  adminModal.classList.remove('open');
-  adminModal.setAttribute('aria-hidden', 'true');
-  closeTechEditor();
+  adminPanel.close();
 }
 
 async function renderAdminList() {
@@ -537,15 +540,12 @@ function openTechEditor(card) {
   byId('fcTechName', HTMLInputElement).value = card?.name ?? '';
   byId('fcTechEnabled', HTMLInputElement).checked = card ? card.is_default_enabled : true;
   document.getElementById('fcTechDeleteBtn').style.display = card ? '' : 'none';
-  techEditorModal.classList.add('open');
-  techEditorModal.setAttribute('aria-hidden', 'false');
+  techPanel.open();
   document.getElementById('fcTechName').focus();
 }
 
 function closeTechEditor() {
-  techEditorModal.classList.remove('open');
-  techEditorModal.setAttribute('aria-hidden', 'true');
-  editingTechId = null;
+  techPanel.close();
 }
 
 async function saveTech() {

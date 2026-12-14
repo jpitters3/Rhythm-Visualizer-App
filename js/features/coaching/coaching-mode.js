@@ -20,6 +20,7 @@ import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpe
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { targetEl, qsa, qs, byId } from '../../core/dom.js';
 
+import { Modal } from '../../ui/modal.js';
 // Session state
 let coachingSession = null;
 let isCoachingActive = false;
@@ -1236,6 +1237,8 @@ export function initCoachingMode() {
 /**
  * Shows a prompt suggesting the user calibrate for their specific instrument
  */
+let calPromptModal = null;
+
 function showCalibrationPrompt(ctx) {
   const modal = document.getElementById('calOptimizationModal');
   if (!modal) {
@@ -1244,15 +1247,14 @@ function showCalibrationPrompt(ctx) {
     return;
   }
 
-  modal.classList.add('open');
-  modal.setAttribute('aria-hidden', 'false');
+  calPromptModal ??= new Modal(modal);
+  calPromptModal.open();
 
   const calNowBtn = document.getElementById('calNowBtn');
   const calSkipBtn = document.getElementById('calSkipBtn');
 
   calNowBtn.onclick = () => {
-    modal.classList.remove('open');
-    modal.setAttribute('aria-hidden', 'true');
+    calPromptModal.close();
     // Open mic calibration
     const micCalBtn = document.getElementById('micCalBtn');
     if (micCalBtn) micCalBtn.click();
@@ -1264,8 +1266,7 @@ function showCalibrationPrompt(ctx) {
   };
 
   calSkipBtn.onclick = () => {
-    modal.classList.remove('open');
-    modal.setAttribute('aria-hidden', 'true');
+    calPromptModal.close();
     skipCalibrationCheck[getCurrentScaleId()] = true;
     startCoachingSessionActual(ctx);
   };

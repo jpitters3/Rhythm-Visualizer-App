@@ -20,7 +20,6 @@ let isAdmin = false;
 let adminInitialized = false;
 let patternOrgModal = null;
 let patternOrgPanel = null;
-let gameConfigModal = null;
 
 // Cache for pattern data to avoiding hammering DB during tagging
 let patternCache = [];
@@ -122,9 +121,6 @@ function setupModals() {
       renderPatternList(targetEl(e, HTMLInputElement).value.toLowerCase());
     };
   }
-
-  // Game Config Modal (Placeholder for now)
-  gameConfigModal = document.getElementById('gameConfigModal');
 }
 
 

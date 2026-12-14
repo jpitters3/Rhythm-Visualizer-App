@@ -389,7 +389,7 @@ async function showLoadCompositionModal() {
 
   let modalOverlay = document.getElementById('cw-load-modal');
   if (!modalOverlay) {
-    modalOverlay = document.createElement('div');
+    modalOverlay = document.createElement('dialog');
     modalOverlay.id = 'cw-load-modal';
     modalOverlay.className = 'modal-overlay';
     document.body.appendChild(modalOverlay);

@@ -5,6 +5,7 @@
 
 import { openAdvancedCalibrationModal } from './transcription.js';
 import { byId, targetEl, closestEl } from '../core/dom.js';
+import { Modal } from '../ui/modal.js';
 
 const PROFILES_KEY = 'cal_profiles';
 const ACTIVE_KEY   = 'cal_active_profile';
@@ -168,6 +169,11 @@ function renderList() {
 
 let editingId = null; // null = create new
 
+let nameModal = null;
+let profilesModal = null;
+const nameModalPanel = () => (nameModal ??= new Modal(byId('cpNameModal'), { onClose: () => { editingId = null; } }));
+const profilesModalPanel = () => (profilesModal ??= new Modal(byId('calProfilesModal')));
+
 function openNameModal(id = null) {
   editingId = id;
   const modal = document.getElementById('cpNameModal');
@@ -187,15 +193,12 @@ function openNameModal(id = null) {
     locIn.value = '';
   }
 
-  modal.classList.add('open');
-  modal.setAttribute('aria-hidden', 'false');
+  nameModalPanel().open();
   setTimeout(() => micIn.focus(), 50);
 }
 
 function closeNameModal() {
-  editingId = null;
-  const modal = document.getElementById('cpNameModal');
-  if (modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
+  nameModalPanel().close();
 }
 
 function confirmNameModal() {
@@ -218,13 +221,11 @@ function confirmNameModal() {
 
 export function openCalProfilesModal() {
   renderList();
-  const modal = document.getElementById('calProfilesModal');
-  if (modal) { modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); }
+  profilesModalPanel().open();
 }
 
 function closeCalProfilesModal() {
-  const modal = document.getElementById('calProfilesModal');
-  if (modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
+  profilesModalPanel().close();
 }
 
 // --- Init ---
@@ -233,8 +234,6 @@ export function initCalProfiles() {
   // Profiles modal
   document.getElementById('closeCalProfilesBtn')
     ?.addEventListener('click', closeCalProfilesModal);
-  document.getElementById('calProfilesModal')
-    ?.addEventListener('pointerdown', e => { if (targetEl(e).id === 'calProfilesModal') closeCalProfilesModal(); });
 
   // "Save current settings as profile" button
   document.getElementById('calProfileCreateBtn')
@@ -272,12 +271,9 @@ export function initCalProfiles() {
   // Name sub-modal
   document.getElementById('cpNameCancelBtn')?.addEventListener('click', closeNameModal);
   document.getElementById('cpNameSaveBtn')?.addEventListener('click', confirmNameModal);
-  document.getElementById('cpNameModal')
-    ?.addEventListener('pointerdown', e => { if (targetEl(e).id === 'cpNameModal') closeNameModal(); });
   ['cpMicInput', 'cpLocInput'].forEach(id =>
     document.getElementById(id)?.addEventListener('keydown', e => {
       if (e.key === 'Enter') confirmNameModal();
-      if (e.key === 'Escape') closeNameModal();
     })
   );
 

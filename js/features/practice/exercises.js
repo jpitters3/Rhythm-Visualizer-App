@@ -6,6 +6,7 @@ import { togglePracticeItem, isItemInPractice, fetchPracticeItems } from './prac
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { show, hide, setVisible, isHidden, targetEl, qsa, byId, qs } from '../../core/dom.js';
 
+import { Modal } from '../../ui/modal.js';
 let exercises = [];
 let categoryOrder = [];      // [{name, sort_order}] from exercise_categories
 let progressMap = {};        // exercise_id → status
@@ -23,6 +24,8 @@ let editorModal, editorTitle, editorCategory, editorName, editorDesc,
     editorVideo, editorPhraseInput, editorPhraseDropdown, editorPhraseClearX,
     editorPatternStatus, editorClearPatternBtn, editorDeleteBtn, editorCategoryList;
 let selectedPhraseName = null;
+let detailPanel = null;
+let editorPanel = null;
 
 function isTeacher() {
   const role = currentProfile?.role;
@@ -49,8 +52,8 @@ export function initExercises() {
   modalStudioBtn  = document.getElementById('exerciseModalStudioBtn');
   modalStatusBtns = qsa('.exercise-modal-status-btn');
 
+  if (modal) detailPanel = new Modal(modal, { onClose: resetDetail });
   document.getElementById('exerciseModalClose')?.addEventListener('click', closeModal);
-  modal?.addEventListener('click', e => { if (e.target === modal) closeModal(); });
   modalStatusBtns.forEach(btn => btn.addEventListener('click', () => handleModalStatusClick(btn.dataset.status)));
   modalStudioBtn?.addEventListener('click', openInStudio);
 
@@ -80,7 +83,7 @@ export function initExercises() {
 
   document.getElementById('exerciseEditorClose')?.addEventListener('click', closeEditor);
   document.getElementById('exEdCancelBtn')?.addEventListener('click', closeEditor);
-  editorModal?.addEventListener('click', e => { if (e.target === editorModal) closeEditor(); });
+  if (editorModal) editorPanel = new Modal(editorModal, { onClose: resetEditor });
   document.getElementById('exEdSaveBtn')?.addEventListener('click', saveExercise);
   document.getElementById('exEdUseCurrentBtn')?.addEventListener('click', useCurrentPattern);
   editorClearPatternBtn?.addEventListener('click', clearEditorPattern);
@@ -442,14 +445,15 @@ function openModal(ex) {
   const bpm = bpmMap[ex.id] ?? 90;
   if (bpmValueEl) bpmValueEl.textContent = bpm;
 
-  modal.classList.add('open');
-  modal.setAttribute('aria-hidden', 'false');
+  detailPanel.open();
 }
 
 function closeModal() {
+  detailPanel?.close();
+}
+
+function resetDetail() {
   clearTimeout(bpmSaveTimer);
-  modal.classList.remove('open');
-  modal.setAttribute('aria-hidden', 'true');
   modalVideo.innerHTML = '';
   activeExercise = null;
 }
@@ -615,14 +619,15 @@ async function openEditor(ex) {
   await initPhraseSearch(ex?.studio_pattern_json);
   syncEditorPatternUI();
 
-  editorModal.classList.add('open');
-  editorModal.setAttribute('aria-hidden', 'false');
+  editorPanel.open();
   editorName.focus();
 }
 
 function closeEditor() {
-  editorModal.classList.remove('open');
-  editorModal.setAttribute('aria-hidden', 'true');
+  editorPanel?.close();
+}
+
+function resetEditor() {
   editorExercise = null;
   editorPatternJson = null;
 }
@@ -734,7 +739,8 @@ function onPhraseKeydown(e) {
   } else if (e.key === 'Enter' && focused) {
     e.preventDefault();
     selectPhrase(focused.dataset.name);
-  } else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape' && !isHidden(editorPhraseDropdown)) {
+    e.preventDefault(); // close the dropdown, not the editor dialog
     hidePhraseDropdown();
   }
 }

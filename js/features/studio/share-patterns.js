@@ -6,6 +6,7 @@ import { saveCurrentPatternAs } from './controls.js';
 import { serializePattern, applyPattern, updatePatternButtons, getSelectedPatternName, setPhraseNameOverride } from '../../engine/pattern-crud.js';
 import { clearSelection } from '../../engine/notegrid.js';
 import { byId } from '../../core/dom.js';
+import { Modal } from '../../ui/modal.js';
 
 const shareBtn = document.getElementById('shareBtn');
 const renameBtn = byId('renameBtn', HTMLButtonElement);
@@ -18,6 +19,9 @@ export function genShareId(len = 10) {
   return Array.from(bytes, b => chars[b % chars.length]).join('');
 }
 
+let shareLinkPanel = null;
+let settleShareLink = null; // resolves the open modal's promise
+
 export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
   return new Promise(resolve => {
     const modal     = document.getElementById('shareLinkModal');
@@ -27,6 +31,10 @@ export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
     const publishBtn = document.getElementById('shareLinkPublishBtn');
     const subtitle  = document.getElementById('shareLinkSubtitle');
     if (!modal) { resolve(); return; }
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    settleShareLink = () => { listeners.abort(); settleShareLink = null; resolve(); };
+    shareLinkPanel ??= new Modal(modal, { onClose: () => settleShareLink?.() });
 
     input.value = url;
     publishBtn.style.display = (!isPublic && onPublish) ? '' : 'none';
@@ -38,11 +46,10 @@ export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
       subtitle.textContent = 'Copy the link below:';
     });
 
-    modal.classList.add('open');
-    modal.setAttribute('aria-hidden', 'false');
+    shareLinkPanel.open();
 
     // Select all text on focus for easy manual copy
-    input.addEventListener('focus', () => input.select(), { once: false });
+    input.addEventListener('focus', () => input.select(), { signal });
     input.select();
 
     const copyIcon = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
@@ -55,14 +62,7 @@ export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
       setTimeout(() => { copyBtn.innerHTML = copyIcon; copyBtn.classList.remove('copied'); }, 2000);
     };
 
-    const close = () => {
-      modal.classList.remove('open');
-      modal.setAttribute('aria-hidden', 'true');
-      copyBtn.removeEventListener('click', handleCopy);
-      closeBtn.removeEventListener('click', close);
-      publishBtn.removeEventListener('click', handlePublish);
-      resolve();
-    };
+    const close = () => shareLinkPanel.close();
 
     const handlePublish = async () => {
       close();
@@ -71,10 +71,9 @@ export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
 
     copyBtn.innerHTML = copyIcon;
     copyBtn.classList.remove('copied');
-    copyBtn.addEventListener('click', handleCopy);
-    closeBtn.addEventListener('click', close);
-    publishBtn.addEventListener('click', handlePublish);
-    modal.addEventListener('click', e => { if (e.target === modal) close(); }, { once: true });
+    copyBtn.addEventListener('click', handleCopy, { signal });
+    closeBtn.addEventListener('click', close, { signal });
+    publishBtn.addEventListener('click', handlePublish, { signal });
   });
 }
 

@@ -2,8 +2,7 @@
  * Admin UI Styles
  */
 
-#patternOrgModal .modal-content,
-#gameConfigModal .modal-content {
+#patternOrgModal .modal-content {
   background: var(--panel);
   /* Solid/Themed background */
   border: 1px solid var(--panel-border);
