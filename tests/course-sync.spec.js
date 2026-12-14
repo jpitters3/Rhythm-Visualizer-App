@@ -20,7 +20,7 @@ test.describe('course-sync rules', () => {
 
     if (SOURCE_MODULES_ONLY) return; // the app half imports app modules: dev server only
     await page.goto('/');
-    const url = await appModuleUrl(page, '/js/course-links.js');
+    const url = await appModuleUrl(page, '/js/features/courses/course-links.js');
     const appSlugs = await page.evaluate(async ({ url, list }) => {
       const { courseSlug: appSlug } = await import(url);
       return list.map(appSlug);

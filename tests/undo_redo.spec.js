@@ -3,7 +3,7 @@ const { test, expect } = require('./fixtures');
 const { gotoStudio, clearGrid, phraseAction } = require('./helpers');
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
 
-// #importBtn now lives inside the "Admin Tools" submenu (js/admin.js's
+// #importBtn now lives inside the "Admin Tools" submenu (js/features/admin/admin.js's
 // adminMenuBtn/adminSubmenu toggle) rather than the Phrase submenu —
 // Import JSON is admin-only.
 async function openAdminSubmenu(page) {

@@ -5,7 +5,7 @@ test.describe('Virtual Handpan Tap-to-Play', () => {
 
   test.beforeEach(async ({ page }) => {
     // .handpan-wrap has a perpetual ambient "breathing" scale animation
-    // (css/handpanmap.css) that respects prefers-reduced-motion — without
+    // (js/features/handpan/handpanmap.css) that respects prefers-reduced-motion — without
     // this, Playwright's click stability check never settles on any .hp-dot.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await gotoStudio(page);

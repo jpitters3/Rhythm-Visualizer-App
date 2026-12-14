@@ -1,6 +1,6 @@
 // @ts-check
 // Calibrate's merged view: bottom notes as arcs around the rim, exactly where
-// the Studio's merged view puts them (js/perimeter-arc.js), and draggable
+// the Studio's merged view puts them (js/features/calibration/perimeter-arc.js), and draggable
 // around the edge.
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');

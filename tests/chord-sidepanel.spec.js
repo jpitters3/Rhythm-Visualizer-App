@@ -2,7 +2,7 @@
 const { test, expect } = require('./fixtures');
 const { gotoStudio, openMobileControlsIfNeeded, appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
 
-// Chords sidepanel (js/chord-sidepanel.js) + full-screen stage (js/chord-stage.js).
+// Chords sidepanel (js/features/chords/chord-sidepanel.js) + full-screen stage (js/features/chords/chord-stage.js).
 
 async function openChordPanel(page) {
   const desktopBtn = page.locator('.handpan-tabs [data-chord-panel]');
@@ -46,7 +46,7 @@ test.describe('Chords sidepanel', () => {
   // pan's scale is known; the song used to vanish when the scale arrived.
   test('a song started before the scale is known survives the pan loading', async ({ page }) => {
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
-    const stateUrl = await appModuleUrl(page, '/js/state.js');
+    const stateUrl = await appModuleUrl(page, '/js/core/state.js');
     const scale = await page.evaluate(async (url) => {
       const state = await import(url);
       const name = state.getSelectedScaleName();

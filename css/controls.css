@@ -88,7 +88,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Studio controls: icon + label chips (a 3×3 tile grid on mobile, css/measure-actions.css) */
+/* Studio controls: icon + label chips (a 3×3 tile grid on mobile, js/features/studio/measure-actions.css) */
 .ctl-btn {
   display: inline-flex;
   align-items: center;

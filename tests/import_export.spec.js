@@ -4,7 +4,7 @@ const { gotoStudio, clearGrid } = require('./helpers');
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
 
 // #exportBtn/#importBtn now live inside the "Admin Tools" submenu
-// (js/admin.js's adminMenuBtn/adminSubmenu toggle) rather than the Phrase
+// (js/features/admin/admin.js's adminMenuBtn/adminSubmenu toggle) rather than the Phrase
 // submenu — Export/Import JSON is admin-only. Reaching them requires being
 // signed in as an admin first.
 async function openAdminSubmenu(page) {

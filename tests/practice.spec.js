@@ -94,7 +94,7 @@ test.describe('Practice Plan', () => {
     await clickAccountBtn(page);
 
     // #openCourseModalBtn lives inside the collapsible "Admin Tools" submenu
-    // (js/admin.js's adminMenuBtn/adminSubmenu toggle) — expand it first.
+    // (js/features/admin/admin.js's adminMenuBtn/adminSubmenu toggle) — expand it first.
     await page.locator('#adminMenuBtn').click();
 
     const createBtn = page.locator('#openCourseModalBtn');

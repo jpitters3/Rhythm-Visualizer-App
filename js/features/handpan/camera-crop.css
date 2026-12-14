@@ -1,0 +1,211 @@
+/* Camera, and cropping a handpan photo to a circle */
+
+/* Modal Overlays */
+.camera-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 5000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+}
+
+.camera-overlay.active {
+  display: flex;
+}
+
+/* Viewfinder */
+.camera-viewfinder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 500px;
+  max-height: 80vh;
+  background: #111;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#cameraVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Camera Guide (Circular) — shutterBtn measures this element's rendered
+   size directly, so it stays correct at any width including the mobile clamp below */
+.camera-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 340px;
+  height: 340px;
+  max-width: 85vw;
+  max-height: 85vw;
+  border: 2px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4);
+}
+
+/* Controls */
+.camera-controls {
+  padding: 30px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  width: 100%;
+  justify-content: center;
+  background: #000;
+}
+
+.shutter-btn {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: white;
+  border: 5px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.shutter-btn:active {
+  transform: scale(0.9);
+}
+
+.camera-action-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Form Integration */
+.camera-btn-wrapper {
+  display: flex;
+  gap: 8px;
+}
+
+/* Crop to a circle (js/features/handpan/circle-crop.js): above the My Handpans panel */
+.circle-crop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #111;
+  color: #fff;
+}
+
+.circle-crop-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.circle-crop-head p {
+  margin: 0;
+  font-size: 14px;
+  color: #c4c4cc;
+}
+
+.circle-crop-stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Exactly the photo's shape, as large as the stage allows */
+.circle-crop-frame {
+  position: relative;
+  aspect-ratio: var(--crop-aspect, 1);
+  width: min(100cqw, calc(100cqh * var(--crop-aspect, 1)));
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.circle-crop-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Dims everything outside the circle; a crisp edge to line up with the rim */
+.circle-crop-circle {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  outline: 2px solid #f1c40f;
+  cursor: move;
+}
+
+.circle-crop-circle:focus-visible {
+  outline: 3px solid #fff;
+}
+
+/* Resize handle on the right of the rim; a 44px touch area */
+.circle-crop-handle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  transform: translate(50%, -50%);
+  cursor: ew-resize;
+}
+
+.circle-crop-handle::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: #f1c40f;
+  border: 2px solid #111;
+}
+
+.circle-crop-size {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.circle-crop-size input {
+  width: 100%;
+  accent-color: #f1c40f;
+}
+
+.circle-crop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.circle-crop-actions .cal-btn {
+  min-height: 44px;
+}
+
+.circle-crop button:hover:not(:disabled) {
+  transform: none; /* the global hover lift (css/controls.css) */
+}

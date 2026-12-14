@@ -124,7 +124,7 @@ body.present #presentationControls {
    correctly, no per-page offset tuning needed). Base show/hide + panel chrome come from
    .dropdown-content in css/layout.css — this only restyles the rows and
    desktop-hides the trigger/menu split (desktop keeps the old direct-toggle
-   bell + inline Sub/Tap buttons; js/transport-ui.js does that layout switch
+   bell + inline Sub/Tap buttons; js/engine/transport-ui.js does that layout switch
    in JS, so no @media is needed here for which elements exist). */
 .t-metro-dropdown {
   position: relative;

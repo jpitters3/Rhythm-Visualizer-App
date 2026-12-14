@@ -117,7 +117,7 @@ test('the setup wizard uses the same layout: its panel never covers the pan', as
   test.skip(!sizes, 'layout check; chromium and two phones are enough');
   test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
   await gotoStudio(page);
-  const url = await appModuleUrl(page, '/js/guided-calibration.js');
+  const url = await appModuleUrl(page, '/js/features/calibration/guided-calibration.js');
   const hp = {
     id: 'layout-test', name: 'Wizard Layout D Kurd', note_map: [],
     top_image_url: new URL('/assets/images/handpan-for-groovepan.png', testInfo.project.use.baseURL).href,

@@ -1,0 +1,717 @@
+/* ===== Student Dashboard ===== */
+
+#view-dashboard {
+  flex-direction: column;
+  background: var(--bg);
+  overflow-y: auto;
+  position: relative;
+}
+
+/* Handpan watermark behind dashboard content */
+#view-dashboard::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('../../../public/assets/images/handpan-for-groovepan.png');
+  background-repeat: no-repeat;
+  background-position: center 55%;
+  background-size: 720px auto;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Content must sit above the watermark */
+#view-dashboard > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== Logged-out landing (view-home) ===== */
+/* Same handpan watermark treatment as the dashboard above, but avoids that
+   pattern's "force position+z-index onto every child" rule — isolation:
+   isolate makes #view-home its own stacking context, so a negative z-index
+   on the watermark alone is enough to sit behind normal in-flow content. */
+#view-home {
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+}
+
+#view-home::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('../../../public/assets/images/handpan-for-groovepan.png');
+  background-repeat: no-repeat;
+  background-position: center 55%;
+  background-size: 720px auto;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ── Viewing-as Banner ─────────────────────────────── */
+.dash-viewing-banner[hidden] {
+  display: none;
+}
+.dash-viewing-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  background: rgba(var(--accent-rgb), 0.15);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
+  font-size: 13px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.dash-viewing-banner strong {
+  color: var(--text);
+}
+.dash-viewing-exit {
+  margin-left: auto;
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dash-viewing-exit:hover {
+  background: rgba(var(--accent-rgb), 0.12);
+}
+
+/* ── Content wrapper ─────────────────────────────────── */
+.dash-content {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* ── Greeting ─────────────────────────────────────────── */
+.dash-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dash-greeting h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+/* Mobile-only shortcut straight into the Studio, skipping the nav menu */
+.dash-studio-btn {
+  display: none;
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-on);
+  color: var(--ui-on-ink);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+}
+.dash-studio-btn:hover {
+  filter: brightness(1.08);
+}
+.dash-studio-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+@media (max-width: 768px) {
+  .dash-studio-btn {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* ── Sections ─────────────────────────────────────────── */
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dash-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dash-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0;
+}
+.dash-section-edit-btn,
+.dash-section-link {
+  font-size: 12px;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+.dash-section-edit-btn:hover,
+.dash-section-link:hover {
+  opacity: 1;
+}
+
+/* ── Section colour themes ────────────────────────────────
+   Each section gets its own hue (tinted card background,
+   border, title colour) so the dashboard reads as distinct
+   coloured blocks rather than one grey wall of text. */
+.dash-section--assignment .dash-section-title {
+  color: var(--accent);
+}
+
+.dash-section--goals,
+.dash-section--practice,
+.dash-section--courses {
+  --dash-hue-rgb: var(--accent-rgb);
+  border-radius: 16px;
+  padding: 16px 18px 18px;
+  border: 1px solid rgba(var(--dash-hue-rgb), 0.25);
+  background: linear-gradient(160deg, rgba(var(--dash-hue-rgb), 0.12) 0%, rgba(var(--dash-hue-rgb), 0.03) 100%);
+}
+
+.dash-section--goals .dash-section-title,
+.dash-section--goals .dash-section-edit-btn {
+  color: rgb(var(--dash-hue-rgb));
+}
+.dash-section--practice .dash-section-title,
+.dash-section--practice .dash-section-link {
+  color: rgb(var(--dash-hue-rgb));
+}
+.dash-section--courses .dash-section-title {
+  color: rgb(var(--dash-hue-rgb));
+}
+
+.dash-section--goals .dash-goal-card:hover {
+  border-color: rgb(var(--dash-hue-rgb));
+}
+.dash-section--goals .dash-goal-label {
+  color: rgb(var(--dash-hue-rgb));
+}
+
+.dash-section--practice .dash-list-item:hover,
+.dash-section--courses .dash-list-item:hover {
+  border-color: rgb(var(--dash-hue-rgb));
+}
+.dash-section--practice .dash-list-icon,
+.dash-section--courses .dash-list-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(var(--dash-hue-rgb), 0.15);
+  flex-shrink: 0;
+}
+
+/* ── Assignment Hero ──────────────────────────────────── */
+.dash-assignment-hero {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb),0.12) 0%, rgba(var(--accent-rgb),0.04) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 14px;
+  padding: 22px 24px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dash-assignment-hero:hover {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.2), 0 4px 24px rgba(var(--accent-rgb), 0.12);
+}
+.dash-assignment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dash-assignment-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+.dash-assignment-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dash-assignment-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.dash-assignment-status {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+.dash-assignment-status--pending,
+.dash-assignment-status--assigned {
+  background: rgba(var(--accent-rgb), 0.15);
+  color: var(--accent);
+}
+.dash-assignment-status--in_progress {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+}
+.dash-assignment-status--submitted {
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
+}
+.dash-assignment-due {
+  font-size: 12px;
+  color: var(--text-muted, var(--text-secondary));
+}
+.dash-assignment-cta {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.dash-assignment-empty {
+  padding: 20px 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* ── Goals Grid ───────────────────────────────────────── */
+.dash-goals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 768px) {
+  .dash-goals-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.dash-goal-card {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.dash-goal-card:hover {
+  border-color: var(--accent);
+}
+.dash-goal-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-secondary);
+}
+.dash-goal-text {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.dash-goal-empty {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+.dash-goal-card--empty {
+  border-style: dashed;
+}
+
+/* ── Two-column row ───────────────────────────────────── */
+.dash-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 680px) {
+  .dash-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Practice list ────────────────────────────────────── */
+.dash-practice-list,
+.dash-courses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dash-list-item {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.dash-list-item:hover {
+  border-color: var(--accent);
+}
+.dash-list-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.dash-list-empty {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-style: italic;
+  padding: 4px 0;
+}
+
+/* ── Practice reminders ───────────────────────────────── */
+.reminders-cta-btn {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--accent-rgb));
+  background: rgba(var(--accent-rgb), 0.1);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.reminders-cta-btn:hover {
+  background: rgba(var(--accent-rgb), 0.18);
+  border-color: rgb(var(--accent-rgb));
+}
+
+.reminders-modal {
+  max-width: 420px;
+  padding: 12px;
+}
+
+.reminders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 0;
+}
+
+.reminder-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-2, var(--panel));
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.reminder-row--disabled {
+  opacity: 0.5;
+}
+.reminder-summary {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.35;
+}
+.reminder-edit-btn,
+.reminder-delete-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.7;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.reminder-edit-btn:hover,
+.reminder-delete-btn:hover {
+  opacity: 1;
+}
+
+/* Toggle switch */
+.reminder-toggle {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.reminder-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.reminder-toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--panel-border);
+  border-radius: 20px;
+  transition: background 0.15s;
+}
+.reminder-toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  top: 2px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.reminder-toggle input:checked + .reminder-toggle-slider {
+  background: rgb(var(--accent-rgb));
+}
+.reminder-toggle input:checked + .reminder-toggle-slider::before {
+  transform: translateX(14px);
+}
+
+/* Time picker — three plain <select>s (hour / 15-min steps / AM-PM) styled
+   as one seamless pill instead of the browser's native time-input chrome,
+   which looks inconsistent across browsers and doesn't let us cap the
+   minute options to the 15-minute grid the cron job relies on. */
+.reminder-time-picker {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  padding: 2px;
+}
+.reminder-time-picker select {
+  border: none;
+  background: transparent;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  text-align-last: center;
+}
+.reminder-time-picker select:hover,
+.reminder-time-picker select:focus {
+  background-color: rgba(var(--accent-rgb), 0.12);
+  outline: none;
+}
+.reminder-time-picker select#reminderHour { width: 46px; }
+.reminder-time-picker select#reminderMinute { width: 54px; }
+.reminder-time-picker select#reminderAmPm { width: 62px; }
+.reminder-time-colon {
+  font-weight: 700;
+  opacity: 0.45;
+}
+
+/* Day-of-week picker */
+.reminder-days-picker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.reminder-day-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.reminder-day-pill.active {
+  background: rgb(var(--accent-rgb));
+  border-color: rgb(var(--accent-rgb));
+  color: var(--accent-ink);
+}
+
+/* ── Goals Edit Modal ─────────────────────────────────── */
+.dash-goals-modal {
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  padding: 20px;
+}
+/* #view-dashboard > * (above) forces position:relative + z-index:1 on every
+   direct child for watermark layering — it outranks .dash-goals-modal on
+   both properties by specificity, so both need the #view-dashboard qualifier
+   to win back. Kept to just these two properties so it doesn't also outrank
+   [hidden] below. */
+#view-dashboard .dash-goals-modal {
+  position: fixed;
+  z-index: 10000;
+}
+.dash-goals-modal[hidden] {
+  display: none;
+}
+.dash-goals-modal-box {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dash-goals-modal-box h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 4px;
+}
+.dash-goals-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 6px;
+}
+.dash-goals-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.dash-goals-textarea {
+  background: var(--input-bg, rgba(255,255,255,0.05));
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 12px;
+  resize: vertical;
+  font-family: inherit;
+  transition: border-color 0.15s;
+  width: 100%;
+  box-sizing: border-box;
+}
+.dash-goals-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.dash-goals-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.dash-goals-cancel-btn {
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+}
+.dash-goals-save-btn {
+  padding: 8px 20px;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.dash-goals-save-btn:hover {
+  opacity: 0.88;
+}
+
+/* ── Unauthenticated state ────────────────────────────── */
+.dash-not-logged-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 16px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.dash-signin-btn {
+  padding: 10px 24px;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Daily quote ──────────────────────────────────────── */
+.dash-quote {
+  text-align: center;
+  padding: 28px 20px 4px;
+  border-top: 1px solid var(--panel-border);
+}
+.dash-quote-text {
+  margin: 0 auto 8px;
+  max-width: 560px;
+  font-family: 'Fraunces', Georgia, serif;
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--text);
+  opacity: 0.85;
+}
+.dash-quote-author {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}

@@ -1,0 +1,67 @@
+    <!-- Manage courses, admin only (js/features/courses/manage-courses.js; Copy sections: js/features/courses/course-copier.js) -->
+    <div id="view-manage-courses" class="route-view manage-courses-view">
+      <div class="mc-page">
+        <div class="mc-header">
+          <div>
+            <p class="mc-eyebrow">Admin</p>
+            <h2 class="mc-title">Manage courses</h2>
+          </div>
+          <div class="mc-tabs" role="tablist" aria-label="Manage courses">
+            <button type="button" role="tab" class="mc-tab" data-mc-tab="courses" aria-selected="true">Courses</button>
+            <button type="button" role="tab" class="mc-tab" data-mc-tab="copy" aria-selected="false">Copy sections</button>
+          </div>
+        </div>
+
+        <section class="mc-panel" data-mc-panel="courses" role="tabpanel"></section>
+
+        <section class="mc-panel mc-copier" data-mc-panel="copy" role="tabpanel" hidden>
+          <p class="mc-intro">Drag a section onto the other course to copy it, or within a course to reorder.</p>
+          <div class="copier-status-bar" id="copierStatusBar"
+            style="display:none; margin: 0 0 12px 0; padding: 8px 14px; border-radius: 6px; background: rgba(46,204,113,0.12); border: 1px solid rgba(46,204,113,0.3); color: #2ecc71; font-size: 13px;">
+          </div>
+
+          <div style="display:flex; gap:16px; overflow:hidden; flex:1; min-height:0;">
+            <!-- LEFT COLUMN (source) -->
+            <div class="copier-col" id="copierColLeft">
+              <div class="copier-col-header">
+                <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">SOURCE
+                  COURSE</label>
+                <input id="copierSearch" type="text" placeholder="Search courses, sections, lessons…"
+                  class="copier-search-input" style="margin-bottom:8px;">
+                <div id="copierSearchResults" class="copier-search-results" style="display:none;"></div>
+                <select id="copierSelectLeft" class="copier-course-select"></select>
+                <button id="copierEditLeft" class="secondary-btn" style="margin-top:8px; width:100%;">✏️ Edit
+                  Course</button>
+              </div>
+              <div class="copier-col-body" id="copierSectionsLeft">
+                <p style="opacity:0.5; font-size:13px; padding:10px;">Select a course above.</p>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div
+              style="display:flex; align-items:center; font-size:24px; color:var(--text-secondary); user-select:none; flex-shrink:0;">
+              →</div>
+
+            <!-- RIGHT COLUMN (destination) -->
+            <div class="copier-col" id="copierColRight">
+              <div class="copier-col-header">
+                <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">DESTINATION
+                  COURSE</label>
+                <select id="copierSelectRight" class="copier-course-select"></select>
+                <button id="copierEditRight" class="secondary-btn" style="margin-top:8px; width:100%;">✏️ Edit
+                  Course</button>
+              </div>
+              <div class="copier-col-body" id="copierSectionsRight">
+                <p style="opacity:0.5; font-size:13px; padding:10px;">Select a course above.</p>
+              </div>
+            </div>
+          </div>
+          <div class="mc-copier-footer">
+            <span id="copierSaveStatus" class="status-msg"
+              style="margin-right:auto; color:#2ecc71; font-weight:bold; opacity:0; transition:opacity 0.3s; pointer-events:none;">Saved!</span>
+            <button id="copierSaveBtn" class="secondary-btn">Save order</button>
+          </div>
+        </section>
+      </div>
+    </div>

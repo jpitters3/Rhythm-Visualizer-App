@@ -7,7 +7,7 @@ const { deleteCourse } = require('./utils/seed-helper');
 
 const admin = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-// Per-student lesson settings (js/lesson-settings.js): a student's own
+// Per-student lesson settings (js/features/courses/lesson-settings.js): a student's own
 // BPM/phrase override for a course lesson, layered on top of the shared
 // lessons.pattern_json without ever mutating it. Covers the save-prompt
 // (replacing the old binary "Discard unsaved changes?"), the override
@@ -100,8 +100,8 @@ test.describe('Lesson Settings (Reset/Restore)', () => {
       await expect(sidebar).not.toHaveClass(/open/);
     }
 
-    // #lessonPlayer (js/courses.js's openLessonSidebar()) opens automatically
-    // on every lesson click, and at 360px fixed width (css/courses.css)
+    // #lessonPlayer (js/features/courses/courses.js's openLessonSidebar()) opens automatically
+    // on every lesson click, and at 360px fixed width (js/features/courses/courses.css)
     // covers nearly all of a narrow mobile viewport, intercepting clicks on
     // #measures behind it. Pass { freeGrid: false } when the next steps use the
     // Reset/Restore strip instead, since it lives inside this same panel.
@@ -127,7 +127,7 @@ test.describe('Lesson Settings (Reset/Restore)', () => {
     await bpmInput.press('Tab');
 
     // Lesson 1's own pattern has subdivision 2 (eighth notes). On mobile,
-    // applyPattern() (js/pattern-crud.js) collapses that to quarter notes
+    // applyPattern() (js/engine/pattern-crud.js) collapses that to quarter notes
     // for display, doubling the BPM the transport bar shows/accepts — so
     // typing '128' there sets a *display-domain* BPM, and the value that
     // gets diffed/saved/compared against the lesson's stored (un-doubled)

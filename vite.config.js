@@ -6,7 +6,7 @@ import htmlIncludes from './vite-plugins/html-includes.js';
 const REQUIRED_BUILD_ENV = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'];
 
 export default defineConfig(({ command, mode }) => {
-  // js/supabase-client.js throws at startup when these are missing, and since
+  // js/core/supabase-client.js throws at startup when these are missing, and since
   // that throw is unconditional in such a build, the minifier strips everything
   // after it as dead code. The result still builds and deploys, but the site is
   // blank. Fail the build instead, so a missing CI secret can't ship.

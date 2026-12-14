@@ -13,7 +13,7 @@ const PHOTO_ASPECT = 2560 / 1600;
 async function openFineTune(page, noteMap = []) {
   await gotoStudio(page);
   await page.waitForSelector('.measure-row');
-  const url = await appModuleUrl(page, '/js/calibration.js');
+  const url = await appModuleUrl(page, '/js/features/calibration/calibration.js');
   await page.evaluate(async ({ url, photo, noteMap }) => {
     const { enterCalibrationMode } = await import(url);
     // A made-up id: autosaves fail quietly, which is fine here.
@@ -99,7 +99,7 @@ test('first-time setup can add bottom notes, numbered after the top ones', async
   });
   await gotoStudio(page);
   await page.waitForSelector('.measure-row');
-  const url = await appModuleUrl(page, '/js/guided-calibration.js');
+  const url = await appModuleUrl(page, '/js/features/calibration/guided-calibration.js');
   await page.evaluate(async ({ url, photo }) => {
     const { startGuidedCalibration } = await import(url);
     startGuidedCalibration({ id: 'test-handpan', name: 'Test pan', top_image_url: photo, note_map: [] }, () => {}, () => {});

@@ -2,7 +2,7 @@
  * make-handpan-thumbnails.js
  *
  * Adds `<name>_thumb.webp` beside every custom handpan photo that doesn't have
- * one (new uploads get theirs in the app: js/handpan-photo.js). Lists fall back
+ * one (new uploads get theirs in the app: js/features/handpan/handpan-photo.js). Lists fall back
  * to the full photo without it, so this only speeds things up.
  *
  * Resizes in Playwright's Chromium (no image library needed). Photos Chromium
@@ -21,7 +21,7 @@ const { chromium } = require('@playwright/test');
 const admin = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const bucket = admin.storage.from('handpan-images');
 const dryRun = process.argv.includes('--dry-run');
-const THUMB_SIDE = 320; // same as js/handpan-photo.js
+const THUMB_SIDE = 320; // same as js/features/handpan/handpan-photo.js
 
 const thumbName = (name) => name.replace(/\.(png|jpe?g|webp|heic)$/i, '_thumb.webp');
 

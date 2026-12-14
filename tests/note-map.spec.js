@@ -1,6 +1,6 @@
 // @ts-check
 // Calibrate and Adjust Tonefields save from their own copy of a handpan's
-// notes; neither may undo what was saved elsewhere since (js/note-map.js),
+// notes; neither may undo what was saved elsewhere since (js/features/handpan/note-map.js),
 // above all a recorded sound (Chord Listen, another device).
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
@@ -43,7 +43,7 @@ test.describe('Saving tonefields keeps edits made elsewhere', () => {
 
   test('Calibrate keeps a sound recorded after it opened', async ({ page }) => {
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
-    const url = await appModuleUrl(page, '/js/calibration.js');
+    const url = await appModuleUrl(page, '/js/features/calibration/calibration.js');
     await page.evaluate(async ({ url, hp }) => {
       const { enterCalibrationMode } = await import(url);
       enterCalibrationMode(hp, () => {});

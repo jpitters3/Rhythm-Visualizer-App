@@ -2,7 +2,7 @@ const { test, expect } = require('./fixtures');
 require('dotenv').config();
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
 
-// Rhythm by Ear (js/rhythm-ear-game.js): hear a hidden phrase, rebuild it on
+// Rhythm by Ear (js/features/games/rhythm-ear-game.js): hear a hidden phrase, rebuild it on
 // the relocated Studio grid. Phrase rules are unit-tested separately.
 
 async function openGame(page) {

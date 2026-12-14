@@ -83,7 +83,7 @@ test.describe('Pattern Management', () => {
 
   // Measure settings (beats × subdivision) are phrase-owned data — saved and
   // restored per-phrase via serializePattern()/applyPattern(), same as notes
-  // and BPM (js/rhythm-core.js's DEFAULT_BEATS/DEFAULT_SUBDIVISION are only a
+  // and BPM (js/engine/rhythm-core.js's DEFAULT_BEATS/DEFAULT_SUBDIVISION are only a
   // fixed starting point for a brand-new phrase, never a sticky "last used"
   // global — see the Plan A default-leak fix). .t-beats-select/.t-sub-select
   // live inline in the transport bar on both desktop and mobile (unlike
@@ -143,7 +143,7 @@ test.describe('Pattern Management', () => {
     await setMeasureSettings(page, 7, 2);
     await savePhraseAs(page, phrase2Name);
 
-    // On mobile, applyPattern() (js/pattern-crud.js normalizeMobileSubdivision)
+    // On mobile, applyPattern() (js/engine/pattern-crud.js normalizeMobileSubdivision)
     // collapses any subdivision > 1 down to quarter notes and scales BPM to
     // compensate, remembering the original in ctx.mobileOriginalSubdivision
     // so a later save can reverse it — so the select itself reads back '1'

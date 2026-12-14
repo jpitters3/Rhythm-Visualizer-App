@@ -1,0 +1,172 @@
+/* Release notes (#view-release-notes, js/features/release-notes/release-notes.js) */
+
+.rn-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  color: var(--text);
+}
+
+.rn-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.rn-title {
+  margin: 0;
+  font-size: 32px;
+  color: var(--text);
+}
+
+.rn-intro {
+  margin: 8px 0 28px;
+  color: var(--ui-muted);
+}
+
+/* Summary / Detailed switch */
+.release-notes-view .rn-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: auto;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rn-switch-track {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ui-tint-hover);
+  transition: background 0.2s;
+}
+
+.rn-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s;
+}
+
+.rn-switch[aria-checked="true"] .rn-switch-track {
+  background: var(--ui-on);
+}
+
+.rn-switch[aria-checked="true"] .rn-switch-thumb {
+  transform: translateX(16px);
+  background: var(--ui-on-ink);
+}
+
+.rn-switch:focus-visible {
+  outline: 2px solid var(--ui-on);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* A week */
+.rn-week {
+  padding: 20px 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.rn-week-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: var(--text);
+}
+
+.rn-feature + .rn-feature {
+  margin-top: 14px;
+}
+
+.rn-feature h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.rn-week ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.rn-week li {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+/* Screenshots: under a feature (Detailed), thumbnails under the week (Summary) */
+.rn-shot {
+  margin: 12px 0 4px;
+}
+
+.rn-shot img {
+  display: block;
+  max-width: min(100%, 420px);
+  height: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+
+.rn-shot-phone img {
+  max-width: 260px;
+}
+
+.rn-shot figcaption,
+.rn-thumb figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.rn-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.rn-thumb {
+  margin: 0;
+  width: 200px;
+}
+
+.rn-thumb img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+
+.rn-thumb.rn-shot-phone img {
+  object-position: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rn-switch-track,
+  .rn-switch-thumb {
+    transition: none;
+  }
+}

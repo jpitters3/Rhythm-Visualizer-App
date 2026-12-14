@@ -75,7 +75,7 @@ test.describe('Notification settings', () => {
     // Each row has two toggles (in-app + email), all on by default
     const toggles = body.locator('.notif-toggle input[type="checkbox"]');
     const count = await toggles.count();
-    expect(count).toBe(10); // 5 types × 2 channels (js/notification-settings.js's NOTIF_TYPES, student-role rows)
+    expect(count).toBe(10); // 5 types × 2 channels (js/features/account/notification-settings.js's NOTIF_TYPES, student-role rows)
 
     for (let i = 0; i < count; i++) {
       await expect(toggles.nth(i)).toBeChecked();
@@ -127,7 +127,7 @@ test.describe('Notification settings', () => {
     await page.waitForTimeout(1500);
 
     // Refresh. The Supabase session persists across reload, so no re-login
-    // is needed — but js/dashboard.js's initDashboard() force-navigates any
+    // is needed — but js/features/dashboard/dashboard.js's initDashboard() force-navigates any
     // already-authenticated page load to #dashboard regardless of hash, and
     // that races with how quickly the session itself restores. Neither
     // waitForPageReady() nor loginAsTestUser() survive this race reliably

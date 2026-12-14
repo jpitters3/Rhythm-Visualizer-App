@@ -3,7 +3,7 @@ const { phraseAction } = require('./helpers');
 require('dotenv').config();
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
 
-// Chord Wheel — the Harmony domain's first live game (js/chord-wheel-game.js).
+// Chord Wheel — the Harmony domain's first live game (js/features/games/chord-wheel-game.js).
 // Waits below poll actual DOM state instead of a fixed delay, since the
 // wheel's ~3.2s CSS spin transition can run slower under load than its
 // nominal duration (dropped frames, a backgrounded tab, etc.).
@@ -35,7 +35,7 @@ async function waitForAllSlotsFilled(page, timeout = 20000) {
 }
 
 // The mode buttons stay disabled until every spin of Spin All has landed
-// (js/chord-wheel-game.js updateSpinLock). Waiting on the chord names alone
+// (js/features/games/chord-wheel-game.js updateSpinLock). Waiting on the chord names alone
 // isn't enough on a re-spin: all four slots are already filled, so the count
 // is 4 throughout the ~13s pass.
 async function spinAllAndWait(page) {
@@ -58,7 +58,7 @@ test('Chord Wheel: spin, reorder, click-to-play, Any Chords mode, send to Studio
     await expect(page.locator('.cw-send-btn')).toBeDisabled();
 
     // Real scale (relocated <select>, same one Studio uses) + embedded virtual
-    // handpan (relocated from Studio, see js/free-record.js precedent).
+    // handpan (relocated from Studio, see js/features/studio/free-record.js precedent).
     await expect(page.locator('.cw-scale-select-slot #scaleSelect')).toHaveCount(1);
     await expect(page.locator('.cw-handpan-slot #handpanWrap')).toHaveCount(1);
     await expect(page.locator('.cw-wheel-svg path').first()).toBeVisible();
@@ -86,7 +86,7 @@ test('Chord Wheel: spin, reorder, click-to-play, Any Chords mode, send to Studio
 
     // Reorder: drag slot 0 onto slot 3, confirm the chord order actually changes.
     // dragTo's { force: true } skips Playwright's intermediate hover/mousemove
-    // steps, so js/sortable.js's dragover insertion-point tracking only ever
+    // steps, so js/ui/sortable.js's dragover insertion-point tracking only ever
     // sees the drop coordinates — in practice that lands the drag as a swap
     // of slots 0 and 1, not a move all the way to slot 3 (confirmed directly:
     // 6/6 repeated drags here swapped positions 0 and 1 and left 2/3 alone).
@@ -186,7 +186,7 @@ test('Chord Wheel: Send to Studio prompts for unsaved Studio changes (cancel/dis
     await page.waitForTimeout(1500);
 
     // Dirty the Studio grid first so guardBeforeReplacingGrid() has something
-    // to prompt about (js/lesson-settings.js, reused by sendToStudio()).
+    // to prompt about (js/features/courses/lesson-settings.js, reused by sendToStudio()).
     await page.evaluate(() => { window.location.hash = '#studio'; });
     await page.waitForSelector('.measure-row:visible', { timeout: 20000 }).catch(() => {});
     await page.evaluate(() => document.querySelectorAll('.tour-overlay').forEach(el => el.remove()));

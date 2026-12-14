@@ -40,7 +40,7 @@ test.describe('Sharing a handpan', () => {
     owner = await createTestUser(true);
     friend = await createTestUser(false); // free plan, no handpans yet: may add one
 
-    // One recorded note, as js/note-audio.js would leave it
+    // One recorded note, as js/features/handpan/note-audio.js would leave it
     audioPath = `A3_sharetest_${Date.now()}_${Math.floor(Math.random() * 1e4)}.wav`;
     const wav = fs.readFileSync(path.join(__dirname, '../public/assets/audio/A3.wav'));
     const up = await supabaseAdmin.storage.from('handpan-audio').upload(audioPath, wav, { contentType: 'audio/wav' });

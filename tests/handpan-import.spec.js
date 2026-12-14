@@ -1,6 +1,6 @@
 // @ts-check
 // Admins add a shared handpan from a link, including one from the other
-// environment (js/handpan-import.js). The cross-environment path runs here
+// environment (js/features/handpan/handpan-import.js). The cross-environment path runs here
 // against this environment's own shared-handpan function (forceCopy).
 const fs = require('fs');
 const path = require('path');
@@ -92,7 +92,7 @@ test.describe('Adding a handpan from a link (admins)', () => {
 
   test('from another environment, photos and recordings become the admin\'s own; a second copy reuses the recording', async ({ page }) => {
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
-    const url = await appModuleUrl(page, '/js/handpan-import.js');
+    const url = await appModuleUrl(page, '/js/features/handpan/handpan-import.js');
     const importOnce = () => page.evaluate(async ({ url, token, userId }) => {
       const { importHandpanFromLink } = await import(url);
       const copy = await importHandpanFromLink(`https://panafide-staging.netlify.app/?handpan=${token}`, { userId, forceCopy: true });
@@ -133,7 +133,7 @@ test.describe('Adding a handpan from a link (admins)', () => {
   test('a link stops working once sharing stops, and odd links are refused clearly', async ({ page }) => {
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
     await supabaseAdmin.from('user_handpans').update({ share_token: null }).eq('id', handpan.id);
-    const url = await appModuleUrl(page, '/js/handpan-import.js');
+    const url = await appModuleUrl(page, '/js/features/handpan/handpan-import.js');
     const errors = await page.evaluate(async ({ url, token, userId }) => {
       const { importHandpanFromLink } = await import(url);
       const tryLink = (link) => importHandpanFromLink(link, { userId, forceCopy: true }).then(() => 'added', e => e.message);

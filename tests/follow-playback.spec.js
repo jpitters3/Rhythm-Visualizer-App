@@ -2,7 +2,7 @@
 const { test, expect } = require('./fixtures');
 const { gotoStudio } = require('./helpers');
 
-// Follow playback (js/grid-autoscroll.js): the grid scrolls with playback while on;
+// Follow playback (js/features/studio/grid-autoscroll.js): the grid scrolls with playback while on;
 // scrolling it yourself during playback turns following off.
 test('follow playback toggle and manual-scroll override', { tag: '@core' }, async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('Mobile'), 'Uses the mobile notation tools row');

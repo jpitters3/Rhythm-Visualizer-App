@@ -1,5 +1,5 @@
 // @ts-check
-// iPhone silent switch (js/ios-audio.js): the page asks iOS to treat its
+// iPhone silent switch (js/audio/ios-audio.js): the page asks iOS to treat its
 // sound as media playback, so the switch doesn't mute it, and switches to
 // play-and-record only while the microphone is open.
 const { test, expect } = require('./fixtures');

@@ -265,7 +265,7 @@ test.describe('Invite → Enroll → Dashboard Workflow', () => {
       // Hero card shows the assignment. A reload right after the invite RPC
       // can outrace loadDashboard()'s own fetch seeing the just-created row —
       // reload and retry a few times instead of trusting a single fixed wait.
-      // js/router.js's hashchange listener (which triggers loadDashboard())
+      // js/core/router.js's hashchange listener (which triggers loadDashboard())
       // only fires when the hash actually changes — once already on
       // #dashboard, re-goto'ing the same hash is a no-op and leaves whatever
       // got rendered by the very first (possibly too-early) load in place.

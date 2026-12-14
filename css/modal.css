@@ -79,7 +79,7 @@
   z-index: 10001;
 }
 
-/* Sign-in: Continue with Google, then "or" (js/auth.js) */
+/* Sign-in: Continue with Google, then "or" (js/core/auth.js) */
 .auth-social {
   display: flex;
   flex-direction: column;
@@ -1050,7 +1050,7 @@ button#subdivKeepBtn {
   white-space: pre-line;
 }
 
-/* Tell students about new lessons (js/course-updates.js) */
+/* Tell students about new lessons (js/features/courses/course-updates.js) */
 #courseUpdateModal .modal {
   width: min(460px, 100%);
 }

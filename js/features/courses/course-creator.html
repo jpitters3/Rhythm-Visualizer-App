@@ -1,0 +1,80 @@
+    <!-- Course Creator, full page (js/features/courses/course-creator.js) -->
+    <div id="view-course-creator" class="route-view course-creator-view">
+      <div class="course-page">
+        <header class="course-page-header">
+          <div>
+            <p class="cp-eyebrow">Courses</p>
+            <h2 class="course-page-title" id="courseCreatorTitle">New course</h2>
+            <p class="cp-subtitle">Fill in the details, then build it section by section. Drag ⋮⋮ to reorder.</p>
+          </div>
+          <button id="closeCourseCreatorBtn" class="close-btn" aria-label="Close course creator">&times;</button>
+        </header>
+
+        <div class="course-form">
+          <section class="cp-card" aria-labelledby="cpDetailsHeading">
+            <h3 class="cp-card-title" id="cpDetailsHeading">Details</h3>
+            <div class="cp-field">
+              <label class="cp-label" for="courseTitle">Title</label>
+              <input type="text" id="courseTitle" placeholder="e.g. Intro to D Kurd" autocomplete="off">
+            </div>
+            <div class="cp-field">
+              <label class="cp-label" for="courseDesc">Description</label>
+              <textarea id="courseDesc" rows="4" placeholder="What students will learn, and who it’s for"></textarea>
+            </div>
+            <div class="cp-field course-thumb-field">
+              <span class="cp-label">Thumbnail</span>
+              <div class="course-thumb-row">
+                <div id="courseThumbPreview" class="course-thumb-preview"></div>
+                <div class="course-thumb-actions">
+                  <button type="button" id="uploadCourseThumbBtn" class="secondary-btn">Upload image</button>
+                  <button type="button" id="removeCourseThumbBtn" class="secondary-btn" style="display:none;">Remove</button>
+                  <p class="cp-hint">Shown on the course card. 16:9 works best.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="cp-card" aria-labelledby="cpOrganizeHeading">
+            <h3 class="cp-card-title" id="cpOrganizeHeading">Organize</h3>
+            <div class="cp-grid">
+              <div class="cp-field cp-level">
+                <label class="cp-label" for="courseLevel">Level</label>
+                <input type="number" id="courseLevel" placeholder="1" min="1" step="1" inputmode="numeric">
+              </div>
+              <div class="cp-field cp-category">
+                <label class="cp-label" for="courseCategory">Category</label>
+                <input type="text" id="courseCategory" placeholder="e.g. Foundations" list="courseCategoryList" autocomplete="off">
+                <datalist id="courseCategoryList"><!-- Populated by course-creator.js --></datalist>
+              </div>
+              <div class="cp-field cp-tags">
+                <label class="cp-label" for="courseTags">Tags</label>
+                <input type="text" id="courseTags" placeholder="e.g. rhythm, beginner" autocomplete="off">
+                <p class="cp-hint">Separate tags with commas.</p>
+              </div>
+            </div>
+            <div class="cp-field">
+              <label class="cp-label" for="courseProgressionSelect">Linked progression</label>
+              <select id="courseProgressionSelect"><!-- Populated by course-creator.js --></select>
+              <p class="cp-hint">Linking one makes this a Pattern Mini-Course in the Patterns panel.</p>
+            </div>
+          </section>
+
+          <section class="cp-card" aria-labelledby="cpSectionsHeading">
+            <div class="cp-card-head">
+              <h3 class="cp-card-title" id="cpSectionsHeading">Sections &amp; lessons</h3>
+              <div class="course-structure-toolbar">
+                <button type="button" id="collapseAllSectionsBtn" class="compact-sections-btn">Collapse all</button>
+                <button type="button" id="addSectionBtn" class="secondary-btn">+ Add section</button>
+              </div>
+            </div>
+            <div id="courseStructure"></div>
+          </section>
+        </div>
+
+        <div class="course-page-footer">
+          <span id="courseSaveStatus" class="cp-saved" role="status">Saved!</span>
+          <button type="button" id="saveAndContinueBtn" class="secondary-btn">Save &amp; Continue</button>
+          <button type="button" id="saveCourseBtn" class="primary-btn">Save Course</button>
+        </div>
+      </div>
+    </div>

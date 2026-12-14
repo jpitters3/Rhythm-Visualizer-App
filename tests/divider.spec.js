@@ -2,7 +2,7 @@
 const { test, expect } = require('./fixtures');
 const { gotoStudio } = require('./helpers');
 
-// Mobile divider between notation and handpan (js/panel-resize.js).
+// Mobile divider between notation and handpan (js/ui/panel-resize.js).
 test.describe('Panel divider', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(!testInfo.project.name.startsWith('Mobile'), 'The divider is mobile-only');

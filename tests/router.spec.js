@@ -11,7 +11,7 @@ test.describe('SPA Routing', () => {
 
     test('should default to home view for guests when no hash is provided', { tag: '@smoke' }, async ({ page }) => {
       // dashboard.js redirects unauthenticated cold loads from 'dashboard' to 'home'
-      // (see js/router.js's handleHashChange + js/dashboard.js's routeChanged guard)
+      // (see js/core/router.js's handleHashChange + js/features/dashboard/dashboard.js's routeChanged guard)
       await expect(page).toHaveURL(/.*#home/);
       await expect(page.locator('#view-home')).toBeVisible();
       await expect(page.locator('#view-studio')).not.toBeVisible();

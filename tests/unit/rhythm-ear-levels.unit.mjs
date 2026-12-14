@@ -1,11 +1,11 @@
-// Rhythm by Ear rules (js/rhythm-ear-levels.js). Run: npm run test:unit
+// Rhythm by Ear rules (js/features/games/rhythm-ear-levels.js). Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATEGORIES, NAMED_RHYTHMS, beatsFor, generatePhrase, fittingRhythms,
   levelNumber, roundScore, verdict, ROUND_MAX, rhythmKey, distinctRhythmCount,
   LIBRARY_SETS, libraryRhythms, libraryPhrase,
-} from '../../js/rhythm-ear-levels.js';
+} from '../../js/features/games/rhythm-ear-levels.js';
 
 const SAMPLES = 400;
 const isAccent = (l) => l === 'T' || l === 'S';

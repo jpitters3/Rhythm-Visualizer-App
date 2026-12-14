@@ -23,7 +23,7 @@ async function setSubscription(userId, { tier, expiresAt, source = 'mentorship',
 }
 
 /**
- * Reloads and lands back on Studio. js/dashboard.js's initDashboard() force-
+ * Reloads and lands back on Studio. js/features/dashboard/dashboard.js's initDashboard() force-
  * navigates any already-authenticated page load to #dashboard regardless of
  * the URL hash, so a plain reload while signed in always bounces there first
  * — an explicit second navigation back to #studio is required afterward.
@@ -60,7 +60,7 @@ test.describe('Subscription Expiry', () => {
     // Wait for profile to be created (app logs "No profile found, creating default...")
     await page.waitForTimeout(1000);
 
-    // A successful login redirects to #dashboard (js/controls.js) — each test
+    // A successful login redirects to #dashboard (js/features/studio/controls.js) — each test
     // then reloads and expects the studio grid, so head back to studio now
     // that we're authenticated (subsequent reloads preserve the #studio hash).
     await page.goto('/#studio');
@@ -82,8 +82,8 @@ test.describe('Subscription Expiry', () => {
 
     // Gated feature (My Scales) should open without upgrade modal. Two
     // separate post-reload init paths race independently of .measure-row
-    // and of each other: js/auth.js's updateAccountUI() toggles the button's
-    // display, and js/handpanmap.js's own init attaches its click listener.
+    // and of each other: js/core/auth.js's updateAccountUI() toggles the button's
+    // display, and js/features/handpan/handpanmap.js's own init attaches its click listener.
     // Clicking before either lands is a race Chromium usually wins and
     // WebKit loses more often — retry instead of guessing which one to wait
     // for individually.
@@ -206,7 +206,7 @@ test.describe('Subscription Expiry', () => {
   test('custom scales: free members get one, Panafide+ gets unlimited', async ({ page }) => {
     const canAddScale = (count) => page.evaluate(async (n) => {
       const entryUrl = document.querySelector('script[type="module"][src*="main"]').src;
-      const { canAccess, FEATURE } = await import(new URL('js/gated-feature.js', entryUrl).href);
+      const { canAccess, FEATURE } = await import(new URL('js/core/gated-feature.js', entryUrl).href);
       return canAccess(FEATURE.CUSTOM_SCALES, { count: n });
     }, count);
 

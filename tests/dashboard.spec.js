@@ -1,5 +1,5 @@
 // @ts-check
-// The signed-in student's Dashboard (js/dashboard.js): greeting, active
+// The signed-in student's Dashboard (js/features/dashboard/dashboard.js): greeting, active
 // courses, practice plan, and the editable goals.
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
@@ -56,7 +56,7 @@ test.describe('Dashboard', () => {
     await expect(page.locator('#dashShortGoalCard')).toContainText(focus);
 
     // Leaving and coming back within the session reads the shared profile
-    // (js/profile.js), not the database — it must reflect the save.
+    // (js/core/profile.js), not the database — it must reflect the save.
     await navigateTo(page, 'studio');
     await navigateTo(page, 'dashboard');
     await expect(page.locator('#dashDreamGoalCard')).toContainText(dream);

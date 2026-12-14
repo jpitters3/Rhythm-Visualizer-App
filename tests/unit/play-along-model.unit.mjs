@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stepNotes, soundKind, chipText, countFor, chordName } from '../../js/play-along-model.js';
+import { stepNotes, soundKind, chipText, countFor, chordName } from '../../js/features/play-along/play-along-model.js';
 
 const alt = i => (i % 2 === 0 ? 'R' : 'L');
 

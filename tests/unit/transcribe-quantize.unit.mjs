@@ -1,7 +1,7 @@
-// Placing heard notes on a beat grid (js/transcribe-quantize.js). Run: npm run test:unit
+// Placing heard notes on a beat grid (js/features/listen/transcribe-quantize.js). Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quantize, findOffset } from '../../js/transcribe-quantize.js';
+import { quantize, findOffset } from '../../js/features/listen/transcribe-quantize.js';
 
 const BPM = 90;
 const BEAT = 60000 / BPM;

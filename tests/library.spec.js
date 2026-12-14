@@ -1,5 +1,5 @@
 // @ts-check
-// The Library route (js/library.js): browsing, searching, opening, renaming
+// The Library route (js/features/library/library.js): browsing, searching, opening, renaming
 // and deleting saved phrases.
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
@@ -55,7 +55,7 @@ test.describe('Library', () => {
   test('renaming and deleting a phrase from its menu', { tag: '@core' }, async ({ page }) => {
     const renamed = `${morning} renamed`;
 
-    // Rename/Delete use the browser's native prompt/confirm (js/library.js).
+    // Rename/Delete use the browser's native prompt/confirm (js/features/library/library.js).
     page.once('dialog', d => d.accept(renamed));
     await card(page, morning).locator('.lib-menu-btn').click();
     await page.locator('#libContextMenu .lib-context-item', { hasText: 'Rename' }).click();
@@ -74,7 +74,7 @@ test.describe('Library', () => {
 });
 
 // Regression: a slow load for one tab used to finish after a switch to another
-// tab and overwrite its grid (js/library.js renderSeq). Delaying the phrase list
+// tab and overwrite its grid (js/features/library/library.js renderSeq). Delaying the phrase list
 // makes the race deterministic. Full suite only; not @core.
 test('switching tabs while a slow load is in flight shows the new tab\'s items', async ({ page }) => {
   test.setTimeout(90000);

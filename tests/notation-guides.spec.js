@@ -2,7 +2,7 @@
 const { test, expect } = require('./fixtures');
 const { gotoStudio } = require('./helpers');
 
-// js/notation-guides.js: selected-step highlight, its note on the pan, legend/hint.
+// js/features/studio/notation-guides.js: selected-step highlight, its note on the pan, legend/hint.
 test('selected step highlight, pan note and dismissable legend', { tag: '@core' }, async ({ page }) => {
   await gotoStudio(page);
   await page.waitForSelector('.measure-row');

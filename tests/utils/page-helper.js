@@ -24,7 +24,7 @@ async function waitForPageReady(page) {
   await hideNetlifyBadge(page);
 
   // A fresh context has no "tour seen" flags, so whichever onboarding tour
-  // belongs to the landing route (js/onboarding-tour.js — one flag per
+  // belongs to the landing route (js/features/account/onboarding-tour.js — one flag per
   // route: dashboard/studio/library/composer/practice/courses/community)
   // opens on arrival and intercepts clicks on everything underneath it (see
   // the same fix in tests/helpers.js's gotoStudio(), which only covers the
@@ -40,7 +40,7 @@ async function waitForPageReady(page) {
   });
 
   // The app logs its startup milestones ('--- APP INIT START ---',
-  // 'SafeInit Started', '--- APP INIT COMPLETE ---' in js/init.js). Kept so
+  // 'SafeInit Started', '--- APP INIT COMPLETE ---' in js/core/init.js). Kept so
   // a page that never renders the grid can say how far startup got.
   const log = [];
   const onConsole = msg => log.push(`[${msg.type()}] ${msg.text()}`);
@@ -49,7 +49,7 @@ async function waitForPageReady(page) {
   page.on('pageerror', onPageError);
 
   // A cold load with no hash now defaults to the Dashboard route (see
-  // js/router.js), not Studio, so '/' alone leaves .measure-row hidden
+  // js/core/router.js), not Studio, so '/' alone leaves .measure-row hidden
   // behind display:none — request Studio explicitly instead.
   await page.goto('/#studio', { waitUntil: 'networkidle' });
 
@@ -69,7 +69,7 @@ async function waitForPageReady(page) {
 }
 
 /**
- * Waits for the app's startup (js/init.js) to finish after a load or reload.
+ * Waits for the app's startup (js/core/init.js) to finish after a load or reload.
  * networkidle isn't enough: startup awaits auth, profile and scale requests
  * before it wires the hamburger menu, router and grid, and on a slow page
  * (seen on Mobile Safari) that can still be pending after networkidle; a
@@ -82,7 +82,7 @@ async function waitForPageReady(page) {
 async function waitForAppReady(page) {
   await page.locator('.measure-row').first().waitFor({ state: 'attached', timeout: 15000 });
   // Rows exist before startup (and post-sign-in) work finishes, which can wipe
-  // or "un-dirty" an edit made in between (js/app-ready.js).
+  // or "un-dirty" an edit made in between (js/core/app-ready.js).
   await page.locator('html[data-app-ready]').waitFor({ state: 'attached', timeout: 15000 });
 }
 

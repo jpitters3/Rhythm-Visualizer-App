@@ -2,13 +2,13 @@ const { test, expect } = require('./fixtures');
 require('dotenv').config();
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
 
-// Create Your Own Rhythm — the Rhythm domain's live game (js/create-rhythm-game.js).
+// Create Your Own Rhythm — the Rhythm domain's live game (js/features/games/create-rhythm-game.js).
 // Relocates the REAL Studio grid/transport into its own screen (same portal
-// pattern as js/chord-wheel-game.js's handpan), so most assertions read the
+// pattern as js/features/games/chord-wheel-game.js's handpan), so most assertions read the
 // actual #measures/#mainTransport-A elements rather than game-specific markup.
 //
 // Fake mic device + auto-accepted permission prompt, scoped to this file, so
-// the clap-capture flow (js/clap-detector.js) resolves deterministically in
+// the clap-capture flow (js/audio/clap-detector.js) resolves deterministically in
 // any environment (CI included) without needing a real microphone.
 test.use({
   launchOptions: {
@@ -35,7 +35,7 @@ async function openGame(page) {
 
 // Polls .rg-instruction's text for a substring instead of a fixed delay —
 // the wizard's step transitions are driven by the real metronome/tick
-// scheduler (js/noteplayer.js), whose timing can vary slightly under load.
+// scheduler (js/engine/noteplayer.js), whose timing can vary slightly under load.
 async function waitForInstruction(page, substring, timeout = 25000) {
   await page.waitForFunction(
     (needle) => (document.querySelector('.rg-instruction')?.textContent || '').includes(needle),
@@ -214,7 +214,7 @@ test('Create Your Own Rhythm: Add Chords duplicates to 4 measures and hands off 
     );
 
     // Remaining slots: the shared wheel can only spin one at a time
-    // (js/chord-wheel-game.js's wheelSpinning guard), so spin them via
+    // (js/features/games/chord-wheel-game.js's wheelSpinning guard), so spin them via
     // Spin All rather than racing individual slot clicks against it.
     await page.click('.cw-spin-all-btn');
     await page.waitForFunction(

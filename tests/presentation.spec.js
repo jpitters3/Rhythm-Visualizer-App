@@ -29,7 +29,7 @@ test.describe('Presentation Mode', () => {
     // (index.html) is inside .measure-group.desktop-only — the real mobile
     // path is a second, class-only "addMeasureBtn hp-corner-btn" duplicate
     // (no id) in the handpan panel's corner, wired by the same shared
-    // .addMeasureBtn class (js/measure-actions.js).
+    // .addMeasureBtn class (js/features/studio/measure-actions.js).
     await page.click('.addMeasureBtn:visible');
     await page.click('.addMeasureBtn:visible');
     await page.click('.addMeasureBtn:visible');

@@ -27,7 +27,7 @@ test('Flip places a heard note on the bottom, and back on the top', async ({ pag
 
     await gotoStudio(page);
     await loginAsTestUser(page, user);
-    const url = await appModuleUrl(page, '/js/guided-calibration.js');
+    const url = await appModuleUrl(page, '/js/features/calibration/guided-calibration.js');
     await page.evaluate(async ({ url, hp }) => {
       const { startGuidedCalibration } = await import(url);
       startGuidedCalibration(hp, () => {}, () => {});
@@ -98,7 +98,7 @@ test('Flip stays hidden until the Ding is placed (the Ding is always on top)', a
 
     await gotoStudio(page);
     await loginAsTestUser(page, user);
-    const url = await appModuleUrl(page, '/js/guided-calibration.js');
+    const url = await appModuleUrl(page, '/js/features/calibration/guided-calibration.js');
     await page.evaluate(async ({ url, hp }) => {
       const { startGuidedCalibration } = await import(url);
       startGuidedCalibration(hp, () => {}, () => {});

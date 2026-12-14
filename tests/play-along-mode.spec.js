@@ -111,7 +111,7 @@ async function seedFourBars(page) {
   });
 }
 
-// One bar of strip travel, in CSS px (js/play-along-mode.js stripLayout).
+// One bar of strip travel, in CSS px (js/features/play-along/play-along-mode.js stripLayout).
 const BAR_PX = g => g.beats * 84;
 
 test('Play Along: dragging the strip seeks by beats, and Play starts there', async ({ page }) => {

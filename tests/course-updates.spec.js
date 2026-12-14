@@ -1,10 +1,10 @@
 // @ts-check
-// Telling students about newly published lessons (js/course-updates.js): after
+// Telling students about newly published lessons (js/features/courses/course-updates.js): after
 // a save, the course editor offers to notify everyone who unlocked the course.
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
 const { seedCourse, enroll, deleteCourse } = require('./utils/seed-helper');
-const courseSlug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-'); // js/course-links.js, for plain titles
+const courseSlug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-'); // js/features/courses/course-links.js, for plain titles
 
 test.describe('Course updates', () => {
   let teacher, student, course, newLesson, emails;

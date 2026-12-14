@@ -1,7 +1,7 @@
-// Tempo and metre from note times (js/tempo-detect.js). Run: npm run test:unit
+// Tempo and metre from note times (js/audio/tempo-detect.js). Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectBpm, detectBeatsPerBar } from '../../js/tempo-detect.js';
+import { detectBpm, detectBeatsPerBar } from '../../js/audio/tempo-detect.js';
 
 // wobble: a small, irregular early/late per note (ms), like a real player
 const WOBBLE = [0, 6, -4, 9, -7, 3, -2, 8, -5, 4, -8, 2, 7, -3, 5, -6];

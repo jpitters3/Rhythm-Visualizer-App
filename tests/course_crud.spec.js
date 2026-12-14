@@ -90,7 +90,7 @@ test.describe('Course CRUD (Clean)', () => {
     }
 
     // #openCourseModalBtn lives inside the collapsible "Admin Tools" submenu
-    // (js/admin.js's adminMenuBtn/adminSubmenu toggle) — expand it first.
+    // (js/features/admin/admin.js's adminMenuBtn/adminSubmenu toggle) — expand it first.
     await page.locator('#adminMenuBtn').click();
 
     // Check if "Create Course" is visible (Admin check)
@@ -177,7 +177,7 @@ test.describe('Course CRUD (Clean)', () => {
     }
 
     // 2. Refresh Page (to load new course list), then re-login to restore auth state.
-    // js/dashboard.js's initDashboard() force-navigates any already-authenticated
+    // js/features/dashboard/dashboard.js's initDashboard() force-navigates any already-authenticated
     // page load to #dashboard regardless of hash, so the reload alone always lands
     // there — loginAsTestUser() (which itself re-navigates to #studio internally)
     // must run before waiting for the studio grid, not after.

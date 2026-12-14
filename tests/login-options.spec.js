@@ -1,5 +1,5 @@
 // @ts-check
-// Sign-in options besides a password (js/auth.js, plan/login-options.md):
+// Sign-in options besides a password (js/core/auth.js, plan/login-options.md):
 // Continue with Google, and an emailed code for existing accounts.
 const { test, expect } = require('./fixtures');
 const { createClient } = require('@supabase/supabase-js');

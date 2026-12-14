@@ -1,6 +1,6 @@
 /* ===== VISIBILITY ===== */
 /* The `hidden` attribute is the sanctioned show/hide mechanism (toggled via
-   js/dom.js show()/hide()). !important so it beats an element whose own rule
+   js/core/dom.js show()/hide()). !important so it beats an element whose own rule
    sets display: flex/grid — matches the existing [hidden] rules in
    dashboard.css / library.css. */
 [hidden] {
@@ -41,7 +41,7 @@
   width: auto;
 }
 
-/* "Panafide" wordmark; "+" appears for members (js/monetization.js) */
+/* "Panafide" wordmark; "+" appears for members (js/features/billing/monetization.js) */
 .app-wordmark {
   font-size: 19px;
   font-weight: 800;
@@ -53,7 +53,7 @@
   color: transparent;
 }
 
-/* Phrase save status beside the title (js/save-status.js) */
+/* Phrase save status beside the title (js/features/studio/save-status.js) */
 .phrase-save-status {
   display: inline-flex;
   align-items: center;
@@ -68,7 +68,7 @@
   transition: opacity 0.6s ease;
 }
 
-/* "Saved" fades a few seconds after a save (js/save-status.js) */
+/* "Saved" fades a few seconds after a save (js/features/studio/save-status.js) */
 .phrase-save-status.is-fading {
   opacity: 0;
 }
@@ -849,7 +849,7 @@ div.container {
     flex-shrink: 0;
   }
 
-  /* Floating selection drawer (the controls open in the handpan panel instead, js/mobile-menu.js) */
+  /* Floating selection drawer (the controls open in the handpan panel instead, js/ui/mobile-menu.js) */
   .measure-tools {
     display: none;
     width: 93vw;
@@ -926,7 +926,7 @@ select#patternSelect {
   display: none;
 }
 
-/* Admin tools: collapsible group, caret flips via aria-expanded (js/admin.js) */
+/* Admin tools: collapsible group, caret flips via aria-expanded (js/features/admin/admin.js) */
 .acct-caret {
   margin-left: auto;
   transition: rotate 0.2s ease;
@@ -998,7 +998,7 @@ select#patternSelect {
   scale: 0.98;
 }
 
-/* The phrase title drop-down (js/controls.js) */
+/* The phrase title drop-down (js/features/studio/controls.js) */
 .phrase-menu.open {
   display: block;
 }
@@ -1226,7 +1226,7 @@ body.dark .phrase-list-item.current {
   background: rgba(255, 255, 255, 0.04);
 }
 
-/* ===== SORTABLE UTILITY (js/sortable.js) ===== */
+/* ===== SORTABLE UTILITY (js/ui/sortable.js) ===== */
 .sortable-indicator {
   height: 2px;
   background: var(--primary-color, #f1c40f);

@@ -1,6 +1,6 @@
 // @ts-check
 // A lesson can link to a Handpan Game or Panafide page (lessons.app_link,
-// js/app-links.js); the lesson player shows it as a button.
+// js/features/courses/app-links.js); the lesson player shows it as a button.
 const { test, expect } = require('./fixtures');
 const { appModuleUrl, SOURCE_MODULES_ONLY } = require('./helpers');
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');
@@ -12,7 +12,7 @@ test.describe('Lesson app links', () => {
     test.skip(testInfo.project.name !== 'chromium', 'pure logic; one project is enough');
     test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
     await page.goto('/');
-    const url = await appModuleUrl(page, '/js/app-links.js');
+    const url = await appModuleUrl(page, '/js/features/courses/app-links.js');
     const result = await page.evaluate(async (url) => {
       const { cleanCustomLink, appLinkLabel, isPickedLink } = await import(url);
       return {

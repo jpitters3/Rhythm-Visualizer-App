@@ -1,5 +1,5 @@
 // @ts-check
-// Chord listen (#listen, js/chord-listen.js): synthetic recordings play through
+// Chord listen (#listen, js/features/listen/chord-listen.js): synthetic recordings play through
 // Chromium's fake mic (tests/utils/synth-audio.js), and a stand-in speech
 // recogniser takes the place of the browser's for voice commands.
 const base = require('./fixtures');

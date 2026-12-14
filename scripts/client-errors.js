@@ -1,7 +1,7 @@
 /**
  * client-errors.js
  *
- * Lists recent errors reported from users' browsers (js/error-reporter.js),
+ * Lists recent errors reported from users' browsers (js/core/error-reporter.js),
  * newest first, grouped by message.
  *
  * Usage:

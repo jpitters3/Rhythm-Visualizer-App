@@ -1,0 +1,1518 @@
+/* Tak / Slap colours. Not --up-fill / --down-fill: those mean hand sticking. */
+:root {
+  --re-tak: #1f8a7a;
+  --re-slap: #d2691e;
+}
+
+body.dark {
+  --re-tak: #4fc7b2;
+  --re-slap: #f29a52;
+}
+
+/* Rhythm by Ear (route #games, Rhythm domain). See js/features/games/rhythm-ear-game.js.
+   Reuses .hg-container/.hg-back/.hg-header from js/features/games/handpan-games.css. */
+
+.re-levels[hidden],
+.re-play[hidden],
+.re-board[hidden] {
+  display: none;
+}
+
+/* --- Hero / level picker --- */
+
+/* Equal outer columns, so the title is centred on the screen rather than
+   between two buttons of different widths. */
+.re-topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.re-topbar > .hg-back {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.re-topbar > .re-topbar-title {
+  grid-column: 2;
+}
+
+.re-topbar > .re-topbar-actions {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.re-topbar .hg-back {
+  margin-bottom: 0;
+}
+
+/* Game title: in the top bar on desktop, above the status on phones. */
+.re-topbar-title,
+.re-play-title-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.re-topbar-title {
+  font-size: 15px;
+}
+
+.re-play-title {
+  display: none;
+}
+
+.re-container:not(.re-mode-play) .re-topbar-title {
+  visibility: hidden;
+}
+
+/* Equalizer: a still skyline when idle (an idle loop cost ~10% of a CPU
+   core), bouncing on the beat only while something plays. */
+.re-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.re-eq-bar {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--btn-active);
+  transform-origin: bottom;
+  transform: scaleY(0.45);
+}
+
+.re-eq-bar:nth-child(2) { transform: scaleY(0.75); background: var(--re-tak); }
+.re-eq-bar:nth-child(3) { transform: scaleY(0.35); }
+.re-eq-bar:nth-child(4) { transform: scaleY(0.6); background: var(--re-slap); }
+.re-eq-bar:nth-child(5) { transform: scaleY(0.4); }
+
+.re-is-playing .re-eq-bar {
+  animation: reEqBeat var(--re-beat, 0.5s) ease-out infinite;
+}
+
+.re-is-playing .re-eq-bar:nth-child(2) { animation-delay: calc(var(--re-beat, 0.5s) * -0.25); }
+.re-is-playing .re-eq-bar:nth-child(3) { animation-delay: calc(var(--re-beat, 0.5s) * -0.5); }
+.re-is-playing .re-eq-bar:nth-child(4) { animation-delay: calc(var(--re-beat, 0.5s) * -0.15); }
+.re-is-playing .re-eq-bar:nth-child(5) { animation-delay: calc(var(--re-beat, 0.5s) * -0.65); }
+
+@keyframes reEqBeat {
+  0% { transform: scaleY(1); }
+  100% { transform: scaleY(0.25); }
+}
+
+/* Notes floating up from the score on a correct answer. */
+.re-burst {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.re-burst-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--btn-active);
+  animation: reNoteRise 1.3s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both;
+}
+
+.re-burst-note[data-tone="1"] { color: var(--re-tak); }
+.re-burst-note[data-tone="2"] { color: var(--re-slap); }
+
+@keyframes reNoteRise {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x, 0px)), -72px) scale(1.05) rotate(-8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .re-is-playing .re-eq-bar {
+    animation: none;
+  }
+
+  .re-burst {
+    display: none;
+  }
+}
+
+.re-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.re-topbar [hidden] {
+  display: none;
+}
+
+.re-icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 800;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Play mode: no page header, so the game fits without scrolling. */
+.re-mode-play {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.re-mode-play .hg-header {
+  display: none;
+}
+
+.re-mode-play .re-topbar {
+  margin-bottom: 12px;
+}
+
+.re-howto {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.re-howto::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.re-howto-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.re-howto-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.re-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+  opacity: 0.6;
+  margin: 0;
+}
+
+.re-levels-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.re-hero-steps {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.re-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--panel-border);
+}
+
+.re-chip[data-kind] {
+  color: var(--btn-active-text);
+}
+
+.re-chip[data-kind="d"] {
+  background: var(--btn-active);
+  border-color: var(--btn-active);
+}
+
+.re-chip[data-kind="t"] {
+  background: var(--re-tak);
+  border-color: var(--re-tak);
+}
+
+.re-chip[data-kind="s"] {
+  background: var(--re-slap);
+  border-color: var(--re-slap);
+}
+
+.re-level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.re-level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  height: auto;
+  white-space: normal;
+  font-weight: 400;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.re-level-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--btn-active);
+}
+
+.re-level-card:focus-visible {
+  outline: 2px solid var(--btn-active);
+  outline-offset: 2px;
+}
+
+.re-level-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.re-level-name {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.re-level-best {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--btn-active);
+  color: var(--btn-active-text);
+}
+
+.re-level-current {
+  border-color: var(--accent, #f6c84c);
+}
+
+.re-category {
+  margin-bottom: 32px;
+}
+
+.re-category-name {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.re-category-blurb {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.re-level-play {
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--btn-active);
+}
+
+/* --- Picker tabs + Rhythm Library --- */
+
+.re-tabs {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+}
+
+.re-tab {
+  height: auto;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: none;
+  color: var(--text);
+  opacity: 0.65;
+}
+
+.re-tab[aria-selected="true"] {
+  background: var(--btn-active);
+  color: var(--btn-active-text);
+  opacity: 1;
+}
+
+.re-library-intro {
+  margin: 0 0 24px;
+  max-width: 680px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.re-library-set-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.re-library-set-head .re-category-blurb {
+  margin: 0;
+}
+
+.re-play-set-btn {
+  flex-shrink: 0;
+}
+
+.re-rhythm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.re-rhythm-card-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.re-rhythm-card-about {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  opacity: 0.75;
+}
+
+.re-pattern {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.re-pattern-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.re-pattern-cell {
+  aspect-ratio: 1;
+  max-height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid var(--panel-border);
+  color: var(--btn-active-text);
+}
+
+.re-pattern-cell[data-kind="d"] {
+  background: var(--btn-active);
+  border-color: var(--btn-active);
+}
+
+.re-pattern-cell[data-kind="t"] {
+  background: var(--re-tak);
+  border-color: var(--re-tak);
+}
+
+.re-pattern-cell[data-kind="s"] {
+  background: var(--re-slap);
+  border-color: var(--re-slap);
+}
+
+/* Preview highlight, same idea as the in-game Hint dots. */
+.re-pattern-cell {
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.re-pattern-cell.re-beat-on {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px var(--accent, #f6c84c);
+}
+
+.re-pattern-cell[data-kind=""].re-beat-on {
+  background: var(--panel-border);
+}
+
+/* The card's cue only takes space while a preview plays. */
+.re-rhythm-card .re-cue[data-phase="idle"] {
+  display: none;
+}
+
+.re-rhythm-card .re-cue {
+  height: auto;
+  font-size: 13px;
+  padding: 4px 12px;
+}
+
+.re-rhythm-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.re-card-btn {
+  flex: 1;
+  height: auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.re-card-btn-primary {
+  background: var(--btn-active);
+  border-color: var(--btn-active);
+  color: var(--btn-active-text);
+}
+
+.re-card-btn.re-previewing {
+  border-color: var(--btn-active);
+  color: var(--btn-active);
+}
+
+/* --- Level / round status --- */
+
+.re-status {
+  margin-bottom: 12px;
+}
+
+/* Level/round, round chips and total on one row. */
+.re-status-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.re-status-heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.re-status-cat {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+  opacity: 0.55;
+}
+
+.re-status-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.re-status-level {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.re-status-round {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--btn-active);
+}
+
+.re-total {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--text);
+}
+
+.re-total-value {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.re-total-max {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.55;
+}
+
+.re-round-chips {
+  display: flex;
+  gap: 8px;
+}
+
+.re-round-chip {
+  min-width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.re-round-chip[data-state="todo"] {
+  opacity: 0.45;
+}
+
+.re-round-chip[data-state="current"] {
+  border-color: var(--accent, #f6c84c);
+  box-shadow: 0 0 0 3px var(--accent-glow, rgba(246, 200, 76, 0.35));
+}
+
+.re-round-chip[data-state="done"] {
+  border-color: var(--btn-active);
+}
+
+.re-round-chip-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+
+.re-round-chip-score {
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.re-levels-btn {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* --- Stage --- */
+
+.re-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+}
+
+.re-stage-top,
+.re-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.re-stage-top[hidden] {
+  display: none;
+}
+
+/* Level summary sits over the last round, which keeps the panel's height. */
+.re-summary {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: inherit;
+  background: var(--panel);
+  text-align: center;
+  overflow-y: auto;
+}
+
+.re-summary[hidden] {
+  display: none;
+}
+
+/* View transitions: round <-> result <-> summary. */
+.re-enter {
+  animation: reEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.re-summary {
+  animation: reSummaryIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.re-summary.re-leaving {
+  animation: reSummaryOut 0.22s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes reEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes reSummaryIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes reSummaryOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .re-enter,
+  .re-summary {
+    animation: none;
+  }
+
+  .re-summary.re-leaving {
+    animation-duration: 0.01s;
+  }
+}
+
+.re-panel-summary > :not(.re-summary) {
+  visibility: hidden;
+}
+
+/* Main actions share one width so the column reads as a single flow. */
+.re-btn-wide {
+  width: min(100%, 320px);
+}
+
+/* Two controls side by side (Listen + tempo, Play mine + Check). */
+.re-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 520px);
+}
+
+.re-row > .re-btn {
+  flex: 1;
+}
+
+/* Tempo chip in the settings row; − / + and Test pop up above it. */
+.re-tempo-menu {
+  position: relative;
+}
+
+.re-tempo-chip-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.re-tempo-pop {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transform: translateX(-50%);
+  animation: reAboutIn 0.18s ease-out;
+}
+
+.re-tempo-pop[hidden] {
+  display: none;
+}
+
+.re-tempo-pop > .re-tempo {
+  width: auto;
+  border: none;
+  padding: 0;
+}
+
+.re-btn.re-tempo-test {
+  flex: none;
+  width: auto;
+  min-width: 92px;
+  min-height: 44px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+
+/* Metronome toggle switch */
+.re-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.re-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.re-switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--panel-border);
+  transition: background 0.15s;
+}
+
+.re-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+
+.re-switch input:checked + .re-switch-track {
+  background: var(--btn-active);
+}
+
+.re-switch input:checked + .re-switch-track .re-switch-thumb {
+  transform: translateX(18px);
+  background: var(--btn-active-text);
+}
+
+.re-switch input:focus-visible + .re-switch-track {
+  outline: 2px solid var(--btn-active);
+  outline-offset: 2px;
+}
+
+.re-instruction {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+  max-width: 560px;
+}
+
+.re-feedback-right {
+  font-size: 18px;
+  font-weight: 800;
+  color: #2e9e5b;
+}
+
+.re-feedback-wrong {
+  font-weight: 700;
+  color: #d9534f;
+}
+
+.re-summary-score {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.re-summary-max {
+  font-size: 18px;
+  font-weight: 600;
+  opacity: 0.55;
+}
+
+.re-points {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: #2e9e5b;
+  animation: rePointsPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.re-points-detail {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+@keyframes rePointsPop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.re-verdict {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.re-rhythm-name {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  height: auto;
+  padding: 8px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--btn-active);
+  max-width: 420px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.re-rhythm-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.re-rhythm-info-icon {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--btn-active);
+  opacity: 0.75;
+}
+
+.re-rhythm-name:hover .re-rhythm-info-icon,
+.re-rhythm-name[aria-expanded="true"] .re-rhythm-info-icon {
+  opacity: 1;
+}
+
+.re-rhythm-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0.65;
+}
+
+.re-rhythm-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--btn-active);
+}
+
+/* The rhythm's story: a bubble over the panel, so nothing shifts. */
+.re-rhythm-about {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  max-width: min(300px, 80vw);
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--btn-active);
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  transform: translateX(-50%);
+}
+
+.re-rhythm-name-down .re-rhythm-about {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+
+.re-rhythm-name[aria-expanded="true"] .re-rhythm-about {
+  display: block;
+  animation: reAboutIn 0.18s ease-out;
+}
+
+@keyframes reAboutIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.re-breakdown {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+}
+
+.re-breakdown-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--panel-border);
+  color: var(--text);
+  text-align: left;
+}
+
+.re-breakdown-row:last-child {
+  border-bottom: none;
+}
+
+.re-breakdown-round {
+  font-weight: 700;
+}
+
+.re-breakdown-detail {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.re-breakdown-score {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* Count-in vs rhythm cue: muted and labelled while counting in, accent once
+   the rhythm itself starts, so the count-in never reads as part of it. */
+.re-cue {
+  box-sizing: border-box;
+  height: 38px;
+  border: 1px solid transparent; /* same size idle or showing, so the grid never shifts */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.re-cue[data-phase="idle"] {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.re-cue.re-feedback-wrong,
+.re-cue.re-feedback-right {
+  font-weight: 700;
+  color: #d9534f;
+  opacity: 1;
+}
+
+.re-cue.re-feedback-right {
+  color: #2e9e5b;
+}
+
+/* Show answer, next to Check's "Not quite" verdict. */
+.re-link-btn {
+  height: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.re-cue[data-phase="ready"],
+.re-cue[data-phase="count"] {
+  border-style: dashed;
+  border-color: var(--panel-border);
+  opacity: 0.75;
+}
+
+.re-cue[data-phase="count"] strong {
+  font-size: 20px;
+}
+
+.re-cue-note {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+.re-cue[data-phase="beat"] {
+  background: var(--btn-active);
+  color: var(--btn-active-text);
+}
+
+.re-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+
+
+
+.re-cta-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.re-btn {
+  height: auto;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid var(--panel-border);
+  transition: transform 0.1s, opacity 0.15s;
+}
+
+/* Hint just turned on: pulse Listen so the player plays it again. */
+.re-btn.re-flash {
+  animation: reFlash 0.6s ease-in-out 3;
+}
+
+@keyframes reFlash {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px var(--accent-glow, rgba(246, 200, 76, 0.45)); transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .re-btn.re-flash {
+    animation: none;
+    box-shadow: 0 0 0 4px var(--accent-glow, rgba(246, 200, 76, 0.45));
+  }
+}
+
+.re-btn:active {
+  transform: scale(0.97);
+}
+
+.re-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.re-btn-primary {
+  background: var(--btn-active);
+  color: var(--btn-active-text);
+  border-color: var(--btn-active);
+}
+
+.re-btn-secondary {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.re-btn-ghost {
+  background: none;
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.re-btn-ghost.re-btn-on {
+  opacity: 1;
+  border-color: var(--btn-active);
+  color: var(--btn-active);
+}
+
+.re-tempo {
+  display: inline-flex;
+  width: min(100%, 320px);
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+}
+
+.re-tempo-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--panel);
+  color: var(--text);
+  touch-action: manipulation; /* rapid taps don't zoom on iOS */
+}
+
+.re-tempo-btn:disabled {
+  opacity: 0.35;
+}
+
+.re-tempo-readout {
+  min-width: 78px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.re-tempo-value {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* Right/wrong marks on the relocated Studio grid after Check. */
+.re-grid-slot .cell.re-right {
+  outline: 3px solid #2e9e5b;
+  outline-offset: -3px;
+}
+
+.re-grid-slot .cell.re-wrong {
+  outline: 3px solid #d9534f;
+  outline-offset: -3px;
+}
+
+/* Measure headers (grip, "Measure 1", hand legend) cost height and mean
+   nothing here; the beat numbers are enough. Tighter cards, too. */
+.re-grid-slot .measure-header {
+  display: none;
+}
+
+body:not(.present) .re-grid-slot .measure-row {
+  padding: 8px 10px;
+}
+
+.re-grid-slot .measures-scroller {
+  gap: 8px;
+}
+
+.re-grid-slot .labels {
+  margin-bottom: 6px;
+  font-size: 18px;
+}
+
+/* Show every measure in full, no inner scroll box (a global .measures
+   height from js/features/games/create-rhythm-game.css would otherwise clip measure 2). */
+.re-grid-slot .measures {
+  max-width: 500px; /* smaller beats, so two measures fit on screen */
+  margin-inline: auto;
+  height: auto;
+  min-height: 0; /* the Studio's min-height left a gap under the grid */
+  max-height: none;
+  overflow: visible;
+}
+
+/* ▶ Play mine: each grid cell lights up as it plays. */
+.re-grid-slot .cell.re-beat-on {
+  box-shadow: 0 0 0 3px var(--accent, #f6c84c);
+  transform: scale(1.06);
+}
+
+@media (max-width: 640px) {
+  .re-howto {
+    padding: 18px;
+  }
+
+  .re-hero-steps {
+    font-size: 14px;
+  }
+
+  .re-levels-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .re-tabs {
+    display: flex;
+  }
+
+  .re-tab {
+    flex: 1;
+  }
+
+  .re-library-set-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .re-status-top {
+    gap: 8px;
+  }
+
+  .re-status-level {
+    font-size: 18px;
+  }
+
+  .re-status-round {
+    font-size: 13px;
+  }
+
+  /* Level and round on their own lines in every state, so the status
+     doesn't reflow when the chips fill in. */
+  .re-status-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .re-round-chips {
+    gap: 4px;
+  }
+
+  .re-round-chip {
+    min-width: 40px;
+    padding: 3px 6px;
+    border-radius: 10px;
+  }
+
+  .re-round-chip-score {
+    font-size: 14px;
+  }
+
+  .re-total-value {
+    font-size: 22px;
+  }
+
+  .re-panel {
+    padding: 12px 10px;
+    gap: 10px;
+  }
+
+  .re-stage-top,
+  .re-stage {
+    gap: 10px;
+  }
+
+  .re-cue {
+    height: 40px;
+    padding: 4px 12px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .re-cue-note {
+    font-size: 10px;
+  }
+
+  .re-status-cat {
+    display: none;
+  }
+
+  /* One-handed play: the game sits at the bottom of the screen, under the
+     thumb; the top bar stays at the top. */
+  .re-mode-play {
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+
+  .re-mode-play .re-topbar,
+  .re-mode-play .re-status {
+    margin-bottom: 8px;
+  }
+
+  /* The spare height is shared: half centres the title, half spaces out
+     the panel's rows. Nothing grows when there's no room to spare. */
+  .re-mode-play .re-play {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .re-mode-play .re-topbar-title {
+    display: none;
+  }
+
+  .re-mode-play .re-play-title {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 8px;
+    text-align: center;
+  }
+
+  .re-play-title .hg-eyebrow {
+    margin-bottom: 6px;
+  }
+
+  .re-play-title-name {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  .re-play-title .re-eq {
+    height: 18px;
+  }
+
+  .re-mode-play .re-panel {
+    flex: 1 1 auto;
+    gap: 12px;
+  }
+
+  .re-mode-play .re-stage-top {
+    gap: 14px;
+  }
+
+  .re-btn.re-tempo-test {
+    width: auto;
+    min-height: 44px;
+  }
+
+  /* Bottom-aligned, so the controls area keeps its tallest state's height
+     (a solved round with a named rhythm); otherwise the grid would jump. */
+  .re-mode-play .re-stage {
+    flex: 1 1 auto;
+    min-height: 164px;
+    justify-content: flex-end; /* answering: controls low, under the thumb */
+  }
+
+  /* A round result: equal space above the score, between rows and below. */
+  .re-mode-play .re-stage:is([data-step="correct"], [data-step="revealed"]) {
+    justify-content: space-evenly;
+    gap: 12px; /* = the panel gap above the stage, so every space matches */
+  }
+
+  .re-points-detail {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  .re-options-row {
+    gap: 6px;
+  }
+
+  .re-options-row .re-btn {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .re-switch {
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .re-switch-track {
+    width: 38px;
+    height: 22px;
+  }
+
+  .re-switch-thumb {
+    width: 16px;
+    height: 16px;
+  }
+
+  .re-switch input:checked + .re-switch-track .re-switch-thumb {
+    transform: translateX(16px);
+  }
+
+  .re-options-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .re-options-row .re-btn {
+    width: auto;
+    min-height: 40px;
+  }
+
+  .re-tempo-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .re-tempo-readout {
+    min-width: 64px;
+  }
+
+  .re-points {
+    font-size: 22px;
+  }
+
+  .re-summary-score {
+    font-size: 36px;
+  }
+
+  .re-cta-row {
+    flex-direction: column;
+  }
+
+  .re-btn {
+    width: 100%;
+    min-height: 52px;
+  }
+
+}
+
+/* Short phones: no room for the title, keep the tighter spacing. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .re-mode-play .re-play-title {
+    display: none;
+  }
+
+  .re-mode-play .re-panel {
+    gap: 10px;
+  }
+}

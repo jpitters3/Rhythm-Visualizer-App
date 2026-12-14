@@ -2,7 +2,7 @@
 const { test, expect } = require('./fixtures');
 const { gotoStudio, openMobileControlsIfNeeded } = require('./helpers');
 
-// Free play (js/free-play.js): just the pan; the grid hides and takes no notes.
+// Free play (js/features/studio/free-play.js): just the pan; the grid hides and takes no notes.
 test('free play hides the grid and never writes to it', { tag: '@core' }, async ({ page }) => {
   await gotoStudio(page);
   await page.waitForSelector('.measure-row');

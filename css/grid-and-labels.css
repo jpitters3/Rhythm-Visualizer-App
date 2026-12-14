@@ -170,7 +170,7 @@
 }
 
 /* Mini handpan-outline diagram shown instead of the quadrant dots when the
-   "Show chord shapes" setting is on (js/chord-shape-diagram.js). */
+   "Show chord shapes" setting is on (js/features/chords/chord-shape-diagram.js). */
 .chord-shape-diagram {
   position: absolute;
   inset: 2%;
@@ -199,7 +199,7 @@
   opacity: 1;
 }
 
-/* Bottom-side notes: arcs on the rim (js/chord-shape-diagram.js) */
+/* Bottom-side notes: arcs on the rim (js/features/chords/chord-shape-diagram.js) */
 .chord-shape-diagram .note-arc {
   fill: none;
   stroke: #000;
@@ -419,7 +419,7 @@ body.dark .measures {
 
 /* Flex-wrap (not block-stacked) so multiple measures can share one visual
    line when zoomed out — each .measure-row gets an explicit width (set in
-   JS, see renderAllMeasures in js/notegrid.js) equal to 100%/measuresPerRow;
+   JS, see renderAllMeasures in js/engine/notegrid.js) equal to 100%/measuresPerRow;
    at the default/zoomed-in levels that's just 100%, so this is a strict
    superset of the old always-stacked layout, not a separate code path. */
 .measures-scroller {

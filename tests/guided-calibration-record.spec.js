@@ -51,7 +51,7 @@ async function recordDing(playwright, testInfo, record) {
     await loginAsTestUser(page, user);
     await page.evaluate(() => { location.hash = '#studio'; });
     await page.waitForSelector('.measure-row');
-    const url = await appModuleUrl(page, '/js/guided-calibration.js');
+    const url = await appModuleUrl(page, '/js/features/calibration/guided-calibration.js');
     await page.evaluate(async ({ url, hp }) => {
       const { startGuidedCalibration } = await import(url);
       startGuidedCalibration(hp, () => {}, () => {});

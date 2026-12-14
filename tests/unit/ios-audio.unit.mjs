@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 // A stand-in for Safari's navigator.audioSession and a fake microphone, set up
-// before js/ios-audio.js reads them.
+// before js/audio/ios-audio.js reads them.
 let micFails = false;
 const session = { type: 'auto' };
 class FakeTrack extends EventTarget {
@@ -23,7 +23,7 @@ Object.defineProperty(globalThis, 'navigator', {
   },
 });
 
-const { openMic, preferMediaPlayback, audioIsPaused } = await import('../../js/ios-audio.js');
+const { openMic, preferMediaPlayback, audioIsPaused } = await import('../../js/audio/ios-audio.js');
 
 test('asks for media playback', () => {
   preferMediaPlayback();

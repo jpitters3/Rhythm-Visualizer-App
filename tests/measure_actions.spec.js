@@ -27,7 +27,7 @@ test.describe('Measure Actions', () => {
     // #addMeasureBtn (index.html) is inside .measure-group.desktop-only — a
     // second, class-only "addMeasureBtn hp-corner-btn" duplicate (no id)
     // sits in the handpan panel's corner for mobile. Both are wired by the
-    // shared .addMeasureBtn class (js/measure-actions.js), so target
+    // shared .addMeasureBtn class (js/features/studio/measure-actions.js), so target
     // whichever is actually visible instead of the desktop-only id.
     await page.click('.addMeasureBtn:visible');
 

@@ -15,7 +15,7 @@ async function seedPattern(page) {
   await clearGrid(page, 'A');
   // Restore the handpan panel — clearGrid needed the controls panel open on
   // mobile, which relocates into #panelControlsSlot and hides .handpan-tabs
-  // (css/measure-actions.css's .controls-mode rules), and every test here
+  // (js/features/studio/measure-actions.css's .controls-mode rules), and every test here
   // clicks the Pan Hero tab inside it right after seedPattern() returns.
   await closeMobileControlsIfNeeded(page);
   const gridA = await page.evaluateHandle(async () => {
@@ -65,7 +65,7 @@ test('Pan Hero: desktop menu → open, re-parent + pin pan, auto-play', async ({
 
   // Backing store matches the CSS box (DPR-capped). On desktop the canvas is a
   // centred column narrower than the viewport — below the 900px breakpoint
-  // (css/pan-hero.css) that's deliberately not true: a full-viewport canvas
+  // (js/features/play-along/pan-hero.css) that's deliberately not true: a full-viewport canvas
   // is cheap enough there, and narrowing it is a desktop-only perf
   // optimization (full-viewport repaint cost on large displays).
   const canvasInfo = await page.evaluate(() => {

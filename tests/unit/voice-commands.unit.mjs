@@ -1,7 +1,7 @@
-// Chord listen's spoken commands (js/voice-commands.js). Run: npm run test:unit
+// Chord listen's spoken commands (js/audio/voice-commands.js). Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVoiceCommand, parseNoteName, pcName } from '../../js/voice-commands.js';
+import { parseVoiceCommand, parseNoteName, pcName } from '../../js/audio/voice-commands.js';
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const note = n => NAMES[n.pc] + (n.octave ?? '') + (n.qual ? `(${n.qual})` : '');

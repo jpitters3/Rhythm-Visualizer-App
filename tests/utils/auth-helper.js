@@ -40,7 +40,7 @@ async function createTestUser(isAdmin = false) {
   liveTestUsers.add(data.user.id);
 
   // No DB trigger creates this row on signup — only the app's own in-browser
-  // signUp() flow does (js/auth.js), which admin.createUser() bypasses.
+  // signUp() flow does (js/core/auth.js), which admin.createUser() bypasses.
   // Several RLS policies key off profiles.role (e.g. "Student selects their
   // assigned published assignments" on public.assignments), so without this
   // a test user can create data fine via this admin client but then fail to

@@ -1,0 +1,281 @@
+/* ── Guided Calibration Wizard ─────────────────────────────────────────────
+   The layout (header, pan stage, docked panel / ≤900px sheet) is Calibrate's,
+   from js/features/calibration/calibration.css; only the wizard's own content is styled here. */
+
+.cal-canvas-container.gcal-tappable {
+  cursor: crosshair;
+}
+
+.cal-canvas-container.gcal-tappable .cal-bg-img {
+  outline: 3px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+}
+
+/* Placed notes: Calibrate's tonefields (js/features/calibration/calibration.css), for looking at
+   only; taps go through to the photo underneath */
+#guidedCalDotsLayer .gcal-note {
+  pointer-events: none;
+}
+
+.gcal-note {
+  animation: gcal-note-pop 0.25s ease;
+}
+
+@keyframes gcal-note-pop {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  to   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+}
+
+/* ── Panel: placement and size come from .cal-properties ── */
+.guided-cal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The sheet holds the whole step here, so it may be taller than Calibrate's */
+@media (max-width: 900px) {
+  .cal-properties.guided-cal-panel {
+    --cal-sheet-max: 55; /* % of the screen's height */
+  }
+}
+
+.guided-cal-status h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.guided-cal-status p {
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.5;
+}
+
+.guided-cal-status strong {
+  color: #fff;
+}
+
+.gcal-hint {
+  font-size: 12px;
+  color: rgba(255,255,255,0.35) !important;
+  margin-top: 8px !important;
+}
+
+/* ── Pitch display ── */
+.guided-cal-pitch-display {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.guided-cal-pitch-display:empty {
+  display: none;
+}
+
+.gcal-listening {
+  font-size: 14px;
+  color: rgba(255,255,255,0.35);
+  font-style: italic;
+  animation: gcal-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gcal-pulse {
+  0%, 100% { opacity: 0.35; }
+  50%       { opacity: 0.8;  }
+}
+
+.gcal-note-live {
+  font-size: 28px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.55);
+  letter-spacing: 0.02em;
+  transition: color 0.15s;
+}
+
+.gcal-note-confirmed {
+  font-size: 36px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+/* ── Action buttons ── */
+.guided-cal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Calibrate's buttons (.cal-btn in js/features/calibration/calibration.css): yellow primary */
+.gcal-btn-primary,
+.gcal-btn-secondary {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background 0.18s;
+}
+
+.gcal-btn-primary {
+  background: #f1c40f;
+  color: #000;
+}
+.gcal-btn-primary:hover { background: #d4ac0d; }
+
+.gcal-btn-secondary {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.gcal-btn-secondary:hover { background: rgba(255,255,255,0.2); }
+
+/* ── Manual pitch entry fallback ── */
+.gcal-manual-toggle {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.45);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  align-self: flex-start;
+}
+.gcal-manual-toggle:hover { color: rgba(255,255,255,0.7); }
+
+.gcal-manual-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gcal-manual-entry select {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 14px;
+}
+
+/* ── Tip cards (record-my-own mode, shown once before the Ding prompt) ── */
+.gcal-tip-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.gcal-tip-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--accent, #4a90e2);
+  margin-bottom: 4px;
+}
+.gcal-tip-icon svg { width: 100%; height: 100%; }
+
+.gcal-tip-step {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 2px;
+}
+
+.gcal-tip-card h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.gcal-tip-card p {
+  font-size: 13.5px;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.55;
+  max-width: 320px;
+}
+
+/* ── Recording / countdown (record mode) ── */
+.gcal-record-note {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.gcal-countdown {
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--accent, #4a90e2);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcal-countdown-label {
+  font-size: 12px;
+  color: rgba(255,255,255,0.4);
+  margin-top: 2px;
+}
+
+/* ── Confirm-recording playback ── */
+.gcal-audio-preview {
+  width: 100%;
+  margin-top: 10px;
+  height: 36px;
+}
+
+/* ── Share prompt ── */
+.gcal-share-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: rgba(255,255,255,0.75);
+  margin-top: 12px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.gcal-share-row input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--accent, #4a90e2);
+  flex-shrink: 0;
+}
+
+.gcal-share-row:has(input:disabled) {
+  color: rgba(255,255,255,0.35);
+}
+
+/* Top notes shown for orientation while bottom notes go on the rim */
+.gcal-note-context {
+  opacity: 0.45;
+  animation: none;
+}
+
+/* The summary's chips (Calibrate's note strip) wrap instead of scrolling;
+   the Bottom divider always shows, as a line of its own */
+.gcal-summary-strip {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 4px 0 8px;
+}
+
+.gcal-summary-strip .cal-strip-divider {
+  display: block;
+  flex-basis: 100%; /* bottom notes start their own line */
+  padding: 4px 0 0;
+}
+
+/* Rim notes here are for placing, not dragging */
+#guidedCalDotsLayer .cal-arc-hit,
+#guidedCalDotsLayer .cal-arc-label {
+  pointer-events: none;
+}

@@ -1,5 +1,5 @@
 // @ts-check
-// Release notes (js/release-notes.js): opened from the account menu; a switch
+// Release notes (js/features/release-notes/release-notes.js): opened from the account menu; a switch
 // picks the short summary or the detailed notes by feature, remembered here.
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/auth-helper');

@@ -4,7 +4,7 @@ const { createTestUser, deleteTestUser, supabaseAdmin } = require('./utils/auth-
 const { gotoStudio, openMobileControlsIfNeeded, phraseAction } = require('./helpers');
 const { waitForAppReady } = require('./utils/page-helper');
 
-// The status beside the phrase title (js/save-status.js) and auto-save (js/autosave.js).
+// The status beside the phrase title (js/features/studio/save-status.js) and auto-save (js/engine/autosave.js).
 // "Saved" only appears after a confirmed save, then fades.
 
 async function signInToStudio(page, user) {
@@ -99,7 +99,7 @@ test('with auto-save on, edits save themselves with no unsaved badge', async ({ 
 });
 
 // Games borrow the Studio grid and clear it; auto-save must not write that into
-// the open phrase (js/autosave.js only saves edits made on the Studio route).
+// the open phrase (js/engine/autosave.js only saves edits made on the Studio route).
 // Both Rhythm games clear and reshape the grid; neither may touch the open phrase.
 for (const [gameId, ready] of [['create-rhythm', '.rg-progress'], ['rhythm-ear', '.re-panel']]) {
   test(`a game clearing the grid never overwrites the open phrase (${gameId})`, { tag: '@core' }, async ({ page }) => {

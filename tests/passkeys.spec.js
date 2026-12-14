@@ -1,5 +1,5 @@
 // @ts-check
-// Passkeys (js/passkeys.js, js/auth.js): add one in account settings, sign in
+// Passkeys (js/core/passkeys.js, js/core/auth.js): add one in account settings, sign in
 // with it, remove it. Chrome's virtual authenticator stands in for Face ID, so
 // Chromium projects only. Needs staging's passkey origin to match this server.
 const { test, expect } = require('./fixtures');

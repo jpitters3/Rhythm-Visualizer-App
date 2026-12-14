@@ -1,6 +1,6 @@
 // @ts-check
 // Calibrate: record or replace the selected tonefield's own sound
-// (js/calibration-sound.js). The mic is Chromium's fake one playing an A3
+// (js/features/calibration/calibration-sound.js). The mic is Chromium's fake one playing an A3
 // struck every 1.5 s, looped (tests/utils/synth-audio.js). Mobile Chrome runs
 // it in the phone sheet's peek.
 const { test, expect } = require('./fixtures');

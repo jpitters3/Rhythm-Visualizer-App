@@ -10,7 +10,7 @@ const { hideNetlifyBadge, waitForAppReady } = require('./utils/page-helper');
  * slider) — small phones hide the slider entirely (css/controls.css,
  * @media max-width:430px) in favor of the number input + tap, so filling
  * the slider directly only works on desktop. .t-bpm-num applies on
- * blur/Enter rather than on input (js/transport-ui.js), and syncs
+ * blur/Enter rather than on input (js/engine/transport-ui.js), and syncs
  * .t-bpm-input's value either way, so this works on every viewport and
  * leaves existing .toHaveValue() assertions on either input unaffected.
  */
@@ -21,7 +21,7 @@ async function setBpm(page, value, containerSelector = '#mainTransport-A') {
 }
 
 /**
- * Clicks the metronome bell. On mobile (js/transport-ui.js), .t-metro-btn
+ * Clicks the metronome bell. On mobile (js/engine/transport-ui.js), .t-metro-btn
  * opens a submenu instead of toggling directly — the real toggle is
  * .t-metro-toggle-row inside it, and toggleMetronome() closes that menu
  * again after every click, so each call needs to reopen it. That menu isn't
@@ -46,7 +46,7 @@ async function clickMetroToggle(page, containerSelector = '#mainTransport-A') {
 /**
  * #primaryControlsWrapper (clear/groove/label-notation/compose buttons etc.)
  * is hidden entirely on mobile viewports (css/controls.css) — reachable only
- * by first opening it via #mobileControlsBtn (js/mobile-menu.js), which
+ * by first opening it via #mobileControlsBtn (js/ui/mobile-menu.js), which
  * relocates it into view. A no-op on desktop, where that button doesn't
  * exist, and on mobile once it's already open — #mobileControlsBtn is a
  * toggle, so clicking it a second time would close the panel instead.
@@ -79,7 +79,7 @@ async function openMobileControlsIfNeeded(page) {
 
 /**
  * The inverse of openMobileControlsIfNeeded — opening the controls panel on
- * mobile relocates it into the handpan panel's own slot (js/mobile-menu.js),
+ * mobile relocates it into the handpan panel's own slot (js/ui/mobile-menu.js),
  * hiding the handpan itself while it's open. Call this to restore the
  * handpan (e.g. for tests that tap .hp-dot) after using a control that only
  * mobile-controls-opening made reachable.
@@ -95,9 +95,9 @@ async function closeMobileControlsIfNeeded(page) {
 /**
  * #appNav (the nav links — Dashboard, Studio, Practice, Courses,
  * Composer...) is a collapsed hamburger menu on mobile — #mobileMenuBtn
- * toggles it open (js/mobile-menu.js). A no-op on desktop, where it's
+ * toggles it open (js/ui/mobile-menu.js). A no-op on desktop, where it's
  * always visible. Call this before clicking any .nav-link.
- * The button is visible (CSS) before js/init.js attaches its click handler,
+ * The button is visible (CSS) before js/core/init.js attaches its click handler,
  * so right after a load or reload a click can land on a dead button and the
  * menu never opens — hence waiting for startup to finish first.
  */
@@ -164,9 +164,9 @@ async function clearGrid(page, gridId = 'A') {
 /**
  * Navigates to the Studio grid. A fresh browser context has no "tour seen"
  * flags, so whichever onboarding tour belongs to the current route
- * (js/onboarding-tour.js — one flag per route) opens on arrival and
+ * (js/features/account/onboarding-tour.js — one flag per route) opens on arrival and
  * intercepts clicks on everything underneath it. All seven are seeded, not
- * just Studio's, because js/dashboard.js's initDashboard() unconditionally
+ * just Studio's, because js/features/dashboard/dashboard.js's initDashboard() unconditionally
  * force-navigates to #dashboard on any page load with an already-active
  * session — so any test that logs in (or reloads while logged in) will
  * detour through Dashboard at least once, even if it only cares about
@@ -186,7 +186,7 @@ async function gotoStudio(page) {
   });
 
   // Writing the first note as a guest opens a "save your creation" nudge
-  // via #confirmModal (js/controls.js) that then blocks every click after
+  // via #confirmModal (js/features/studio/controls.js) that then blocks every click after
   // it. It shares the #confirmModal element with legitimate confirms tests
   // already handle explicitly (clear grid, delete pattern, etc.), so this
   // is scoped to the "Sign Up / Sign In" button text, which is distinctive
@@ -204,7 +204,7 @@ async function gotoStudio(page) {
 
 /**
  * Expands/collapses an assignment item card (.asgn-item-card-header
- * [data-action="item-toggle"], js/assignments.js). On Mobile Chrome,
+ * [data-action="item-toggle"], js/features/teaching/assignments.js). On Mobile Chrome,
  * Playwright's .click()/.tap() on this dynamically-rendered element never
  * delivers a click event to it at all (confirmed: a same-node marker survives
  * the click, and a plain el.click() dispatched from the page toggles the

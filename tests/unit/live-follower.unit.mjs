@@ -1,7 +1,7 @@
-// Following a progression played in time (js/live-follower.js). Run: npm run test:unit
+// Following a progression played in time (js/features/listen/live-follower.js). Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startFollowing, hearNote, stopFollowing, chordLengths, beatsPerBar } from '../../js/live-follower.js';
+import { startFollowing, hearNote, stopFollowing, chordLengths, beatsPerBar } from '../../js/features/listen/live-follower.js';
 
 // D Kurd labels: Ding D3, 1 A3, 2 Bb3, 3 C4, 4 D4, 5 E4, 6 F4, 7 G4, 8 A4
 const Dm = ['1', '4', '6'];
