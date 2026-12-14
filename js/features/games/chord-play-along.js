@@ -176,6 +176,17 @@ class ChordPlayAlong {
     this.roundCount = DEFAULT_ROUND_COUNT;
     this.disabledChords = new Set(); // chordSignature(c) values excluded from the random pool
 
+    // Per-game state, reset in startExercise()/beginPhrase()
+    /** @type {any[]} */ this.sequence = [];
+    /** @type {number[]} */ this.roundSizes = [];
+    /** @type {number[]} */ this.roundEndIndices = [];
+    /** @type {number[]} */ this.chordRoundIndex = [];
+    /** @type {number[]} */ this.chordPositionInRound = [];
+    /** @type {{ name: string, notes: any[] }[]} */ this.results = [];
+    /** @type {{ name: string, notes: any[] }} */ this.currentChordResult = { name: '', notes: [] };
+    /** @type {Set<number>} */ this.graded = new Set();
+    this.chordIndex = 0;
+
     this.gridMount = createRelocatableMount('measures');
     this.transportMount = createRelocatableMount('mainTransport-A');
     this.handpanMount = createRelocatableMount('handpanWrap');

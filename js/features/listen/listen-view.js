@@ -8,6 +8,7 @@ import { setVisible } from '../../core/dom.js';
 import { beatsPerBar, chordLengths } from './live-follower.js';
 
 // The page's elements, filled in by build(); els.view is the route's container
+/** @type {Record<string, any>} */
 export const els = { view: null };
 
 let replyTimer = null;

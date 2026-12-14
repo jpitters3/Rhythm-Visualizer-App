@@ -9,10 +9,7 @@ import { byId } from '../core/dom.js';
 class CustomAlert {
     constructor(id = 'confirmModal') {
         const modal = byId(id, HTMLDialogElement);
-        if (!modal) {
-            console.error(`CustomAlert: Modal with ID "${id}" not found.`);
-            return;
-        }
+        if (!modal) throw new Error(`CustomAlert: #${id} not found`);
         this.title = byId('confirmTitle');
         this.message = byId('confirmMessage');
         this.inputWrapper = byId('confirmInputWrapper');

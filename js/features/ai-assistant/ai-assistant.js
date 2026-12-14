@@ -5,7 +5,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { SCALES } from '../../core/config.js';
 import { renderAllMeasures } from '../../engine/notegrid.js';
 import { Sidepanel } from '../../ui/sidepanel.js';
-import { byId } from '../../core/dom.js';
+import { byId, qs } from '../../core/dom.js';
 
 class AiAssistant {
   constructor() {
@@ -14,7 +14,7 @@ class AiAssistant {
     this.sidePanel = new Sidepanel(this.chatContainer);
     this.cursor = document.getElementById('aiFab');
     this.input = byId('aiInput', HTMLInputElement);
-    this.messagesArea = document.querySelector('.ai-messages');
+    this.messagesArea = qs('.ai-messages');
 
     // API KEY CONFIGURATION
     // Fetched from Supabase for authenticated users

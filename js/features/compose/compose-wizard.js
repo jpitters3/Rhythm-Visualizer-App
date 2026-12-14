@@ -44,7 +44,7 @@ export function initComposeWizard() {
 
   // Old dot queries removed, progress UI handled dynamically inside renderStep
   contentArea = document.getElementById('cw-content-area');
-  nextBtn = document.getElementById('cw-next-btn');
+  nextBtn = byId('cw-next-btn', HTMLButtonElement);
   subtitle = document.getElementById('cw-subtitle');
 
   // Listen for route changes to '#compose'
@@ -156,14 +156,14 @@ function renderStep1() {
 }
 
 async function selectFlow(clickedBtn) {
-  document.getElementById('flow-rhythm-btn').style.borderColor = 'var(--panel-border)';
-  document.getElementById('flow-melody-btn').style.borderColor = 'var(--panel-border)';
+  byId('flow-rhythm-btn').style.borderColor = 'var(--panel-border)';
+  byId('flow-melody-btn').style.borderColor = 'var(--panel-border)';
   clickedBtn.style.borderColor = 'var(--accent-glow)';
 
   // Show Loading state
-  const patternSelectionDiv = document.getElementById('cw-pattern-selection');
-  const patternList = document.getElementById('cw-pattern-list');
-  const listTitle = document.getElementById('cw-pattern-list-title');
+  const patternSelectionDiv = byId('cw-pattern-selection');
+  const patternList = byId('cw-pattern-list');
+  const listTitle = byId('cw-pattern-list-title');
   patternSelectionDiv.style.display = 'block';
   patternList.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-secondary);">Loading library...</div>';
 
@@ -229,7 +229,7 @@ function isRhythm(patternData) {
 }
 
 function renderPatternList() {
-  const patternList = document.getElementById('cw-pattern-list');
+  const patternList = byId('cw-pattern-list');
   patternList.innerHTML = '';
 
   // Create New Option
@@ -1068,7 +1068,8 @@ async function renderAudioPreview(stepNum) {
     const rawBtn = document.getElementById('cwRawAudioRecord');
     if (!rawBtn) return;
 
-    const autoRecSec = rawBtn.parentElement.parentElement;
+    const autoRecSec = rawBtn.parentElement?.parentElement;
+    if (!autoRecSec) return;
     previewContainer = document.createElement('div');
     previewContainer.id = `cw-audio-preview-${stepNum}`;
     previewContainer.style.marginTop = '10px';

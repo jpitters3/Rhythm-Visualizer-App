@@ -10,9 +10,13 @@
 //          (record: mic only; transcribe can be set up with the mic off)
 //   task:  null | { kind: 'teach', label, freqs } | { kind: 'sounds', take }
 //          a side job, one at a time, carrying its own data
+/** @type {{ input: string, mode: string, task: { kind: string, label?: string, freqs?: number[], take?: any } | null }} */
 export const state = { input: 'off', mode: 'capture', task: null };
 
 // What's been played and heard, shared by every part of Listen
+/** @type {{ current: string[], captured: { labels: string[], chord: any }[], editingIndex: number | null,
+ *   live: any, undoStack: any[], recording: { startedAt: number, timer: any } | null, clip: any, savedClip: any,
+ *   voiceBusy: boolean, muteUntil: number }} */
 export const session = {
   current: [], // labels of the chord being captured
   captured: [], // [{ labels, chord }]

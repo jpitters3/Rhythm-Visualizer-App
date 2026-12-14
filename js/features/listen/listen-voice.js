@@ -30,6 +30,7 @@ function chordIndex(ref) {
 
 // Which notes an edit works on: a named chord, else the one being played; with
 // nothing played yet, a fix like "remove the G" means the chord just locked.
+/** @returns {{ error: string } | { index: number | null, labels: string[] }} */
 function resolveTarget(action, { fallbackToLast = false } = {}) {
   if (action.chord) {
     const i = chordIndex(action.chord);
@@ -38,7 +39,7 @@ function resolveTarget(action, { fallbackToLast = false } = {}) {
   }
   if (state.mode === 'live') return { error: 'Stop live mode first, then edit.' };
   if (!session.current.length && fallbackToLast && session.editingIndex == null && session.captured.length) {
-    return { index: session.captured.length - 1, labels: [...session.captured.at(-1).labels] };
+    return { index: session.captured.length - 1, labels: [...session.captured[session.captured.length - 1].labels] };
   }
   return { index: null, labels: [...session.current] };
 }
@@ -64,7 +65,7 @@ function writeTarget(target, labels) {
 // Each returns the reply; a question sets `pending` for the answer
 function doRemove(action) {
   const target = resolveTarget(action, { fallbackToLast: true });
-  if (target.error) return { text: target.error, tone: 'warn' };
+  if ('error' in target) return { text: target.error, tone: 'warn' };
   let labels = target.labels;
   const removed = [];
   for (const note of action.notes) {
@@ -84,7 +85,7 @@ function doRemove(action) {
 
 function doRemoveOctave(action) {
   const target = resolveTarget(action, { fallbackToLast: true });
-  if (target.error) return { text: target.error, tone: 'warn' };
+  if ('error' in target) return { text: target.error, tone: 'warn' };
   const byPc = new Map();
   target.labels.forEach(l => {
     const pc = parseNoteName(labelToNote(l))?.pc;
@@ -115,7 +116,7 @@ function choosePanNote(note, labels) {
 
 function doAdd(action) {
   const target = resolveTarget(action);
-  if (target.error) return { text: target.error, tone: 'warn' };
+  if ('error' in target) return { text: target.error, tone: 'warn' };
   const labels = target.labels;
   const added = [];
   const skipped = [];
@@ -148,7 +149,7 @@ function doAdd(action) {
 
 function doSet(action) {
   const target = resolveTarget(action);
-  if (target.error) return { text: target.error, tone: 'warn' };
+  if ('error' in target) return { text: target.error, tone: 'warn' };
   const labels = [];
   for (const note of action.notes) {
     const r = choosePanNote(note, labels);
@@ -161,7 +162,7 @@ function doSet(action) {
 
 function doSwap(action) {
   const target = resolveTarget(action, { fallbackToLast: true });
-  if (target.error) return { text: target.error, tone: 'warn' };
+  if ('error' in target) return { text: target.error, tone: 'warn' };
   let labels = target.labels;
   for (const note of action.from) {
     const hits = chordMatches(labels, note);
@@ -181,7 +182,7 @@ function doSwap(action) {
 
 function doShift(action) {
   const target = resolveTarget(action, { fallbackToLast: true });
-  if (target.error) return { text: target.error, tone: 'warn' };
+  if ('error' in target) return { text: target.error, tone: 'warn' };
   let labels = target.labels;
   const moved = [];
   for (const note of action.notes) {
@@ -207,6 +208,7 @@ function doResolve(action) {
   const extra = p.target ? { chord: p.target.chord } : {};
   if (p.kind === 'remove' && action.both) {
     const target = resolveTarget({ ...extra }, { fallbackToLast: true });
+    if ('error' in target) return { text: target.error, tone: 'warn' };
     const hits = chordMatches(target.labels, p.note);
     change(() => writeTarget(target, target.labels.filter(l => !hits.includes(l))));
     return { text: `Removed both ${say(p.note)}s.` };
@@ -215,6 +217,7 @@ function doResolve(action) {
   if (p.kind === 'removeOctave' && action.note) return doRemove({ type: 'remove', notes: [{ ...action.note, qual: p.qual }], ...extra });
   if (p.kind === 'addOctave' && action.qual) {
     const target = resolveTarget({ ...extra });
+    if ('error' in target) return { text: target.error, tone: 'warn' };
     const options = panMatches(p.note);
     const want = pickBy(options, action.qual);
     if (!want || want.label === p.picked) return { text: `That's already the ${action.qual === 'low' ? 'lowest' : 'highest'} ${say(p.note)}.` };
@@ -262,7 +265,8 @@ const HELP = 'Try: “remove the G”, “add F sharp”, “remove the lower D�
 
 function runAction(action) {
   // Teaching and a note named: that's the note being taught
-  if (teaching() && !teaching().label && (action.type === 'add' || action.type === 'teach') && action.notes?.[0]) {
+  const taught = teaching();
+  if (taught && !taught.label && (action.type === 'add' || action.type === 'teach') && action.notes?.[0]) {
     return startTeach(action.notes[0]);
   }
   switch (action.type) {
@@ -338,9 +342,9 @@ function onVoiceFinal(alternatives) {
     }
     if (!pending && actions.every(a => a.type === 'resolve')) continue;
     if (actions.some(a => a.type !== 'resolve')) pending = null;
-    const replies = actions.map(runAction).filter(Boolean);
+    const replies = actions.map(runAction).filter(r => r != null);
     if (!replies.length) continue;
-    const last = replies.at(-1);
+    const last = replies[replies.length - 1];
     reply(replies.map(r => r.text).join(' '), { heard: text, tone: replies.some(r => r.tone === 'warn') ? 'warn' : last.tone || 'ok' });
     return;
   }
