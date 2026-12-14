@@ -11,13 +11,21 @@ export function setInnerLabels(v) { innerLabels = v; }
 export let measures = 1;
 export function setMeasures(v) { measures = v; }
 
-// Global Grid Instances
-export let gridA = null;
-export let gridB = null;
-export let activeGrid = null;
+// Global Grid Instances. js/engine/grid-context.js sets all three when it loads,
+// before anything reads them, so they're typed as always present.
+/** @typedef {import('../engine/grid-context.js').GridContext} GridContext */
+/** @type {GridContext} */
+export let gridA = /** @type {any} */ (null);
+/** @type {GridContext} */
+export let gridB = /** @type {any} */ (null);
+/** @type {GridContext} */
+export let activeGrid = /** @type {any} */ (null);
 
+/** @param {GridContext} g */
 export const setGridA = (g) => { gridA = g; };
+/** @param {GridContext} g */
 export const setGridB = (g) => { gridB = g; };
+/** @param {GridContext} g */
 export const setActiveGrid = (g) => { activeGrid = g; };
 
 export const getGridA = () => gridA;

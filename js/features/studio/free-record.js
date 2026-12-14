@@ -83,30 +83,30 @@ let frMetroTimer = null;
 let frMetroNextBeatTime = 0; // AudioContext time of next scheduled beat
 
 // --- DOM Refs ---
-const view          = document.getElementById('freeRecordView');
-const timeline      = document.getElementById('frTimeline');
-const timelineOuter = document.getElementById('frTimelineOuter');
-const playhead      = document.getElementById('frPlayhead');
-const recordBtn     = document.getElementById('frRecordBtn');
+const view          = byId('freeRecordView');
+const timeline      = byId('frTimeline');
+const timelineOuter = byId('frTimelineOuter');
+const playhead      = byId('frPlayhead');
+const recordBtn     = byId('frRecordBtn', HTMLButtonElement);
 const playBtn       = byId('frPlayBtn', HTMLButtonElement);
 const saveBtn       = byId('frSaveBtn', HTMLButtonElement);
 const discardBtn    = byId('frDiscardBtn', HTMLButtonElement);
-const snapBtn           = document.getElementById('frSnapBtn');
+const snapBtn           = byId('frSnapBtn', HTMLButtonElement);
 const sendToStudioBtn   = byId('frSendToStudioBtn', HTMLButtonElement);
 const frFileInput       = byId('frFileInput', HTMLInputElement);
-const frUploadBtn       = document.getElementById('frUploadBtn');
-const frFileNameEl      = document.getElementById('frFileName');
+const frUploadBtn       = byId('frUploadBtn', HTMLButtonElement);
+const frFileNameEl      = byId('frFileName');
 const nudgeLeftBtn      = byId('frNudgeLeft', HTMLButtonElement);
 const nudgeRightBtn     = byId('frNudgeRight', HTMLButtonElement);
-const savedList         = document.getElementById('frSavedList');
-const backBtn           = document.getElementById('frBackBtn');
-const openBtn           = document.getElementById('freeRecordBtn');
+const savedList         = byId('frSavedList');
+const backBtn           = byId('frBackBtn', HTMLButtonElement);
+const openBtn           = byId('freeRecordBtn', HTMLButtonElement);
 const frTsBeatsEl       = byId('frTsBeats', HTMLSelectElement);
 const frTsSubEl         = byId('frTsSub', HTMLSelectElement);
-const frHandpanSlot     = document.getElementById('frHandpanSlot');
-const handpanWrapEl     = document.getElementById('handpanWrap');
-const handpanOverlayEl  = document.getElementById('handpanOverlay');
-const handpanOverlayBotEl = document.getElementById('handpanOverlayBottom');
+const frHandpanSlot     = byId('frHandpanSlot');
+const handpanWrapEl     = byId('handpanWrap');
+const handpanOverlayEl  = byId('handpanOverlay');
+const handpanOverlayBotEl = byId('handpanOverlayBottom');
 
 // --- Standalone Metronome ---
 
