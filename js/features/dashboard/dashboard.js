@@ -183,6 +183,10 @@ function localDailyQuote() {
   return DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length];
 }
 
+/**
+ * @param {string} text
+ * @param {string} author
+ */
 function paintQuote(text, author) {
   const textEl = document.getElementById('dashQuoteText');
   const authorEl = document.getElementById('dashQuoteAuthor');
@@ -237,6 +241,7 @@ async function renderDailyQuote() {
 
 // ── Data fetchers ─────────────────────────────────────────────────────────────
 
+/** @param {string} userId */
 async function fetchCurrentAssignment(userId) {
   // Fetch recent assignments and pick the best one client-side
   const { data } = await supabase
@@ -254,6 +259,7 @@ async function fetchCurrentAssignment(userId) {
   return rows.find(r => r.status !== 'submitted') ?? rows[0] ?? null;
 }
 
+/** @param {string | undefined} userId */
 async function fetchGoals(userId) {
   // Your own goals are in the profile already loaded at sign-in; a teacher
   // viewing a student's dashboard still needs that student's row.

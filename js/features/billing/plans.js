@@ -84,6 +84,7 @@ export function openPlansModal() {
   plansPanel.open();
 }
 
+/** @param {boolean} value */
 function cellContent(value) {
   if (value === YES) return '<span class="plans-yes" aria-label="Included">✓</span>';
   if (value === NO) return '<span class="plans-no" aria-label="Not included">–</span>';

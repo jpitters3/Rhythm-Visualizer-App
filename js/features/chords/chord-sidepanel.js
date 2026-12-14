@@ -39,6 +39,7 @@ function storageKey() {
   return `chord_song_v1_${scale}`;
 }
 
+/** @param {string} key */
 function hasStoredSong(key) {
   try { return !!localStorage.getItem(key); } catch { return false; }
 }
@@ -47,6 +48,10 @@ function newId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
+/**
+ * @param {string} name
+ * @param {number} color
+ */
 function newSection(name, color) {
   return { id: newId(), name, color, slots: Array(DEFAULT_SLOTS).fill(null) };
 }
@@ -113,6 +118,7 @@ function duplicateSection(id) {
   commit();
 }
 
+/** @param {number} delta */
 function moveSection(id, delta) {
   const idx = song.sections.findIndex(s => s.id === id);
   const to = idx + delta;
@@ -131,6 +137,7 @@ async function deleteSection(id) {
   commit();
 }
 
+/** @param {number} index */
 function setSlot(sectionId, index, chord) {
   const section = findSection(sectionId);
   if (index >= section.slots.length) {
@@ -152,6 +159,7 @@ function addSlot(sectionId) {
 }
 
 // Filled → clear it; already empty → remove the slot entirely.
+/** @param {number} index */
 function removeSlot(sectionId, index) {
   const section = findSection(sectionId);
   if (section.slots[index]) section.slots[index] = null;
@@ -445,6 +453,7 @@ function wireSections() {
 
 // --- Panel open/close ---
 
+/** @param {boolean | undefined} on */
 function setButtonsActive(on) {
   document.querySelectorAll('[data-chord-panel]').forEach(b => b.classList.toggle('active', on));
 }

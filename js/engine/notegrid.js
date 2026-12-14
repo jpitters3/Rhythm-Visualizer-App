@@ -14,6 +14,7 @@ import { getNoteX } from '../features/handpan/handpanmap.js';
 import { getCurrentZoomLevel } from '../features/studio/grid-zoom-controls.js';
 import { createChordShapeDiagramEl, updateChordShapeDiagram } from '../features/chords/chord-shape-diagram.js';
 import { byId, targetEl } from '../core/dom.js';
+/** @typedef {import('./grid-context.js').GridContext} GridContext */
 
 export const cells = (ctx) => (ctx || activeGrid).cells;
 export let activeSubIndex = null;
@@ -23,6 +24,7 @@ export function setActiveSubIndex(val) {
   activeSubIndex = val;
 }
 
+/** @param {number} index */
 export function toggleSticking(index, ctx = activeGrid) {
   // 1. Get current effective hand (could be manual or auto)
   const currentEffective = getEffectiveHand(index, ctx);
@@ -45,6 +47,10 @@ export function toggleSticking(index, ctx = activeGrid) {
   renderAllMeasures(ctx);
 };
 
+/**
+ * @param {number} index
+ * @param {GridContext} ctx
+ */
 export function getEffectiveHand(index, ctx) {
   const c = ctx || activeGrid;
   const manual = c.innerHands[index];
@@ -56,6 +62,10 @@ export function getEffectiveHand(index, ctx) {
   return (Math.floor(index / handStride) % 2 === 0) ? 'R' : 'L';
 };
 
+/**
+ * @param {number} start
+ * @param {number} end
+ */
 export function invertRange(start, end, ctx = activeGrid) {
   const gridCells = cells(ctx);
   const max = Math.min(ctx.innerHands.length, gridCells.length);
@@ -69,10 +79,12 @@ export function invertRange(start, end, ctx = activeGrid) {
   renderAllMeasures(ctx);
 };
 
+/** @param {number} startIndex */
 export function invertFollowing(startIndex, ctx = activeGrid) {
   invertRange(startIndex, Infinity, ctx);
 };
 
+/** @param {number} i */
 export function labelForStep(i, ctx = activeGrid) {
   const sub = ctx.subdivision || 2;
 
@@ -130,6 +142,7 @@ export function updateMultiCursor(ctx = activeGrid) {
   cell?.querySelector(`.sub-dot[data-idx="${multiEditSessionSlot}"]`)?.classList.add('selected');
 }
 
+/** @param {number} i */
 export function applySelection(i, ctx = activeGrid) {
   ctx.caretIndex = i;
   cells(ctx).forEach((c, idx) => c.classList.toggle('selected', idx === i));
@@ -144,6 +157,7 @@ export function resetGridToDefault(ctx = activeGrid) {
   renderAllMeasures(ctx);
 }
 
+/** @param {string} pref */
 function resolveLabelText(lbl, pref, isMulti = false, subIdx = null) {
   if (isMulti) {
     let subText = lbl[subIdx] || '';
@@ -215,6 +229,7 @@ export function updateGridLabels(ctx = activeGrid) {
 }
 
 // A section name shows only where a run starts (previous measure differs)
+/** @param {number} m */
 function buildMeasureHeader(m, section, prev) {
   const frag = document.createDocumentFragment();
   const grip = document.createElement('span');
@@ -457,6 +472,7 @@ export function clearGrid(ctx = activeGrid) {
 
 export let beatClipboard = null;
 
+/** @param {number} i */
 function snapshotBeat(i, ctx = activeGrid) {
   // Adjust if your state storage differs:
   let label = Array.isArray(ctx.innerLabels) ? (ctx.innerLabels[i] || '') : '';
@@ -548,11 +564,16 @@ export function deleteSelection(ctx = activeGrid) {
   renderAllMeasures(ctx);
 }
 
+/** @param {string} current */
 function nextTapCycleLabel(cycle, current) {
   const idx = cycle.indexOf(current === '0' ? 'Ding' : current);
   return idx === -1 ? cycle[0] : (cycle[idx + 1] ?? '');
 }
 
+/**
+ * @param {number} i
+ * @param {string} value
+ */
 export function setInnerLabel(i, value, ctx = activeGrid) {
   const cell = cells(ctx)[i];
   if (!cell) return;
@@ -606,11 +627,11 @@ export function setInnerLabel(i, value, ctx = activeGrid) {
     }
 
     const pref = localStorage.getItem('handpanLabelPref') || 'Numbers';
-    const labels = ctx.innerLabels[i].filter(l => l !== '');
+    const labels = ctx.innerLabels[i].filter(/** @type {string} */ l => l !== '');
     cell.classList.toggle('has-label', labels.length > 0);
 
     const subs = Array.from(cell.querySelectorAll('.sub-dot'));
-    ctx.innerLabels[i].forEach((label, idx) => {
+    ctx.innerLabels[i].forEach((/** @type {string} */ label, idx) => {
       subs[idx].textContent = resolveLabelText(ctx.innerLabels[i], pref, true, idx);
       const isSubDing = label === '0' || label === 'Ding';
       subs[idx].classList.toggle('visual-ding', isSubDing && pref === 'Pitches');
@@ -619,6 +640,10 @@ export function setInnerLabel(i, value, ctx = activeGrid) {
   }
 }
 
+/**
+ * @param {number} i
+ * @param {string} value
+ */
 export function setInnerFlam(i, value, ctx = activeGrid) {
   if (!Array.isArray(ctx.innerFlams)) ctx.innerFlams = Array(ctx.innerLabels.length).fill('');
   ctx.innerFlams[i] = value || '';
@@ -643,6 +668,7 @@ export function setInnerFlam(i, value, ctx = activeGrid) {
   }
 }
 
+/** @param {GridContext | undefined} ctx */
 function activateMultiMode(cell, ctx) {
   setIsEditMulti(true);
   cell.classList.add('multi-selected');
@@ -653,6 +679,7 @@ function activateMultiMode(cell, ctx) {
 
 const DOUBLE_TAP_MS = 350;
 
+/** @param {HTMLElement} cell */
 function attachCellListeners(cell, ctx = activeGrid) {
   let lastTapTime = 0;
 
@@ -913,6 +940,7 @@ export function checkCellIsMultiMode(label) {
   return Array.isArray(label);
 }
 
+/** @param {boolean | undefined} next */
 export function setDualGrid(next) {
   const mB = document.getElementById('measures-B');
   const cB = document.getElementById('controls-B');
@@ -971,7 +999,7 @@ export function assignChordToSelectedCell(labels, ctx = activeGrid) {
   const numericLabels = [];
   const otherLabels = [];
 
-  labels.forEach(l => {
+  labels.forEach(/** @type {string} */ l => {
     const n = parseInt(l);
     if (!isNaN(n)) numericLabels.push(n);
     else otherLabels.push(l);

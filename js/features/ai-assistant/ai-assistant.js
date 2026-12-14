@@ -49,6 +49,7 @@ class AiAssistant {
     }, 500);
   }
 
+  /** @param {boolean} [forceState] */
   toggleChat(forceState) {
     if (!canAccess(FEATURE.AI_ASSISTANT)) {
       // Trigger upgrade modal via Bus
@@ -120,6 +121,7 @@ class AiAssistant {
     this.processAiResponse(text);
   }
 
+  /** @param {string} type */
   addMessage(type, text, action = null) {
     const msgDiv = document.createElement('div');
     msgDiv.className = `message ${type}`;
@@ -141,6 +143,7 @@ class AiAssistant {
     this.messagesArea.scrollTop = this.messagesArea.scrollHeight;
   }
 
+  /** @param {string} userText */
   async processAiResponse(userText) {
     this.isProcessing = true;
     const loadingMsg = document.createElement('div');
@@ -252,6 +255,7 @@ Output ONLY valid JSON. No markdown formatting.
     }
   }
 
+  /** @param {HTMLButtonElement} btn */
   executeAction(action, btn) {
     if (btn) {
       btn.disabled = true;

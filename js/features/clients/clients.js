@@ -37,6 +37,7 @@ export function initClients() {
   if (document.body.classList.contains('route-clients')) enter(view);
 }
 
+/** @param {HTMLElement} view */
 function enter(view) {
   if (!isAdminUser(currentUser)) {
     view.innerHTML = '<div class="cl-container"><p class="cl-empty">Sign in as an admin to see clients.</p></div>';
@@ -74,6 +75,7 @@ async function loadAccounts(view) {
 }
 
 // supabase-js puts a non-2xx body on error.context (a Response).
+/** @param {string} fallback */
 async function fnMessage(fnError, data, fallback) {
   if (data?.error) return data.error;
   try {
@@ -89,6 +91,7 @@ function readSort() {
   try { return localStorage.getItem(SORT_KEY) || 'next'; } catch { return 'next'; }
 }
 
+/** @param {string} value */
 function saveSort(value) {
   try { localStorage.setItem(SORT_KEY, value); } catch { /* private mode */ }
 }
@@ -108,7 +111,7 @@ function sorted(list) {
 
 function render(view) {
   const visible = clients ? sorted(clients.filter(c => program === 'all' || c.programs.includes(program))) : [];
-  const chip = (value, label) =>
+  const chip = (/** @type {string} */ value, /** @type {string} */ label) =>
     `<button type="button" class="cl-chip${program === value ? ' active' : ''}" data-program="${value}">${label}</button>`;
 
   // The page re-renders into .cl-page; the Sync dialog beside it is built once.
@@ -192,7 +195,7 @@ function card(c) {
   const photo = c.photo
     ? `<img class="cl-photo" src="${escapeAttr(c.photo)}" alt="" loading="lazy">`
     : `<div class="cl-photo cl-photo-initials" aria-hidden="true">${escapeHtml(initials)}</div>`;
-  const badges = c.programs.map(p => `<span class="cl-badge" data-program="${p}">${PROGRAM_LABELS[p]}</span>`).join('');
+  const badges = c.programs.map(/** @type {string | number} */ p => `<span class="cl-badge" data-program="${p}">${PROGRAM_LABELS[p]}</span>`).join('');
   const preview = c.summary?.text?.trim();
 
   return `
@@ -345,6 +348,7 @@ function syncUntil(dialog) {
   dialog.querySelector('.cl-until').hidden = form.tier.value === 'none';
 }
 
+/** @param {string} message */
 function setAccessError(dialog, message) {
   dialog.querySelector('.cl-access-error').textContent = message;
 }
@@ -377,12 +381,14 @@ async function saveAccess(view, dialog) {
   render(view);
 }
 
+/** @param {number} weeks */
 function weeksFromToday(weeks) {
   const d = new Date();
   d.setDate(d.getDate() + weeks * 7);
   return d;
 }
 
+/** @param {Date} date */
 function dateInputValue(date) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -400,12 +406,14 @@ function apptLabel(appt) {
   return `${escapeHtml(when)} <span class="cl-muted">${relativeDays(at)}</span>`;
 }
 
+/** @param {Date} date */
 function relativeDays(date) {
-  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const startOfDay = (/** @type {Date} */ d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOfDay(date) - startOfDay(new Date())) / 86400000);
   return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(days, 'day');
 }
 
+/** @param {string | number | Date} iso */
 function shortDate(iso) {
   return iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
@@ -415,10 +423,11 @@ function shortDate(iso) {
 const ALLOWED_TAGS = new Set(['P', 'BR', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'U', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'A', 'DIV', 'SPAN']);
 const DROPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'TEMPLATE', 'SVG', 'MATH']);
 
+/** @param {string} html */
 function sanitizeNote(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const out = document.createDocumentFragment();
-  const copy = (node, parent) => {
+  const copy = (/** @type {HTMLElement} */ node, /** @type {DocumentFragment} */ parent) => {
     for (const child of node.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         parent.append(child.textContent);
@@ -443,6 +452,7 @@ function safeUrl(url) {
   return /^https?:\/\//i.test(url || '') ? url : '#';
 }
 
+/** @param {string} str */
 function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }

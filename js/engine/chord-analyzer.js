@@ -13,6 +13,10 @@ export const NOTE_MAP = {
 };
 
 // Root+quality identity, independent of inversion/voicing.
+/**
+ * @param {string} root
+ * @param {string} quality
+ */
 export function rootQualitySignature(root, quality) {
   return `${NOTE_MAP[root.toUpperCase()]}-${quality}`;
 }
@@ -24,6 +28,7 @@ export function chordSignature(c) {
 
 // 0 = root position, 1 = first inversion, 2 = second inversion.
 const INVERSION_LABEL = ['', 'I', 'II'];
+/** @param {string | number} inversion */
 export function getInversionLabel(inversion) {
   return INVERSION_LABEL[inversion] || '';
 }
@@ -49,6 +54,7 @@ function buildSpellingMap(pitchClassSet) {
 
 /**
  * Parse "D3" or "F#4" into { note: "D", octave: 3, midi: 50, original: "D3" }
+ * @param {string} noteStr
  */
 function parseNote(noteStr) {
   if (!noteStr) return null;
@@ -77,9 +83,11 @@ function parseNote(noteStr) {
 
 /**
  * Get all unique 3-note combinations from the list
+ * @param {number} k
  */
 function getCombinations(arr, k) {
   const results = [];
+  /** @param {number} start */
   function helper(start, combo) {
     if (combo.length === k) {
       results.push([...combo]);
@@ -97,6 +105,12 @@ function getCombinations(arr, k) {
 
 // 0 = root position (bass = root), 1 = first inversion (bass = third),
 // 2 = second inversion (bass = fifth).
+/**
+ * @param {number} bassPc
+ * @param {number} rootPc
+ * @param {number} thirdPc
+ * @param {number} fifthPc
+ */
 function inversionOf(bassPc, rootPc, thirdPc, fifthPc) {
   if (bassPc === thirdPc) return 1;
   if (bassPc === fifthPc) return 2;
@@ -177,6 +191,7 @@ function identifyTriad(notesObjArr, spellingMap) {
  *
  * Returns { root, quality, name, degree }, or null if that degree's stack
  * isn't a clean Major/Minor/Diminished triad (e.g. a gapped exotic scale).
+ * @param {number} degree
  */
 export function diatonicTriadAtDegree(scaleNotes, degree) {
   const parsed = scaleNotes.map(parseNote).filter(n => n !== null);

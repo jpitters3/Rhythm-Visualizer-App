@@ -43,6 +43,7 @@ function fieldsEqual(a, b) {
 // equivalent, otherwise { phraseChanged, bpmChanged, lines }, lines being
 // [{ label, from, to }] ready to render in either the save-prompt modal or
 // the Reset-strip's diff summary — same helper, two callers (see below).
+/** @param {import("../../types/app.js").PhraseState} current */
 function diffPatterns(current, baseline) {
   if (!current || !baseline) return null;
   const phraseChanged = PHRASE_FIELDS.some(f => !fieldsEqual(current[f], baseline[f]));
@@ -70,6 +71,7 @@ export function captureLessonBaseline() {
 let cachedLessonId = null;
 let cachedOverride = null;
 
+/** @param {string} lessonId */
 export async function getLessonOverride(lessonId, { forceRefresh = false } = {}) {
   if (!currentUser) { cachedLessonId = lessonId; cachedOverride = null; return null; }
   if (!forceRefresh && cachedLessonId === lessonId) return cachedOverride;
@@ -241,6 +243,7 @@ function showLessonSaveModal(lessonTitle, lines) {
   return new Promise((resolve) => { resolveModal = resolve; });
 }
 
+/** @param {string} choice */
 function finishModal(choice) {
   modalInstance?.close();
   resolveModal?.(choice);

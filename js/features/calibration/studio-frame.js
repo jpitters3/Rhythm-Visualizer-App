@@ -14,12 +14,14 @@ function studioPadding() {
 
 // The padding (px) around a calibration photo `photoWidth` px wide that matches
 // the Studio's padding around its own photo.
+/** @param {number} photoWidth */
 export function studioFramePad(photoWidth) {
   const studioPhoto = document.getElementById('handpanImg')?.getBoundingClientRect().width;
   return studioPadding() * photoWidth / (studioPhoto || FALLBACK_STUDIO_PHOTO_PX);
 }
 
 // Sets --cal-frame-pad on a calibration canvas from its photo's current size.
+/** @param {GlobalEventHandlers} photo */
 export function applyStudioFrame(container, photo) {
   const width = photo?.getBoundingClientRect().width;
   if (container && width) container.style.setProperty('--cal-frame-pad', `${studioFramePad(width)}px`);

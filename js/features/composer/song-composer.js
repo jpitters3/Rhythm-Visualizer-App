@@ -159,6 +159,7 @@ Bus.on(BUS_EVENT.GRID_CHANGED, () => {
   }, 2000);
 });
 
+/** @param {string} name */
 async function linkActiveSectionToPhrase(name) {
   if (!activeSectionId) return;
   const sectionId = activeSectionId;
@@ -201,6 +202,7 @@ export function toggleComposer() {
   composerPanel.isOpen ? closeComposer() : openComposer();
 }
 
+/** @param {string | null | undefined} id */
 export function openComposerToComposition(id) {
   openComposer();
   renderCompositions(id);
@@ -302,6 +304,7 @@ function genCompShareToken(len = 12) {
   return Array.from(bytes, b => chars[b % chars.length]).join('');
 }
 
+/** @param {string | undefined} id */
 async function shareComposition(id) {
   const comp = compositions.find(c => c.id === id);
   if (!comp) return;
@@ -331,6 +334,7 @@ async function shareComposition(id) {
   }
 }
 
+/** @param {string | undefined} id */
 async function renameComposition(id) {
   const comp = compositions.find(c => c.id === id);
   if (!comp) return;
@@ -347,6 +351,7 @@ async function renameComposition(id) {
   renderCompositions();
 }
 
+/** @param {string | undefined} id */
 async function saveAsPhrase(id) {
   const comp = compositions.find(c => c.id === id);
   if (!comp) return;
@@ -404,16 +409,21 @@ function getPrintCss() {
 `;
 }
 
+/** @param {string} s */
 function _pEsc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/**
+ * @param {number | undefined} stepsPerMeasure
+ * @param {number} subdivision
+ */
 function _printBeatLabels(stepsPerMeasure, subdivision) {
   const sub = subdivision || 2;
   const subLabels = { 2: ['&'], 3: ['²', '³'], 4: ['e', '&', 'a'] };
   const inner = subLabels[sub] || [];
   const labels = [];
-  const beats = Math.ceil(stepsPerMeasure / sub);
+  const beats = Math.ceil((stepsPerMeasure ?? 0) / sub);
   for (let b = 1; b <= beats; b++) {
     labels.push(String(b));
     inner.forEach(l => labels.push(l));
@@ -421,6 +431,10 @@ function _printBeatLabels(stepsPerMeasure, subdivision) {
   return labels.slice(0, stepsPerMeasure);
 }
 
+/**
+ * @param {number} index
+ * @param {number} subdivision
+ */
 function _printEffectiveHand(index, hands, subdivision) {
   const manual = Array.isArray(hands) ? (hands[index] || null) : null;
   if (manual) return manual;
@@ -432,6 +446,7 @@ function _printEffectiveHand(index, hands, subdivision) {
 // Resolve a stored label ("1", "Ding", etc.) to a display string for print.
 // In pitch mode, map numeric/Ding labels to their note names (e.g. "A3" → "A3").
 // Strips the octave number so "A3" prints as "A", "Cs4" prints as "C#".
+/** @param {string} raw */
 function _printLabel(raw) {
   if (!raw || raw === '') return raw;
   if (raw === 'Ding' || raw === 'D') return 'Ding';
@@ -453,7 +468,7 @@ function _printLabel(raw) {
 
 function _buildPrintHTML(title, sectionData) {
   let sectionsHTML = '';
-  sectionData.forEach(({ section, state }, si) => {
+  sectionData.forEach(({ section, state }, /** @type {number} */ si) => {
     // Migrate old format
     if (state.subdivision === undefined) migratePatternState(state);
     const sub = state.subdivision || 2;
@@ -519,6 +534,7 @@ ${sectionsHTML}
 </html>`;
 }
 
+/** @param {string | undefined} id */
 async function printComposition(id) {
   const comp = compositions.find(c => c.id === id);
   if (!comp) return;
@@ -549,6 +565,7 @@ async function printComposition(id) {
   setTimeout(() => win.print(), 400);
 }
 
+/** @param {string | undefined} id */
 async function deleteComposition(id) {
   const comp = compositions.find(c => c.id === id);
   if (!comp) return;
@@ -564,6 +581,10 @@ async function deleteComposition(id) {
   renderCompositions();
 }
 
+/**
+ * @param {string | undefined} compositionId
+ * @param {string} type
+ */
 async function addSection(compositionId, type, extra = {}) {
   const comp = compositions.find(c => c.id === compositionId);
   if (!comp) return;
@@ -585,6 +606,7 @@ async function addSection(compositionId, type, extra = {}) {
   return data;
 }
 
+/** @param {string | undefined} sectionId */
 async function copySection(sectionId) {
   let src = null, comp = null, srcIdx = -1;
   for (const c of compositions) {
@@ -622,6 +644,7 @@ async function copySection(sectionId) {
   renderCompositions();
 }
 
+/** @param {string | undefined} sectionId */
 async function deleteSection(sectionId) {
   for (const comp of compositions) {
     const idx = comp.sections.findIndex(s => s.id === sectionId);
@@ -654,7 +677,7 @@ async function reorderSections(compositionId, orderedIds) {
   if (!comp) return;
 
   const sectionsById = Object.fromEntries(comp.sections.map(s => [s.id, s]));
-  comp.sections = orderedIds.map((id, i) => ({ ...sectionsById[id], position: i }));
+  comp.sections = orderedIds.map((/** @type {string | number} */ id, i) => ({ ...sectionsById[id], position: i }));
 
   await Promise.all(
     comp.sections.map(s =>
@@ -666,6 +689,7 @@ async function reorderSections(compositionId, orderedIds) {
 // ============================================================
 // Phrase-picker flow
 // ============================================================
+/** @param {string | null | undefined} compositionId */
 async function showPhrasePicker(compositionId) {
   let names = [];
   try { names = await dbListPatternNames(); } catch (_) {}
@@ -675,6 +699,7 @@ async function showPhrasePicker(compositionId) {
 // ============================================================
 // Add phrase from grid
 // ============================================================
+/** @param {string | undefined} compositionId */
 async function addPhraseFromGrid(compositionId) {
   const allLabels = gridA.innerLabels || [];
 
@@ -742,6 +767,10 @@ async function addPhraseFromGrid(compositionId) {
 // ============================================================
 // Note section editor
 // ============================================================
+/**
+ * @param {string | undefined} sectionId
+ * @param {string} text
+ */
 async function updateNoteText(sectionId, text) {
   for (const comp of compositions) {
     const section = comp.sections.find(s => s.id === sectionId);
@@ -752,6 +781,10 @@ async function updateNoteText(sectionId, text) {
   }
 }
 
+/**
+ * @param {string | undefined} sectionId
+ * @param {string} color
+ */
 async function updateSectionColor(sectionId, color) {
   for (const comp of compositions) {
     const section = comp.sections.find(s => s.id === sectionId);
@@ -780,6 +813,7 @@ let recordingTimer  = null;
 let recordingSection = null;
 let recordingStart  = 0;
 
+/** @param {string | undefined} sectionId */
 async function startRecording(sectionId) {
   if (mediaRecorder) return;
   let stream;
@@ -831,6 +865,10 @@ function stopRecording() {
   recordingTimer = null;
 }
 
+/**
+ * @param {import("@supabase/storage-js").StorageError} err
+ * @param {number} bytes
+ */
 function uploadErrMsg(err, bytes) {
   const status = String(err?.statusCode ?? err?.status ?? '');
   const msg = (err?.message ?? '').toLowerCase();
@@ -875,6 +913,7 @@ async function onRecordingComplete() {
 // ============================================================
 // Audio upload — creates a recording section from a local file
 // ============================================================
+/** @param {string | undefined} compId */
 function uploadAudioForComp(compId) {
   const input = document.createElement('input');
   input.type = 'file';
@@ -916,6 +955,7 @@ function uploadAudioForComp(compId) {
 // Stitch toggle — loads all phrases into the grid + colours cells
 // independently of playback.
 // ============================================================
+/** @param {string | undefined} compositionId */
 async function toggleStitch(compositionId) {
   if (stitched?.compositionId === compositionId) {
     doUnstitch();
@@ -1083,14 +1123,14 @@ async function startPlayback(compositionId, fromSectionIdx = 0) {
   highlightCurrentSection();
 
   const sectionById = Object.fromEntries((comp.sections || []).map(s => [s.id, s]));
-  const phraseNameForBoundary = (idx) =>
+  const phraseNameForBoundary = (/** @type {number} */ idx) =>
     sectionById[boundaries[idx]?.sectionId]?.phrase_name ?? null;
 
   updateCurrentPhraseName(phraseNameForBoundary(0));
 
   // ── Tick observer: track section + stop at end ───────────────
   const lastStep = boundaries[boundaries.length - 1].end;
-  playback.loopObserver = (ctx) => {
+  playback.loopObserver = (/** @type {import("../../engine/grid-context.js").GridContext} */ ctx) => {
     if (ctx !== gridA || !playback) return;
     const step = ctx.step;
 
@@ -1135,6 +1175,7 @@ function cleanupPlayback() {
 }
 
 // Header play button: always starts from section 0; stops if already playing this comp.
+/** @param {string | undefined} id */
 async function togglePlaybackFromStart(id) {
   if (playback?.compositionId === id && gridA.playing) {
     stopPlayback();
@@ -1218,6 +1259,7 @@ function prevSection() {
 
 // Map a boundary index (within fromSections slice) back to the composition's
 // full phrase-section list so startPlayback(fromSectionIdx) is correct.
+/** @param {number} boundaryIdx */
 function absoluteSectionIdx(compositionId, boundaryIdx) {
   const comp = compositions.find(c => c.id === compositionId);
   if (!comp) return 0;
@@ -1260,6 +1302,10 @@ function updatePlaybarSection() {
 // ============================================================
 // Grid section colouring
 // ============================================================
+/**
+ * @param {string} hex
+ * @param {number} alpha
+ */
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -1270,7 +1316,7 @@ function hexToRgba(hex, alpha) {
 function applyGridSectionColors(boundaries) {
   clearGridSectionColors();
   const cells = gridA.cells;
-  boundaries.forEach(({ start, end, color }, i) => {
+  boundaries.forEach(({ start, end, color }, /** @type {number} */ i) => {
     const hex  = color || PALETTE[i % PALETTE.length];
     const fill = hexToRgba(hex, 0.18);
     const border = hexToRgba(hex, 0.7);
@@ -1313,6 +1359,7 @@ function highlightCurrentSection() {
 // ============================================================
 // Render
 // ============================================================
+/** @param {string} html */
 function setListHTML(html) {
   const el = document.getElementById('compositionList');
   if (el) el.innerHTML = html;
@@ -1430,6 +1477,10 @@ function removeLabelDropdown() {
   labelDropdown = null;
 }
 
+/**
+ * @param {string | undefined} sectionId
+ * @param {HTMLElement} spanEl
+ */
 function startLabelEdit(sectionId, spanEl) {
   const currentLabel = spanEl.textContent.trim();
 
@@ -1522,6 +1573,10 @@ function startLabelEdit(sectionId, spanEl) {
   input.focus();
 }
 
+/**
+ * @param {string} sectionId
+ * @param {string} label
+ */
 async function saveSectionLabel(sectionId, label) {
   for (const comp of compositions) {
     const section = comp.sections.find(s => s.id === sectionId);
@@ -1609,6 +1664,7 @@ function sectionCompId(sectionId) {
   return '';
 }
 
+/** @param {string} str */
 function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1669,6 +1725,7 @@ async function loadSectionPattern(section) {
   return null;
 }
 
+/** @param {string | undefined} sectionId */
 async function editSection(sectionId) {
   let section = null;
   for (const c of compositions) {
@@ -1698,6 +1755,7 @@ async function editSection(sectionId) {
   renderCompositions();
 }
 
+/** @param {string} sectionId */
 async function saveActiveSectionAsPhrase(sectionId) {
   let section = null;
   for (const c of compositions) {
@@ -1729,6 +1787,11 @@ async function saveActiveSectionAsPhrase(sectionId) {
   }
 }
 
+/**
+ * @param {HTMLElement} triggerBtn
+ * @param {string | undefined} sectionId
+ * @param {string | undefined} sectionType
+ */
 function showSectionMenu(triggerBtn, sectionId, sectionType) {
   removeContextMenu();
   const menu = document.createElement('div');
@@ -1773,6 +1836,10 @@ function showSectionMenu(triggerBtn, sectionId, sectionType) {
   }, 0);
 }
 
+/**
+ * @param {HTMLElement} triggerBtn
+ * @param {string | undefined} compId
+ */
 function showContextMenu(triggerBtn, compId) {
   removeContextMenu();
   const menu = document.createElement('div');
@@ -1820,6 +1887,7 @@ function removeContextMenu() {
 let audioPlayer    = /** @type {any} */ (null);
 let audioSectionId = null; // section currently loaded in audioPlayer
 
+/** @param {number} secs */
 function fmtTime(secs) {
   if (!isFinite(secs) || isNaN(secs)) return '0:00';
   const m = Math.floor(secs / 60);
@@ -1862,6 +1930,7 @@ function recordingSectionsForComp(compositionId) {
   return comp.sections.filter(s => s.type === 'recording' && s.audio_url);
 }
 
+/** @param {string | undefined} sectionId */
 async function playRecording(sectionId) {
   // Find section + its composition
   let section = null;
@@ -2233,6 +2302,7 @@ function clearSharedCompURL() {
   history.replaceState({}, '', url.toString());
 }
 
+/** @param {string} creatorName */
 function updateSharedCompBanner(comp, creatorName) {
   const banner = document.getElementById('sharedCompBanner');
   const sub = byId('sharedCompBannerSub');
@@ -2272,6 +2342,7 @@ export async function loadSharedCompositionFromURL() {
   return _openSharedComposition(token);
 }
 
+/** @param {string} token */
 async function _openSharedComposition(token) {
   const { data, error } = await supabase
     .from('compositions')
@@ -2390,6 +2461,7 @@ async function addSharedCompToMyComposer(sourceComp) {
 // The copy is owned by the current user, marked is_snapshot=true, and gets a
 // share_token so any authenticated user can read it via the existing RLS policy.
 // Returns the new composition ID, or null on failure.
+/** @param {string} sourceId */
 export async function copyCompositionAsSnapshot(sourceId) {
   // Fetch source with sections
   const { data: source, error: fetchErr } = await supabase
@@ -2443,6 +2515,7 @@ export async function copyCompositionAsSnapshot(sourceId) {
 // Used by student assignments to let a student view an assigned composition.
 // Assignment snapshots always have share_token set, so the existing
 // compositions_shared_read RLS policy grants students access without any fallback.
+/** @param {string} compositionId */
 export async function openCompositionById(compositionId) {
   const { data, error } = await supabase
     .from('compositions')
@@ -2520,6 +2593,7 @@ registerPanelOpener('composer', openComposer);
 // ============================================================
 // Utilities
 // ============================================================
+/** @param {number | undefined} ms */
 function debounce(fn, ms) {
   /** @type {number | undefined} */
   let t;

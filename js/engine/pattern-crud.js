@@ -28,6 +28,7 @@ export function getPhraseNameOverride() {
   return phraseNameOverride;
 }
 
+/** @param {string} [name] */
 export function syncPhraseNameDisplay(name) {
   if (phraseNameOverride) {
     const ids = ['currentProjectName', 'currentPhraseName', 'gridPhraseName'];
@@ -138,6 +139,7 @@ export async function dbSavePattern(name, stateObj, source = 'manual', { replace
   return true;
 }
 
+/** @param {Promise<boolean> | Promise<string[]>} promise */
 function withTimeout(promise, ms = 3000, label = 'timeout') {
   return Promise.race([
     promise,
@@ -146,6 +148,7 @@ function withTimeout(promise, ms = 3000, label = 'timeout') {
 }
 
 
+/** @param {string} name */
 export async function dbDeletePattern(name) {
   // Since RLS is on, we don't strictly need user_id in .eq() if calling delete() on own rows,
   // but it's safer to rely on RLS + name logic.
@@ -157,6 +160,10 @@ export async function dbDeletePattern(name) {
   if (error) throw error;
 }
 
+/**
+ * @param {string} oldName
+ * @param {string} newName
+ */
 export async function dbRenamePattern(oldName, newName) {
   // rename = update name (unique per user enforced)
   const { error } = await supabase
@@ -192,6 +199,7 @@ export function detachOpenPhrase() {
 
 // Names content that isn't a saved phrase. Unlike syncPhraseNameDisplay, never
 // selects a saved phrase of the same name (auto-save would write over it).
+/** @param {string} name */
 export function showUnsavedPhrase(name) {
   detachOpenPhrase();
   if (phraseNameOverride) return;
@@ -253,7 +261,7 @@ export async function refreshPatternSelect(selectedName = '') {
     if (loadLocal) {
       names = Object.keys(getSavedPatterns());
     }
-    names.sort((a, b) => a.localeCompare(b));
+    names.sort((/** @type {string} */ a, b) => a.localeCompare(b));
 
     patternSelect.innerHTML = '';
 
@@ -340,6 +348,7 @@ export function serializePattern(ctx = gridA) {
 }
 
 // Omitted when no measure has a section, so older phrases serialize unchanged
+/** @param {import("./grid-context.js").GridContext} ctx */
 function addSections(state, ctx) {
   const list = (ctx.measureSections || []).slice(0, ctx.measures);
   if (list.some(Boolean)) state.measureSections = cloneSections(list);
@@ -349,6 +358,7 @@ function addSections(state, ctx) {
 // pattern was saved with. The BPM is scaled up proportionally so every step
 // plays at exactly the same duration as the original.
 // e.g. subdivision=2, bpm=120 → subdivision=1, bpm=240
+/** @param {Partial<import("../types/app").PhraseState>} state */
 function normalizeMobileSubdivision(state) {
   if (window.innerWidth > MOBILE_MAX_WIDTH) return;
   const sub = state.subdivision ?? 2;

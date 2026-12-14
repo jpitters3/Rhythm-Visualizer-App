@@ -48,7 +48,7 @@ function buildChimeWavUrl() {
 
   const buffer = new ArrayBuffer(44 + pcm.length * 2);
   const view = new DataView(buffer);
-  const writeStr = (offset, str) => {
+  const writeStr = (/** @type {number} */ offset, /** @type {string} */ str) => {
     for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
   };
 

@@ -22,6 +22,7 @@ export function hide(el) {
 }
 
 // force omitted → flip; force true → show; force false → hide.
+/** @param {undefined} force */
 export function toggle(el, force) {
   if (!el) return;
   const shouldShow = force === undefined ? el.hidden : force;
@@ -29,10 +30,12 @@ export function toggle(el, force) {
 }
 
 // Convenience for the common `el.style.display = cond ? '' : 'none'` line.
+/** @param {boolean} visible */
 export function setVisible(el, visible) {
   if (visible) show(el); else hide(el);
 }
 
+/** @param {HTMLElement} el */
 export function isHidden(el) {
   return !el || el.hidden;
 }

@@ -31,6 +31,7 @@ const PROGRESS_STEPS = [
 
 // Moves a fixed, app-singleton DOM element (by id) into a slot and back —
 // same relocate/restore shape js/features/games/chord-wheel-game.js uses for #handpanWrap.
+/** @param {string} elementId */
 function createRelocatableMount(elementId) {
   /** @type {ParentNode} */
   let origParent = /** @type {any} */ (null);
@@ -212,6 +213,7 @@ class CreateRhythmGame {
     this.renderStage();
   }
 
+  /** @param {number} timestampMs */
   onClapDetected(timestampMs) {
     if (this.step !== 'listening') return;
     const msPerStep = intervalMs(gridA);

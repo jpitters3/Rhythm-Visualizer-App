@@ -48,6 +48,7 @@ function playChordAt(chord) {
 
 // n evenly-spaced hues around the wheel — unique for any pool size, unlike
 // cycling through a fixed palette (which repeats once n exceeds its length).
+/** @param {number} n */
 function generateWheelColors(n) {
   if (!n) return [];
   const hueStep = 360 / n;
@@ -92,6 +93,7 @@ function buildWheelSVG(pool, colors) {
 // Moves a fixed, app-singleton DOM element (by id) into a slot and back —
 // same relocate/restore shape js/features/studio/free-record.js and js/features/method/method.js use for
 // the same handpan element.
+/** @param {string} elementId */
 function createRelocatableMount(elementId) {
   /** @type {ParentNode} */
   let origParent = /** @type {any} */ (null);
@@ -268,6 +270,7 @@ class ChordWheelGame {
     this.wheelSvgEl.style.transform = `rotate(${this.wheelRotation}deg)`;
   }
 
+  /** @param {number} idx */
   highlightTargetSlot(idx) {
     this.slotsEl?.querySelectorAll('.cw-slot').forEach((el) => {
       el.classList.toggle('cw-slot-target', el.dataset.id === `slot-${idx}`);
@@ -287,6 +290,7 @@ class ChordWheelGame {
       ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
+  /** @param {number} slotIndex */
   spinWheelTo(slotIndex) {
     if (this.wheelSpinning || !this.activePool.length) return Promise.resolve();
     this.wheelSpinning = true;

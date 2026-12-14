@@ -50,6 +50,7 @@ let calibrationCutoffAudioTime = 0; // audioCtx.currentTime (seconds) calibratio
 let clickLevel = 0; // loudest RMS observed during calibration — our estimate of "how loud the click sounds through this mic"
 let clickHighBand = 0; // loudest high-frequency-band energy observed during calibration
 
+/** @param {AudioContext} audioCtx */
 async function openMic(audioCtx) {
   const constraints = {
     audio: {
@@ -69,6 +70,7 @@ async function openMic(audioCtx) {
 // Average magnitude (0-255) across the bins spanning HIGH_BAND_MIN_HZ to
 // HIGH_BAND_MAX_HZ — a cheap stand-in for "how much high-frequency energy
 // is in this frame" without needing a true spectral-centroid calculation.
+/** @param {AudioContext} audioCtx */
 function highBandEnergy(audioCtx) {
   if (!freqBuf) return 0;
   analyser.getByteFrequencyData(freqBuf);

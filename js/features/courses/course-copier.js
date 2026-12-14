@@ -90,6 +90,7 @@ function courseMatchesSearch(course, term) {
 /**
  * Wrap every occurrence of `term` in `text` with a <mark> highlight.
  * Returns plain text if no term.
+ * @param {string} term
  */
 function highlightMatch(text, term) {
   if (!term) return escHtml(text);
@@ -101,6 +102,7 @@ function highlightMatch(text, term) {
 /**
  * Build / hide the rich search results panel.
  * When term is blank, hide the panel and show the regular dropdown.
+ * @param {string} term
  */
 function renderSearchResults(term) {
   const panel = document.getElementById('copierSearchResults');
@@ -210,6 +212,7 @@ function populateDropdowns(courses = allAdminCourses) {
   });
 }
 
+/** @param {string} side */
 function loadSide(side, courseId) {
   const course = allAdminCourses.find(c => c.id === courseId);
   state[side].courseId = courseId || null;
@@ -224,6 +227,7 @@ function loadSide(side, courseId) {
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
+/** @param {string | undefined} side */
 function renderSide(side) {
   const container = document.getElementById(
     side === 'left' ? 'copierSectionsLeft' : 'copierSectionsRight'
@@ -297,22 +301,33 @@ function renderSide(side) {
 }
 
 // ── Drag & Drop ───────────────────────────────────────────────────────────────
+/** @param {DragEvent} e */
 function onDragStart(e, side, sIdx) {
   dragSrc = { side, sIdx };
+  if (!e.dataTransfer) return;
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', JSON.stringify({ side, sIdx }));
-  setTimeout(() => e.target.classList.add('copier-dragging'), 0);
+  setTimeout(() => targetEl(e).classList.add('copier-dragging'), 0);
 }
 
+/** @param {DragEvent} e */
 function onDragOver(e) {
   e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
 }
 
+/**
+ * @param {DragEvent} e
+ * @param {HTMLDivElement} el
+ */
 function onDragEnter(e, el) {
   el.classList.add('copier-drop-target');
 }
 
+/**
+ * @param {DragEvent} e
+ * @param {HTMLDivElement} el
+ */
 function onDragLeave(e, el) {
   // Only remove if we actually left the element (not just a child)
   if (!el.contains(e.relatedTarget)) {
@@ -326,6 +341,11 @@ function onDragEnd(e) {
   dragSrc = null;
 }
 
+/**
+ * @param {DragEvent} e
+ * @param {string | number} targetSide
+ * @param {number} targetSIdx
+ */
 async function onDrop(e, targetSide, targetSIdx) {
   e.preventDefault();
   e.stopPropagation();
@@ -431,7 +451,10 @@ async function copySection(srcSection, targetSide, targetSIdx) {
   }
 }
 
-/** Persist the current section order for one side. */
+/**
+ * Persist the current section order for one side.
+ * @param {string} side
+ */
 async function autoSaveOrder(side) {
   const sections = state[side].sections;
   const updates = sections.map((s, idx) =>
@@ -460,7 +483,10 @@ async function saveAll() {
   }
 }
 
-/** Open existing Course Creator for the course in the given side. */
+/**
+ * Open existing Course Creator for the course in the given side.
+ * @param {string} side
+ */
 async function editCourse(side) {
   const courseId = state[side].courseId;
   if (!courseId) {

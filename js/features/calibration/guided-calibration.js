@@ -176,6 +176,7 @@ function grabDOM() {
 // The photo and dots for one side. Bottom notes without a bottom photo use
 // the merged view, as in the Studio: the top photo, with each bottom note as
 // an arc on the rim where it sits underneath (js/features/calibration/perimeter-arc.js).
+/** @param {string} side */
 function showSide(side) {
   currentSide = side;
   const src = side === 'bottom' && handpanData.bottom_image_url ? handpanData.bottom_image_url : handpanData.top_image_url;
@@ -430,6 +431,10 @@ function showTapStep({ heading, actions = '', wire = () => {} }) {
   canvasContainer.addEventListener('pointerup', handleTap, { once: true });
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 async function onNotePlaced(x, y) {
   const note = {
     id: currentDetected.id ?? (Date.now() + Math.floor(Math.random() * 1000)),
@@ -527,6 +532,10 @@ function showSharePrompt() {
 }
 
 // Sharing the scale makes its link and shows it; sounds alone just allow it later.
+/**
+ * @param {boolean} shareScale
+ * @param {boolean} shareAudio
+ */
 async function finishAndSave(shareScale, shareAudio) {
   const fields = shareScale ? startSharingFields(shareAudio) : { is_scale_shared: false, is_audio_shared: shareAudio };
   const { error } = await supabase
@@ -575,7 +584,7 @@ function buildNoteMap(ding, rest) {
     });
   }
 
-  rest.forEach((n, i) => {
+  rest.forEach((n, /** @type {number} */ i) => {
     noteMap.push({
       id:             n.id,
       x:              n.x,
@@ -638,6 +647,7 @@ function handleTap(e) {
 
 // Taps are measured against the dots layer: the photo plus the Studio's
 // padding around it (js/features/calibration/studio-frame.js), the frame the Studio places notes in.
+/** @param {HTMLElement} container */
 function tapToContainerPercent(e, container) {
   const rect = container.getBoundingClientRect();
   const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
@@ -655,6 +665,7 @@ function tapToContainerPercent(e, container) {
 // Drawn as Calibrate draws tonefields (js/features/calibration/calibration.css), at the size they're
 // saved with, so notes look the same after Save & Fine-tune.
 // context: a top note shown only for orientation while placing bottom notes
+/** @param {number} index */
 function renderDot(note, index, { context = false } = {}) {
   const el = document.createElement('div');
   el.className = `tonefield gcal-note${context ? ' gcal-note-context' : ''}`;
@@ -801,6 +812,7 @@ function startFixedRecording() {
   take.strike();
 }
 
+/** @param {Blob | MediaSource} trimmedBlob */
 function showConfirmScreen(trimmedBlob) {
   pendingClip = trimmedBlob;
   const url = URL.createObjectURL(trimmedBlob);
@@ -942,6 +954,7 @@ function stopDetection() {
 
 const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
+/** @param {number} freq */
 function freqToNote(freq) {
   const semitones = Math.round(12 * Math.log2(freq / 440));
   const midi      = 69 + semitones;
@@ -953,6 +966,10 @@ function freqToNote(freq) {
 
 // Inverse of freqToNote — used for manually-entered notes, so they still
 // sort correctly alongside mic-detected ones (showSummary sorts by freq).
+/**
+ * @param {string} note
+ * @param {number} octave
+ */
 function noteToFreq(note, octave) {
   const midi = NOTE_NAMES.indexOf(note) + (octave + 1) * 12;
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -961,6 +978,10 @@ function noteToFreq(note, octave) {
 const MIN_DETECT_FREQ = 60;   // Hz, very low Ding
 const MAX_DETECT_FREQ = 1400; // Hz, high notes
 
+/**
+ * @param {number} sampleRate
+ * @param {number} fftSize
+ */
 function detectDominantFreq(freqData, sampleRate, fftSize) {
   const binWidth = sampleRate / fftSize;
   const minBin   = Math.floor(MIN_DETECT_FREQ / binWidth);
@@ -987,5 +1008,7 @@ function detectDominantFreq(freqData, sampleRate, fftSize) {
 // overall loudness decay, independent of pitch stability.
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
+/** @param {string} html */
 function setStatus(html)  { statusEl.innerHTML  = html; }
+/** @param {string} html */
 function setActions(html) { actionsEl.innerHTML = html; refreshForSide = null; } // a new screen: no stale redraw

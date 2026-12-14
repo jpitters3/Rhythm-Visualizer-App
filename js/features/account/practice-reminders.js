@@ -25,6 +25,11 @@ let modal = null;
 // :30/:45 are ever selectable (the cron job only ticks every 15 min, so
 // anything else would just never fire), and lets it be styled to match the
 // rest of the app instead of each browser's own time-input chrome.
+/**
+ * @param {string} hour12
+ * @param {string} minute
+ * @param {string} ampm
+ */
 function to24h(hour12, minute, ampm) {
   let h = Number(hour12) % 12;
   if (ampm === 'PM') h += 12;
@@ -50,7 +55,7 @@ function timeLabel(hhmm) {
 function summarize(r) {
   const days = r.frequency === 'daily'
     ? 'Every day'
-    : (r.days_of_week || []).slice().sort().map(d => DAY_LABELS[d]).join(', ') || 'No days selected';
+    : (r.days_of_week || []).slice().sort().map(/** @type {string | number} */ d => DAY_LABELS[d]).join(', ') || 'No days selected';
   const channels = [r.notify_email && 'Email', r.notify_push && 'Push'].filter(Boolean).join(' + ') || 'No channel selected';
   return `${days} · ${timeLabel(r.time_of_day.slice(0, 5))} (${LEAD_LABELS[r.lead_minutes] ?? `${r.lead_minutes} min before`}) · ${channels}`;
 }
@@ -102,6 +107,7 @@ function renderList() {
   });
 }
 
+/** @param {string} view */
 function showView(view) {
   byId('remindersListView').style.display = view === 'list' ? '' : 'none';
   byId('reminderEditorView').style.display = view === 'editor' ? '' : 'none';
@@ -186,6 +192,7 @@ async function saveReminder() {
   showView('list');
 }
 
+/** @param {string | undefined} id */
 async function deleteReminder(id) {
   if (!await confirm('Delete this reminder?')) return;
   const { error } = await supabase.from('practice_reminders').delete().eq('id', id);
@@ -195,6 +202,10 @@ async function deleteReminder(id) {
   await refreshRemindersButton();
 }
 
+/**
+ * @param {string | undefined} id
+ * @param {boolean} enabled
+ */
 async function toggleEnabled(id, enabled) {
   const { error } = await supabase.from('practice_reminders').update({ enabled }).eq('id', id);
   if (error) { await alert('Could not update reminder.'); return; }

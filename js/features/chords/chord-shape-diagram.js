@@ -29,11 +29,12 @@ function noteRadius(p) {
 
 // Same geometry as the pan's perimeter arcs (js/features/handpan/handpanmap.js buildPerimeterSvg):
 // x mirrored, since the bottom is seen from below. mid is in degrees.
+/** @param {number} R */
 function arcPath({ mid, r }, R) {
-  const toRad = d => d * Math.PI / 180;
+  const toRad = /** @type {number} */ d => d * Math.PI / 180;
   const deg = 2 * Math.asin(Math.min(r / R, 1)) * 180 / Math.PI;
   const [a0, a1] = [mid - deg / 2, mid + deg / 2];
-  const pt = a => `${(50 + R * Math.cos(toRad(a))).toFixed(2)} ${(50 + R * Math.sin(toRad(a))).toFixed(2)}`;
+  const pt = /** @type {number} */ a => `${(50 + R * Math.cos(toRad(a))).toFixed(2)} ${(50 + R * Math.sin(toRad(a))).toFixed(2)}`;
   return `M ${pt(a0)} A ${R} ${R} 0 ${deg > 180 ? 1 : 0} 1 ${pt(a1)}`;
 }
 
@@ -70,6 +71,14 @@ function currentLayout() {
   return layout || buildLayout(FALLBACK_MAP);
 }
 
+/**
+ * @param {WeakKey} svg
+ * @param {string | undefined} note
+ * @param {number} x
+ * @param {number} y
+ * @param {number} size
+ * @param {boolean} onArc
+ */
 function addLabel(svg, note, x, y, size, onArc) {
   const text = labelers.get(svg)?.(note);
   if (!text) return;
@@ -85,6 +94,11 @@ function addLabel(svg, note, x, y, size, onArc) {
   svg.appendChild(el);
 }
 
+/**
+ * @param {string | undefined} note
+ * @param {string} d
+ * @param {string} className
+ */
 function addArc(svg, note, d, className) {
   const arc = document.createElementNS(SVG_NS, 'path');
   arc.setAttribute('class', className);
@@ -93,6 +107,7 @@ function addArc(svg, note, d, className) {
   svg.appendChild(arc);
 }
 
+/** @param {WeakKey} svg */
 function drawNotes(svg) {
   svg.querySelectorAll('.note-dot, .note-arc, .note-puck-edge, .note-label').forEach(el => el.remove());
   const { dots, arcs } = currentLayout();
@@ -116,7 +131,7 @@ function drawNotes(svg) {
     svg.appendChild(dot);
   }
   if (pucks) {
-    const toRad = d => d * Math.PI / 180;
+    const toRad = /** @type {number} */ d => d * Math.PI / 180;
     for (const { note, mid } of arcs) {
       addLabel(svg, note, 50 + PUCK_R * Math.cos(toRad(mid)), 50 + PUCK_R * Math.sin(toRad(mid)), 3.8, true);
     }
@@ -125,6 +140,7 @@ function drawNotes(svg) {
   svg.dataset.layoutVersion = String(layoutVersion);
 }
 
+/** @param {string} label */
 function noteKeyForLabel(label) {
   if (label === '0' || label === 'Ding' || label === 'D') return 'Ding';
   return label || null; // only notes on the diagram light up
@@ -148,12 +164,14 @@ export function createChordShapeDiagramEl({ flat = false } = {}) {
 }
 
 // Names each note (labeler: noteKey => text, e.g. "C4"); null takes them off
+/** @param {WeakKey} svgEl */
 export function setChordShapeLabels(svgEl, labeler) {
   if (labeler) labelers.set(svgEl, labeler);
   else labelers.delete(svgEl);
   drawNotes(svgEl);
 }
 
+/** @param {SVGSVGElement} svgEl */
 export function updateChordShapeDiagram(svgEl, lbl) {
   if (!svgEl) return;
   // The handpan changed since this diagram was drawn: redraw its notes

@@ -15,6 +15,7 @@ export const PROGRESSION_TEMPLATES = [
 // Pads a template's degree list to exactly `count` chords by repeating the
 // LAST degree — keeps the progression's "arrival" chord as the resting
 // point. Templates longer than `count` are simply truncated.
+/** @param {number} count */
 export function padTemplate(degrees, count) {
   if (count <= 0) return [];
   if (degrees.length >= count) return degrees.slice(0, count);

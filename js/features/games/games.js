@@ -142,6 +142,7 @@ function hideTurnIndicator() {
 
 /**
  * Start countdown timer display
+ * @param {number} durationMs
  */
 function startTimerDisplay(durationMs) {
   const timerEl = turnIndicator?.querySelector('.turn-timer');
@@ -336,8 +337,8 @@ async function startLevel() {
           }
           return label;
         })
-        .filter(label => label && label.trim() !== '') // Remove empty strings
-        .map(label => {
+        .filter(/** @type {string} */ label => label && label.trim() !== '') // Remove empty strings
+        .map(/** @type {string} */ label => {
           // Normalize labels: 'D' -> 'Ding'
           if (label === 'D') return 'Ding';
           return label;
@@ -388,6 +389,7 @@ async function startLevel() {
 
 /**
  * Handle rhythmic ticks from the engine
+ * @param {import("../../engine/grid-context.js").GridContext} ctx
  */
 function handleSimonTick(ctx, notes) {
   if (!isGameActive) return;
@@ -563,6 +565,7 @@ function exitGameMode() {
   Bus.off(BUS_EVENT.ACCENT_DETECTED, onAccentDetected);
 }
 
+/** @param {string} type */
 function flashHandpan(label, type) {
   const dot = qs(`.hp-dot[data-note="${label}"]`);
   if (!dot && label) return;

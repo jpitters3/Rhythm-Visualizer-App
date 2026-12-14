@@ -83,6 +83,7 @@ function handleHashChange() {
   window.dispatchEvent(new CustomEvent('routeChanged', { detail: { route: hash } }));
 }
 
+/** @param {string} routeName */
 export function navigate(routeName) {
   if (validRoutes.includes(routeName)) {
     window.location.hash = `#${routeName}`;

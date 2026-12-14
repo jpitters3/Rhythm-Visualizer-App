@@ -73,6 +73,7 @@ function enter() {
 
 const panel = () => qs('[data-mc-panel="courses"]', view);
 
+/** @param {string | undefined} name */
 function showTab(name) {
   tab = name;
   qsa('[data-mc-tab]', view).forEach(btn =>
@@ -185,6 +186,10 @@ function render() {
   `;
 }
 
+/**
+ * @param {string} label
+ * @param {string} kind
+ */
 function badge(label, kind) {
   return `<span class="mc-badge mc-badge-${kind}">${label}</span>`;
 }
@@ -229,12 +234,13 @@ function rowHtml(c) {
     </li>`;
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const btn = (act, label, primary = false) =>
+const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const btn = (/** @type {string} */ act, /** @type {string} */ label, primary = false) =>
   `<button type="button" class="mc-btn${primary ? ' mc-btn-primary' : ''}" data-act="${act}">${label}</button>`;
-const link = (href, label, primary = false) =>
+const link = (/** @type {string} */ href, /** @type {string} */ label, primary = false) =>
   `<a class="mc-btn${primary ? ' mc-btn-primary' : ''}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${label}</a>`;
 
+/** @param {string} message */
 function setStatus(message, kind = 'ok') {
   const el = panel().querySelector('.mc-status');
   if (!el) return;

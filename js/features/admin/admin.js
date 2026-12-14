@@ -210,7 +210,7 @@ function renderPatternList(searchQuery = '') {
     // Filter logic: search by name or tags
     if (searchQuery) {
       const matchesName = item.name.toLowerCase().includes(searchQuery);
-      const matchesTags = tags.some(tag => tag.toLowerCase().includes(searchQuery));
+      const matchesTags = tags.some(/** @type {string} */ tag => tag.toLowerCase().includes(searchQuery));
       if (!matchesName && !matchesTags) return;
     }
 
@@ -243,6 +243,7 @@ function renderPatternList(searchQuery = '') {
 }
 
 // Pattern Preview Playback
+/** @param {string | undefined} patternName */
 function togglePatternPreview(patternName) {
   // If currently playing this pattern, stop it
   if (previewGrid && previewGrid.playing && currentPreviewPattern === patternName) {
@@ -298,6 +299,10 @@ function stopPatternPreview() {
   renderPatternList();
 }
 
+/**
+ * @param {string | undefined} patternName
+ * @param {string | undefined} tagToRemove
+ */
 async function removeTag(patternName, tagToRemove) {
   if (!isAdmin) return;
 
@@ -319,6 +324,7 @@ async function removeTag(patternName, tagToRemove) {
   }
 };
 
+/** @param {string | undefined} patternName */
 async function promptAddTag(patternName) {
   if (!isAdmin) return;
   const tag = await prompt("Enter tag (e.g. #simon, #easy):");

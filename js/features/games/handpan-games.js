@@ -54,8 +54,9 @@ export function openGame(gameId) {
   }
 }
 
-export const findGame = (gameId) => Object.values(DOMAIN_GAMES).flat().find(g => g.id === gameId) ?? null;
+export const findGame = (/** @type {string} */ gameId) => Object.values(DOMAIN_GAMES).flat().find(g => g.id === gameId) ?? null;
 
+/** @param {HTMLElement} view */
 function render(view) {
   const tiles = DOMAINS.map(d => `
     <button class="hg-tile" data-domain="${d.id}" data-status="${d.status}" type="button">
@@ -113,6 +114,7 @@ export const DOMAIN_GAMES = {
   ],
 };
 
+/** @param {string | number} domainId */
 async function openDomainGame(view, domainId) {
   const games = DOMAIN_GAMES[domainId];
   if (games) {
@@ -120,6 +122,7 @@ async function openDomainGame(view, domainId) {
   }
 }
 
+/** @param {string} domainId */
 function renderDomainChoice(view, domainId, games) {
   const domain = DOMAINS.find(d => d.id === domainId);
   if (!domain) return;
@@ -151,6 +154,10 @@ function renderDomainChoice(view, domainId, games) {
   });
 }
 
+/**
+ * @param {HTMLElement} view
+ * @param {string} gameId
+ */
 async function launchGame(view, gameId) {
   if (gameId === 'create-rhythm' || gameId === 'rhythm-ear') {
     if (!await guardBeforeReplacingGrid('You have unsaved changes in the studio. Discard them and start a new rhythm?')) return;

@@ -245,6 +245,7 @@ function renderCreatePostArea() {
 let currentDraftAttachment = null; // { type: 'image'|'video'|'audio'|'pattern', data: ... }
 
 // Media Upload Logic
+/** @param {string | undefined} type */
 async function triggerMediaUpload(type) {
   if (!currentUser) {
     await alert('Please sign in.');
@@ -381,6 +382,10 @@ function submitPost() {
   processPostUpload(tempId, content, attachment);
 }
 
+/**
+ * @param {string | undefined} tempId
+ * @param {string} content
+ */
 async function processPostUpload(tempId, content, attachment) {
   const card = document.getElementById(tempId);
   if (card) {
@@ -476,6 +481,10 @@ function pendingStatusRowHtml(attachment) {
   return `<div class="pending-status-row"><span class="pending-spinner"></span> ${describeUploadStatus(attachment)}${bar}</div>`;
 }
 
+/**
+ * @param {string} tempId
+ * @param {number} fraction
+ */
 function updatePendingProgress(tempId, fraction) {
   const card = document.getElementById(tempId);
   if (!card) return;
@@ -488,6 +497,7 @@ function updatePendingProgress(tempId, fraction) {
   if (overlayPct) overlayPct.textContent = `${pct}%`;
 }
 
+/** @param {string} tempId */
 function showFailedPendingCard(tempId, message) {
   const card = document.getElementById(tempId);
   if (!card) return;
@@ -508,6 +518,10 @@ function maybeShowEmptyState() {
   }
 }
 
+/**
+ * @param {string} tempId
+ * @param {string} content
+ */
 function createPendingPostCard(tempId, content, attachment) {
   const card = document.createElement('div');
   card.className = 'post-card post-pending';
@@ -685,6 +699,7 @@ function createPostCard(post, likedPostIds = new Set()) {
   return card;
 }
 
+/** @param {string | undefined} postId */
 async function deletePost(postId, btn) {
   const ok = await confirm('Are you sure you want to delete this post?');
   if (!ok) return;
@@ -720,6 +735,7 @@ function patchPostLikeCount(updatedPost) {
   }
 }
 
+/** @param {string | undefined} postId */
 async function togglePostLike(postId, btn) {
   if (!currentUser) {
     await alert('Sign in to like posts');
@@ -782,6 +798,7 @@ export function focusPost(postId, attemptsLeft = 8) {
   }
 }
 
+/** @param {string | undefined} postId */
 async function toggleComments(postId) {
   const sec = document.getElementById(`comments-${postId}`);
   if (!sec) return;
@@ -794,6 +811,7 @@ async function toggleComments(postId) {
   }
 }
 
+/** @param {string} postId */
 async function loadComments(postId) {
   const list = document.getElementById(`clist-${postId}`);
   if (!list) return;
@@ -886,6 +904,7 @@ function renderCommentNode(c, postId) {
     `;
 }
 
+/** @param {string | undefined} postId */
 async function submitComment(postId, parentCommentId = null) {
   if (!currentUser) {
     await alert("Please sign in.");
@@ -918,6 +937,10 @@ async function submitComment(postId, parentCommentId = null) {
   refreshCommentCount(postId);
 }
 
+/**
+ * @param {string | undefined} postId
+ * @param {string | undefined} commentId
+ */
 async function saveCommentEdit(postId, commentId) {
   const editArea = document.getElementById(`edit-input-${commentId}`);
   const textarea = editArea && qs('.c-edit-textarea', editArea, HTMLTextAreaElement);
@@ -941,6 +964,10 @@ async function saveCommentEdit(postId, commentId) {
   loadComments(postId);
 }
 
+/**
+ * @param {string | undefined} postId
+ * @param {string | undefined} commentId
+ */
 async function deleteComment(postId, commentId) {
   const ok = await confirm("Delete this comment? It will be replaced with \"Comment deleted.\" (any replies to it are kept).");
   if (!ok) return;
@@ -963,6 +990,7 @@ async function deleteComment(postId, commentId) {
   loadComments(postId);
 }
 
+/** @param {string} postId */
 async function refreshCommentCount(postId) {
   const { count } = await supabase
     .from('post_comments')
@@ -974,6 +1002,7 @@ async function refreshCommentCount(postId) {
   if (countSpan && typeof count === 'number') countSpan.textContent = `${count} Comments`;
 }
 
+/** @param {string} pid */
 async function fetchAndLoadPattern(pid) {
   const { data } = await supabase.from('shared_patterns').select('*').eq('id', pid).single();
   if (data) {

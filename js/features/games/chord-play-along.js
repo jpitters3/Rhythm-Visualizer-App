@@ -39,6 +39,7 @@ const CHORD_KNOWN_THRESHOLD = 70;
 // (js/audio/transcription.js, used by js/audio/pitch-detector.js) always returns
 // 'Ding'. Comparing two of these directly made every correctly-played
 // Ding register as a mismatch — normalize before comparing or displaying.
+/** @param {string} label */
 function normalizeNoteLabel(label) {
   return (label === 'D' || label === '0' || label === 'Ding') ? 'Ding' : label;
 }
@@ -56,6 +57,7 @@ function normalizeScaleKey(name) {
 // those to the handpan's own position labels (Ding/1-8), which is right
 // for the grid but not what "the notes that make up this chord" means in
 // the summary breakdown. This keeps the letter name and strips the octave.
+/** @param {string} pitch */
 function formatPitchName(pitch) {
   const match = pitch.match(/^([A-G])([#bBs]?)(-?\d+)$/i);
   if (!match) return pitch;
@@ -70,6 +72,7 @@ function formatPitchName(pitch) {
 // major-triad arpeggio for a good round, a short descending dip for a
 // rough one. No audio asset needed; same createOscillator()+gain-envelope
 // approach js/audio/transcription.js's countdown click already uses.
+/** @param {boolean} good */
 function playRoundResultSound(good) {
   const audioCtx = getAudioCtx();
   if (!audioCtx) return;
@@ -145,6 +148,7 @@ function playChordIncorrectSound() {
 // Moves a fixed, app-singleton DOM element (by id) into a slot and back —
 // same relocate/restore shape js/features/games/chord-wheel-game.js and
 // js/features/games/create-rhythm-game.js both already use.
+/** @param {string} elementId */
 function createRelocatableMount(elementId) {
   /** @type {ParentNode} */
   let origParent = /** @type {any} */ (null);
@@ -214,6 +218,7 @@ class ChordPlayAlong {
   // the same chord can reappear in a LATER round. A pool with fewer than
   // CHORDS_PER_ROUND unique chords just gives that round fewer chords
   // rather than repeating one to pad it out.
+  /** @param {number} roundCount */
   buildChordSequence(roundCount) {
     const seen = new Set();
     const uniquePool = getScaleChordPool().filter((c) => {
@@ -513,6 +518,7 @@ class ChordPlayAlong {
     start(gridA);
   }
 
+  /** @param {number} timestampMs */
   onPitchDetected(label, timestampMs) {
     if (!this.gradingActive) return;
 
@@ -547,6 +553,10 @@ class ChordPlayAlong {
     this.gradeNote(matchedStep, expectedLabel, label, timingError);
   }
 
+  /**
+   * @param {number} step
+   * @param {number} timingError
+   */
   gradeNote(step, expectedLabel, detectedLabel, timingError) {
     this.graded.add(step);
 
@@ -603,6 +613,7 @@ class ChordPlayAlong {
   // happened (chordResultSoundPlayed) — this only ever adds MISSED beats,
   // so when it's the one triggering the sound, it can only ever be
   // incorrect (a missed note is never "correct").
+  /** @param {number} chordIdx */
   finalizeChordGrading(chordIdx) {
     const chordOffset = chordIdx * gridA.stepsPerMeasure * 2;
     const attemptSteps = ARPEGGIO_STEPS.map(s => chordOffset + gridA.stepsPerMeasure + s);
@@ -621,6 +632,7 @@ class ChordPlayAlong {
 
   // A beat of breathing room before the chime, instead of it landing right
   // on top of the note that just decided it
+  /** @param {boolean} correct */
   playChordResultSound(correct) {
     clearTimeout(this.chordSoundTimer);
     this.chordSoundTimer = setTimeout(() => {
@@ -651,6 +663,7 @@ class ChordPlayAlong {
   // finished while the phrase keeps playing underneath — this is a
   // non-blocking banner + chime, never a pause, so the steady beat holds.
   // roundIdx is 0-based into this.roundSizes/this.results.
+  /** @param {number} roundIdx */
   showRoundTransition(roundIdx) {
     this.closeRoundBanner();
 
@@ -872,6 +885,10 @@ class ChordPlayAlong {
     return { known, struggling };
   }
 
+  /**
+   * @param {string} title
+   * @param {string} icon
+   */
   progressSectionHTML(title, icon, chords) {
     if (!chords.length) return '';
     const rows = chords.map(c => `
@@ -1031,7 +1048,7 @@ class ChordPlayAlong {
         <div class="cpa-cta-row"><button class="cpa-cta-btn cpa-cta-primary" type="button" data-action="play">▶ Start</button></div>
       `;
       const roundInput = stage.querySelector('#cpaRoundCount');
-      const clampRounds = (n) => Math.max(MIN_ROUNDS, Math.min(MAX_ROUNDS, n));
+      const clampRounds = (/** @type {number} */ n) => Math.max(MIN_ROUNDS, Math.min(MAX_ROUNDS, n));
       roundInput.addEventListener('change', (e) => {
         this.roundCount = clampRounds(parseInt(e.target.value, 10) || DEFAULT_ROUND_COUNT);
         roundInput.value = this.roundCount;
@@ -1146,7 +1163,7 @@ class ChordPlayAlong {
     // A touch swipe has no such click to key off, so the scroll-settle
     // listener below still drives this for that case — updatePageUI() is
     // idempotent either way.
-    const updatePageUI = (index) => {
+    const updatePageUI = (/** @type {number} */ index) => {
       dots.forEach((d, i) => d.classList.toggle('active', i === index));
       arrowLeft.hidden = index === 0;
       arrowRight.hidden = index === dots.length - 1;
@@ -1155,7 +1172,7 @@ class ChordPlayAlong {
         this.loadProgressInto(backdrop.querySelector('.cpa-progress-body'));
       }
     };
-    const goToPage = (index) => {
+    const goToPage = (/** @type {number} */ index) => {
       updatePageUI(index);
       track.scrollTo({ left: track.clientWidth * index, behavior: 'smooth' });
     };

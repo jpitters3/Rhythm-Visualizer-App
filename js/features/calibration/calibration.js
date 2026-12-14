@@ -139,6 +139,7 @@ function updateSideUI() {
 
 let currentCalibrationSide = 'merged'; // 'merged' (the Pan view) | 'bottom'
 
+/** @param {string} side */
 function setCalibrationSide(side) {
   closePopovers();
   if (!currentHandpanData || side === currentCalibrationSide) return;
@@ -260,6 +261,7 @@ function onArcKeyDown(e) {
   triggerAutoSave();
 }
 
+/** @param {number} index */
 function createTonefieldDOM(tf, index) {
   if (!calTonefieldsLayer) return;
   const el = document.createElement('div');
@@ -298,6 +300,7 @@ function createTonefieldDOM(tf, index) {
   calTonefieldsLayer.appendChild(el);
 }
 
+/** @param {HTMLElement} el */
 function updateTonefieldVisuals(el, tf) {
   const { width, height } = noteSize(tf);
   el.style.left = `${tf.x}%`;
@@ -311,6 +314,7 @@ function updateTonefieldVisuals(el, tf) {
 
 let noteGesture = null; // { tf, el, gesture } while fingers are on a note
 
+/** @param {PointerEvent} e */
 function onTonefieldPointerDown(e, id) {
   e.stopPropagation();
   e.preventDefault();
@@ -318,7 +322,7 @@ function onTonefieldPointerDown(e, id) {
   if (!tf || (noteGesture && noteGesture.tf !== tf)) return; // one note at a time
   if (!noteGesture) {
     selectTonefield(id);
-    const el = e.currentTarget;
+    const el = /** @type {HTMLElement} */ (e.currentTarget);
     el.classList.add('dragging');
     noteGesture = { tf, el, gesture: startNoteGesture(tf, calTonefieldsLayer) };
   }
@@ -345,6 +349,7 @@ function onTonefieldPointerDown(e, id) {
 // pitch/shape part opens from its handle (kept open or shut for the session)
 let sheetOpen = false;
 
+/** @param {boolean | undefined} open */
 function setSheetOpen(open) {
   sheetOpen = open;
   calPropertiesPanel?.classList.toggle('cal-sheet-open', open);
@@ -433,9 +438,10 @@ function selectTonefield(id) {
 const LOWEST_OCTAVE = 2;
 const PITCH_RANGE = 4 * CAL_PITCHES.length;
 const pitchIndex = (tf) => (Number(tf.octave) - LOWEST_OCTAVE) * CAL_PITCHES.length + CAL_PITCHES.indexOf(tf.note);
-const pitchAt = (index) => ({ note: CAL_PITCHES[index % CAL_PITCHES.length], octave: LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length) });
+const pitchAt = (/** @type {number} */ index) => ({ note: CAL_PITCHES[index % CAL_PITCHES.length], octave: LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length) });
 const DING_INDEX = pitchIndex({ note: 'D', octave: 3 });
 
+/** @param {number} semitones */
 function stepPitch(semitones) {
   const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
   if (!tf) return;
@@ -455,6 +461,10 @@ function updateSelectedShape(tf) {
   triggerAutoSave();
 }
 
+/**
+ * @param {string} prop
+ * @param {number} value
+ */
 function updateSelectedTf(prop, value) {
   if (!selectedTonefieldId) return;
   const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
@@ -478,6 +488,7 @@ function updateSelectedTf(prop, value) {
 // Header popovers: the Add menu and the ⋯ menu, as [button, popover] pairs
 let popovers = [];
 
+/** @param {boolean} open */
 function setPopoverOpen(button, popover, open) {
   if (!popover) return;
   popover.hidden = !open;
@@ -489,6 +500,7 @@ function closePopovers() {
   popovers.forEach(([button, popover]) => setPopoverOpen(button, popover, false));
 }
 
+/** @param {HTMLElement} button */
 function togglePopover(button, popover) {
   const open = popover.hidden;
   closePopovers();
@@ -508,6 +520,7 @@ function nextNoteDefaults(side) {
 
 // Move the selected note to the other side of the pan (e.g. bottom notes first
 // placed as top ones): same angle seen from above, same pitch, number and sound
+/** @param {string} side */
 function setNoteSide(side) {
   const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
   if (!tf || (tf.side || 'top') === side) return;
@@ -524,6 +537,7 @@ function setNoteSide(side) {
 
 // A bottom note added from Pan goes on the rim, clear of the other bottom notes;
 // anything else starts in the middle of the photo shown
+/** @param {string} side */
 function addNote(side) {
   closePopovers();
   const place = side === 'bottom' && currentCalibrationSide === 'merged'
@@ -771,7 +785,7 @@ async function autoDetectTonefields() {
     });
 
     // Add Others
-    others.forEach((n, i) => {
+    others.forEach((n, /** @type {number} */ i) => {
       newNoteMap.push({
         id: Date.now() + i + 1,
         x: n.x,
@@ -852,6 +866,7 @@ const SAVE_RETRY_MS = [1000, 3000]; // waits before each retry of a failed save
 let saveGeneration = 0; // the latest edit's save; older ones step aside
 
 // Retries a failed save; stops as soon as a newer edit's save takes over
+/** @param {number} generation */
 async function saveWithRetries(generation) {
   const superseded = () => generation !== saveGeneration;
   for (let attempt = 0; ; attempt++) {

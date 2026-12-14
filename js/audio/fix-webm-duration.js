@@ -27,7 +27,10 @@ export default async function fixWebmDuration(blob, durationMs) {
 
     // ── EBML helpers ──────────────────────────────────────────────────────────
 
-    /** Read a variable-length EBML integer (VINT), return { value, len }. */
+    /**
+     * Read a variable-length EBML integer (VINT), return { value, len }.
+     * @param {number} pos
+     */
     function readVint(pos) {
       const first = bytes[pos];
       if (first === 0) return { value: -1, len: 1 };
@@ -38,7 +41,10 @@ export default async function fixWebmDuration(blob, durationMs) {
       return { value, len };
     }
 
-    /** Read a 4-byte EBML element ID (high bits encode length). */
+    /**
+     * Read a 4-byte EBML element ID (high bits encode length).
+     * @param {number} pos
+     */
     function readId(pos) {
       const first = bytes[pos];
       if ((first & 0x80) !== 0) return { id: bytes[pos],                                              len: 1 };

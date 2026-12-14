@@ -5,8 +5,8 @@ import { trackPointer } from './pointer-drag.js';
 export const SIZE_LIMITS = [5, 50];
 export const RATIO_LIMITS = [0.25, 4]; // height ÷ width, as the Shape slider (log scale)
 
-export const clampSize = (v) => Math.round(Math.max(SIZE_LIMITS[0], Math.min(SIZE_LIMITS[1], v)) * 10) / 10;
-const clampRatio = (r) => Math.max(RATIO_LIMITS[0], Math.min(RATIO_LIMITS[1], r));
+export const clampSize = (/** @type {number} */ v) => Math.round(Math.max(SIZE_LIMITS[0], Math.min(SIZE_LIMITS[1], v)) * 10) / 10;
+const clampRatio = (/** @type {number} */ r) => Math.max(RATIO_LIMITS[0], Math.min(RATIO_LIMITS[1], r));
 
 // A note's size, including rows from before width/height (radius only)
 export function noteSize(tf) {
@@ -15,6 +15,7 @@ export function noteSize(tf) {
 }
 
 // Rotation snaps to a multiple of 15° within 3° of it
+/** @param {number} deg */
 export function snapAngle(deg) {
   const d = ((deg % 360) + 360) % 360;
   const snap = Math.round(d / 15) * 15;
@@ -22,6 +23,7 @@ export function snapAngle(deg) {
 }
 
 // Top notes get the three handles (shown when selected, js/features/calibration/calibration.css)
+/** @param {HTMLDivElement} el */
 export function addHandles(el, onDown) {
   for (const kind of ['across', 'down', 'rotate']) {
     const handle = document.createElement('span');
@@ -70,6 +72,7 @@ export function dragHandle(e, { tf, kind, layer, onChange, onEnd }) {
 
 // One finger drags the note, two pinch and turn it. Re-based whenever a
 // finger lands or lifts, so the note never jumps.
+/** @param {HTMLElement} layer */
 export function startNoteGesture(tf, layer) {
   const pointers = new Map();
   let base = null;

@@ -35,6 +35,7 @@ export function writeChordsOverMeasures(chords, ctx = activeGrid) {
 // Replaces the grid with one cleared measure per chord. Resolves false if
 // the player cancelled the unsaved-changes prompt.
 // Always a new phrase (bpm: the tempo it was played at, if known)
+/** @param {string} [phraseName] */
 export async function sendChordsToStudio(chords, phraseName, { bpm } = {}) {
   if (!await guardBeforeReplacingGrid('You have unsaved changes. Discard them and replace the grid with this progression?')) return false;
   await releaseOpenPhrase();

@@ -8,6 +8,10 @@ export const TIER_RANK = { player: 0, player_plus: 1, pro: 2 };
 export const FREE_LIMIT = { unlimited_patterns: 5, unlimited_compositions: 1, custom_scales: 1 };
 
 class GatedFeature {
+  /**
+   * @param {string} slug
+   * @param {string} name
+   */
   constructor(slug, name, tier = 'player_plus') {
     this.slug = slug;
     this.name = name;
@@ -43,6 +47,7 @@ export function activeTierRank() {
   return TIER_RANK[tier] ?? 0;
 }
 
+/** @param {GatedFeature} feature */
 export function canAccess(feature, context = {}) {
   const slug = (typeof feature === 'string') ? feature : feature?.slug;
   if (!slug) return true;

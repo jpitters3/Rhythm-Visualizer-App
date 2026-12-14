@@ -26,7 +26,7 @@ export function appLinkChoices() {
   ];
 }
 
-export const isPickedLink = (link) =>
+export const isPickedLink = (/** @type {string} */ link) =>
   appLinkChoices().some(group => group.options.some(o => o.value === link));
 
 // A typed link must stay inside Panafide: '#route', '/path', or a panafide.com
@@ -44,6 +44,7 @@ export function cleanCustomLink(text) {
 }
 
 // What the lesson's button says.
+/** @param {string} link */
 export function appLinkLabel(link) {
   if (!link) return '';
   if (link.startsWith('game:')) {
@@ -57,6 +58,7 @@ export function appLinkLabel(link) {
   return cleanCustomLink(link) ? '🔗 Open in Panafide' : '';
 }
 
+/** @param {string | undefined} link */
 export function openAppLink(link) {
   if (!link) return;
   if (link.startsWith('game:')) {

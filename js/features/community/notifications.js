@@ -189,6 +189,7 @@ const STUDENT_ASSIGNMENT_TYPES = new Set([
 const TEACHER_ASSIGNMENT_TYPES = new Set(['assignment_submitted']);
 const COMMENT_NOTIFICATION_TYPES = new Set(['post_comment', 'comment_reply']);
 
+/** @param {string} result */
 async function resolveInvitationNotification(item, result) {
   const notifId = item.dataset.id;
   const notif = notifications.find(n => n.id === notifId);
@@ -289,6 +290,7 @@ async function markAllRead() {
 
 // ===== HELPERS =====
 
+/** @param {string | number | Date} isoString */
 function formatRelativeTime(isoString) {
   const diffMs = Date.now() - new Date(isoString).getTime();
   const mins = Math.floor(diffMs / 60000);

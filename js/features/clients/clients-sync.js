@@ -71,7 +71,7 @@ async function check(dialog) {
   draw(dialog);
   try {
     report = await call({ action: 'check' });
-    const ids = (list, key) => new Set(list.map(x => x[key]));
+    const ids = (list, /** @type {string} */ key) => new Set(list.map(x => x[key]));
     const missingIds = ids(report.missing, 'userId');
     const inviteIds = ids(report.tekmatixOnly, 'contactId');
     chosen.missing = new Set([...chosen.missing].filter(id => missingIds.has(id)));
@@ -83,12 +83,13 @@ async function check(dialog) {
   draw(dialog);
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const shortDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const shortDate = (/** @type {string | number | Date} */ iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
 // What Tekmatix calls them now, for the "missing names" list.
 const currentName = (u) => [u.tekmatixFirstName, u.tekmatixLastName].filter(Boolean).join(' ') || '';
 
+/** @param {string} name */
 function person(name, email, extra = '') {
   return `<span class="cl-sync-who"><strong>${escapeHtml(name || email || 'Unnamed')}</strong>
     ${name && email ? `<span class="cl-sync-email">${escapeHtml(email)}</span>` : ''}${extra}</span>`;
@@ -102,6 +103,7 @@ const SECTIONS = {
   invite: { icon: '✉', title: 'In Tekmatix, no Panafide account', chip: 'No account' },
 };
 
+/** @param {string} kind */
 function section(kind, { count, hint, rows, actions, after = '', empty = 'Nothing here. ✓' }) {
   const { icon, title } = SECTIONS[kind];
   const isEmpty = count === 0;
@@ -133,7 +135,7 @@ function draw(dialog) {
   const lists = [...dialog.querySelectorAll('.cl-sync-list')].map(l => l.scrollTop);
   const top = dialog.scrollTop;
   drawBody(dialog);
-  dialog.querySelectorAll('.cl-sync-list').forEach((l, i) => { l.scrollTop = lists[i] ?? 0; });
+  dialog.querySelectorAll('.cl-sync-list').forEach((l, /** @type {string | number} */ i) => { l.scrollTop = lists[i] ?? 0; });
   dialog.scrollTop = top;
 }
 
@@ -250,6 +252,7 @@ function reviewPerson(row) {
 
 const REVIEW_BUTTON = { Sent: 'Send', Linked: 'Link', Updated: 'Update' };
 
+/** @param {string} verb */
 function openReview(dialog, rows, verb) {
   if (!rows.length) return;
   review = {
@@ -380,6 +383,7 @@ async function run(dialog, work) {
 
 const BATCH = 50; // tekmatix-sync's per-call limit
 
+/** @param {string | number} verb */
 async function push(dialog, people, verb) {
   if (!people.length) return;
   await run(dialog, async () => {

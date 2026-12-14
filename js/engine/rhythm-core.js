@@ -19,11 +19,13 @@ export let STEPS = beats * subdivision; // e.g. 4 × 2 = 8
 export function getBeats() { return beats; }
 export function getSubdivision() { return subdivision; }
 
+/** @param {number} b */
 export function setBeatsState(b) {
   beats = Math.max(1, Math.round(b));
   STEPS = beats * subdivision;
 }
 
+/** @param {number} s */
 export function setSubdivisionState(s) {
   subdivision = Math.max(1, Math.round(s));
   STEPS = beats * subdivision;
@@ -32,6 +34,7 @@ export function setSubdivisionState(s) {
 // ---------------------------------------------------------------------------
 // Migration helper — converts old { mode, timeSignature } → { beats, subdivision }
 // ---------------------------------------------------------------------------
+/** @param {Partial<import("../types/app").PhraseState>} state */
 export function migratePatternState(state) {
   if (!state) return;
   if (state.subdivision !== undefined) return; // already new format

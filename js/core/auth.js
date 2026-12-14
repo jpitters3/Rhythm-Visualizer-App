@@ -91,6 +91,7 @@ function codeWaitLeft(email) {
   } catch { return 0; }
 }
 
+/** @param {number} secs */
 function formatWait(secs) {
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 }
@@ -117,6 +118,7 @@ function startCodeWait(email, secs = CODE_WAIT_SECS) {
 }
 
 // Plain words for a failed send; a rate limit starts the wait instead
+/** @param {import("@supabase/auth-js").AuthError} error */
 function codeSendErrorText(email, error) {
   if (error.status !== 429) return `Error: ${error.message}`;
   // The per-address limit says how long ("…after 42 seconds"); the hourly cap doesn't
@@ -782,8 +784,12 @@ export async function initAuth() {
   }
 }
 
+/**
+ * @param {Element} btn
+ * @param {boolean} shown
+ */
 function setPasswordShown(btn, shown) {
-  const input = btn.parentElement.querySelector('input');
+  const input = btn.parentElement?.querySelector('input');
   if (input) input.type = shown ? 'text' : 'password';
   btn.setAttribute('aria-pressed', String(shown));
   btn.setAttribute('aria-label', shown ? 'Hide password' : 'Show password');

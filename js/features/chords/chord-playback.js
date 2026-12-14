@@ -44,6 +44,7 @@ export function getScaleChordPool() {
     .map(c => ({ ...c, onThisPan: true }));
 }
 
+/** @param {boolean} active */
 export function highlightChordNotes(chordOrNotes, active) {
   const notes = chordOrNotes.notes ?? chordOrNotes;
   const playable = isChordTestMode() ? (chordOrNotes.playable ?? true) : true;

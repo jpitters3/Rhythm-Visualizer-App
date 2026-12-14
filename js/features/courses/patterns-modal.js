@@ -214,11 +214,15 @@ function renderPatterns(courses, ownedIds, archivedIds, previewByCourse) {
 
   // Only the first card animates by default — many cards flashing at once
   // is a real photosensitivity hazard. The rest stay static until played.
-  visible.forEach((course, idx) => {
+  visible.forEach((course, /** @type {number} */ idx) => {
     gridEl.appendChild(buildCard(course, ownedIds, archivedIds, previewByCourse, isAdmin, idx === 0));
   });
 }
 
+/**
+ * @param {boolean} isAdmin
+ * @param {boolean} autoplay
+ */
 function buildCard(course, ownedIds, archivedIds, previewByCourse, isAdmin, autoplay) {
   const isOwned = ownedIds.has(course.id);
   const isArchived = archivedIds.has(course.id);
@@ -326,6 +330,7 @@ function buildCard(course, ownedIds, archivedIds, previewByCourse, isAdmin, auto
   return card;
 }
 
+/** @param {boolean} usingMine */
 function applyMineMode(cardRef, usingMine) {
   const { myHandpanBtn, scaleLabelEl, imgEl, controller, intendedScaleLabel } = cardRef;
   myHandpanBtn.classList.toggle('active', usingMine);
@@ -363,6 +368,7 @@ function getCurrentHandpanImageSrc() {
   return byId('handpanImg', HTMLImageElement)?.src || null;
 }
 
+/** @param {string} str */
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str ?? '';

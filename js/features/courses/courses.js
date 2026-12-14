@@ -29,6 +29,10 @@ let activeCourseCollapsed = false; // true = active course is visually folded
 const COLLAPSED_SECTIONS_KEY = 'panafide_collapsed_sections';
 const collapsedSections = new Set(JSON.parse(localStorage.getItem(COLLAPSED_SECTIONS_KEY) || '[]'));
 
+/**
+ * @param {string} sectionId
+ * @param {boolean | undefined} collapsed
+ */
 function setSectionCollapsed(sectionId, collapsed) {
   if (collapsed) collapsedSections.add(sectionId);
   else collapsedSections.delete(sectionId);
@@ -113,6 +117,7 @@ export async function fetchCourses() {
 
 // ── Course sidebar helpers ──────────────────────────────────────────────────
 
+/** @param {string} state */
 function courseStatusSVG(state) {
   if (state === 'complete') return `
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="status-icon">
@@ -387,6 +392,7 @@ function applyLessonSearch() {
   });
 }
 
+/** @param {string} courseId */
 export async function setActiveCourse(courseId) {
   activeCourseId = courseId;
   activeCourseCollapsed = false; // always expand when switching courses
@@ -420,6 +426,7 @@ function applyLessonExpandedState() {
   }
 }
 
+/** @param {string} lessonId */
 export async function loadLesson(lessonId) {
   try {
     if (!await guardBeforeReplacingGrid()) return;
@@ -773,6 +780,7 @@ export async function loadLesson(lessonId) {
   }
 }
 
+/** @param {string} courseId */
 export async function editCourse(courseId) {
   const course = allCourses.find(c => c.id === courseId);
   if (!course) return;
@@ -827,6 +835,7 @@ export function toggleSidebar() {
   }
 }
 
+/** @param {string} lessonId */
 export async function toggleLessonCompletion(lessonId) {
   if (!currentUser) {
     await alert("Please sign in to track progress.");
@@ -916,6 +925,7 @@ function canEditLesson(lessonId) {
 }
 
 // Course editor, with this lesson's section open and the lesson highlighted
+/** @param {string} lessonId */
 function editLesson(lessonId) {
   const course = allCourses.find(c => c.sections.some(sec => sec.lessons.some(l => l.id === lessonId)));
   if (!course) return;
@@ -923,6 +933,7 @@ function editLesson(lessonId) {
   if (window.innerWidth <= MOBILE_MAX_WIDTH) closeSidebar();
 }
 
+/** @param {string} html */
 function flashSaved(btn, html) {
   if (!btn) return;
   const original = btn.innerHTML;
@@ -930,6 +941,7 @@ function flashSaved(btn, html) {
   setTimeout(() => { btn.innerHTML = original; }, 2000);
 }
 
+/** @param {string} lessonId */
 export async function saveLessonDescription(lessonId) {
   const lesson = allLessons.find(l => l.id === lessonId);
   const editArea = byId('editLessonDescription', HTMLTextAreaElement);
@@ -947,6 +959,7 @@ export async function saveLessonDescription(lessonId) {
 }
 
 // The grid becomes the lesson's phrase (and is saved to the library under that name)
+/** @param {string} lessonId */
 export async function updateLessonPhrase(lessonId) {
   const lesson = allLessons.find(l => l.id === lessonId);
   if (!lesson) {

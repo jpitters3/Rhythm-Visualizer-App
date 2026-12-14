@@ -78,6 +78,7 @@ export async function passkeyAutofillAvailable() {
 
 // ── Account settings ──────────────────────────────────────────────────────────
 
+/** @param {string | number | Date} iso */
 function formatDate(iso) {
   return iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }

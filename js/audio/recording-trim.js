@@ -36,6 +36,7 @@ const seekRow  = () => document.getElementById('composerSeekRow');
 const controls = () => qs('.playbar-controls');
 
 // ── Helpers ────────────────────────────────────────────────────────────────
+/** @param {number} secs */
 function fmt(secs) {
   if (!isFinite(secs) || isNaN(secs)) return '0:00';
   const m = Math.floor(secs / 60);
@@ -115,6 +116,13 @@ function draw() {
   }
 }
 
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} W
+ * @param {number} H
+ * @param {string} side
+ */
 function drawHandle(ctx, x, W, H, side) {
   const color = '#e2714a';
   const cx    = Math.max(1, Math.min(W - 1, x));
@@ -142,6 +150,13 @@ function drawHandle(ctx, x, W, H, side) {
   ctx.fillText(side === 'start' ? '◀' : '▶', cx + (side === 'start' ? tabW / 2 : -tabW / 2), H / 2);
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} w
+ * @param {number} h
+ * @param {number} r
+ */
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -165,10 +180,18 @@ function updateTimes() {
 // ── Canvas pointer interaction ─────────────────────────────────────────────
 const HIT = 14;
 
+/**
+ * @param {number} x
+ * @param {number} W
+ */
 function xToTime(x, W) {
   return Math.max(0, Math.min(duration, (x / W) * duration));
 }
 
+/**
+ * @param {number} x
+ * @param {number} W
+ */
 function hitHandle(x, W) {
   const startX = (trimStart / duration) * W;
   const endX   = ((trimEnd  ?? duration) / duration) * W;
@@ -254,6 +277,7 @@ function togglePreview() {
 }
 
 // ── WAV encoder ────────────────────────────────────────────────────────────
+/** @param {AudioBuffer} audioBuffer */
 function encodeWav(audioBuffer) {
   const numCh     = audioBuffer.numberOfChannels;
   const rate      = audioBuffer.sampleRate;
@@ -265,7 +289,7 @@ function encodeWav(audioBuffer) {
   const buf  = new ArrayBuffer(44 + dataSize);
   const view = new DataView(buf);
 
-  const str = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  const str = (/** @type {number} */ off, /** @type {string} */ s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
 
   str(0,  'RIFF');
   view.setUint32(4,  36 + dataSize, true);

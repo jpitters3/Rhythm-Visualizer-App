@@ -86,6 +86,7 @@ function prevStep() {
   }
 }
 
+/** @param {number} stepIndex */
 function renderStep(stepIndex) {
   // Reset content area styling if needed (This will display the contentArea)
   // contentArea.innerHTML = '';
@@ -448,6 +449,7 @@ async function showLoadCompositionModal() {
   });
 }
 
+/** @param {string | undefined} compId */
 async function loadCompositionToWizard(compId) {
   try {
     const comp = await compositionManager.loadComposition(compId);
@@ -761,7 +763,7 @@ async function renderArrangeView() {
 
   let lastTime = 0;
 
-  const playLoop = (timestamp) => {
+  const playLoop = (/** @type {number} */ timestamp) => {
     if (!lastTime) lastTime = timestamp;
     const delta = (timestamp - lastTime) / 1000; // seconds
     lastTime = timestamp;
@@ -1005,6 +1007,7 @@ function bindNextButtonToGrid() {
 
 let isRecordingRawAudioUI = false;
 
+/** @param {string} btnId */
 async function toggleRawAudioRecording(btnId) {
   const btn = document.getElementById(btnId);
   if (!btn) return;
@@ -1022,7 +1025,7 @@ async function toggleRawAudioRecording(btnId) {
 
     const stepNum = wizardState.currentStep;
 
-    const success = await startRawAudioRecording(async (audioBlob) => {
+    const success = await startRawAudioRecording(async (/** @type {Blob} */ audioBlob) => {
       // Called when stopped
       if (audioBlob) {
         // Auto-save the audio blob and link it to the dynamic step in the active composition
@@ -1045,6 +1048,7 @@ async function toggleRawAudioRecording(btnId) {
   }
 }
 
+/** @param {number} stepNum */
 async function resetStepAudio(stepNum) {
   const el = document.getElementById(`cw-audio-preview-${stepNum}`);
   if (el) el.remove();
@@ -1060,6 +1064,7 @@ async function resetStepAudio(stepNum) {
   }
 }
 
+/** @param {number} stepNum */
 async function renderAudioPreview(stepNum) {
   const comp = compositionManager.getActiveComposition();
   if (!comp || !comp.steps[stepNum - 1]) return;

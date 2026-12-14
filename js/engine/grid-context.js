@@ -11,6 +11,10 @@ export function cloneSections(list) {
 }
 
 export class GridContext {
+  /**
+   * @param {string} id
+   * @param {string} containerId
+   */
   constructor(id, containerId) {
     this.id = id;
     this.containerId = containerId;
@@ -70,6 +74,7 @@ export class GridContext {
     return Math.max(1, Math.ceil(this.innerLabels.length / this.stepsPerMeasure));
   }
 
+  /** @param {number} m */
   setMeasures(m) {
     this._measures = m;
     this.innerLabels = Array(m * this.stepsPerMeasure).fill('');

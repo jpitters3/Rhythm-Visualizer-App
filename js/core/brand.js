@@ -16,6 +16,7 @@ export let ACCENT       = initialPreset.accent;
 export let ACCENT_DARK  = initialPreset.dark;
 export let ACCENT_LIGHT = initialPreset.light;
 
+/** @param {string | number} name */
 export function setAccentPreset(name) {
   const preset = ACCENT_PRESETS[name] || ACCENT_PRESETS.blue;
   ACCENT       = preset.accent;

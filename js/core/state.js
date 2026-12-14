@@ -9,6 +9,7 @@ import { Bus, BUS_EVENT } from './bus.js';
 export let innerLabels = [];
 export function setInnerLabels(v) { innerLabels = v; }
 export let measures = 1;
+/** @param {number} v */
 export function setMeasures(v) { measures = v; }
 
 // Global Grid Instances. js/engine/grid-context.js sets all three when it loads,
@@ -34,10 +35,12 @@ export const getActiveGrid = () => activeGrid;
 
 // UI Modes
 export let editHandsMode = false;
+/** @param {boolean} v */
 export function setEditHandsMode(v) { editHandsMode = v; }
 
 export let isEditMulti = false;
 export let multiEditSessionSlot = null; // 0-3 during a session, null when inactive
+/** @param {boolean} v */
 export function setIsEditMulti(v) {
   isEditMulti = v;
   multiEditSessionSlot = v ? 0 : null; // reset cursor on every new session
@@ -48,9 +51,11 @@ export function advanceMultiEditSessionSlot() {
 export function setMultiEditSessionSlot(v) { multiEditSessionSlot = v; }
 
 export let isEditFlam = false;
+/** @param {boolean} v */
 export function setIsEditFlam(v) { isEditFlam = v; }
 
 export let longPressFired = false;
+/** @param {boolean} v */
 export function setLongPressFired(v) { longPressFired = v; }
 
 // Create Your Own Rhythm (js/features/games/create-rhythm-game.js) sets this while active —
@@ -58,6 +63,7 @@ export function setLongPressFired(v) { longPressFired = v; }
 // the Studio grid (js/engine/notegrid.js), since the game's whole point is quickly
 // building a rhythm of Ding strikes by hand.
 export let tapToDingMode = false;
+/** @param {boolean} v */
 export function setTapToDingMode(v) { tapToDingMode = v; }
 
 // Rhythm by Ear (js/features/games/rhythm-ear-game.js): a plain tap steps a beat through
@@ -66,17 +72,20 @@ export let tapCycle = null;
 export function setTapCycle(labels) { tapCycle = labels; }
 
 export let labelNotation = localStorage.getItem('labelNotation') || 'musical';
+/** @param {string} v */
 export function setLabelNotation(v) {
   labelNotation = v;
   localStorage.setItem('labelNotation', v);
 }
 
 export let isListening = false;
+/** @param {boolean} v */
 export function setIsListening(v) { isListening = v; }
 
 // Sub-option of ghost hands (see virtual-hands.js) — off by default so
 // existing users don't suddenly hear new sounds on empty steps.
 export let playGhostNotes = localStorage.getItem('playGhostNotes') === 'true';
+/** @param {string | boolean} v */
 export function setPlayGhostNotes(v) {
   playGhostNotes = v;
   localStorage.setItem('playGhostNotes', v);
@@ -87,9 +96,11 @@ export function setPlayGhostNotes(v) {
 // on it without importing virtual-hands.js, which would be circular
 // (virtual-hands.js already imports from noteplayer.js).
 export let ghostHandsShown = true;
+/** @param {boolean} v */
 export function setGhostHandsShown(v) { ghostHandsShown = v; }
 
 export let isCalibrationMode = false;
+/** @param {boolean} v */
 export function setIsCalibrationMode(v) { isCalibrationMode = v; }
 
 // Mirrors js/features/courses/courses.js's own `currentLesson` (source of truth, set whenever
@@ -101,6 +112,7 @@ export function setCurrentLesson(l) { currentLesson = l; }
 
 // Free play (js/features/studio/free-play.js): just the pan; the grid neither plays nor takes notes
 export let freePlay = false;
+/** @param {boolean} on */
 export function setFreePlay(on) { freePlay = on; }
 
 // Auth State (Migrated from auth.js/profile.js)
@@ -130,6 +142,7 @@ let currentScale = {
 };
 
 export function getSelectedScaleName() { return selectedScaleName; }
+/** @param {string} n */
 export function setSelectedScaleName(n) { selectedScaleName = n; }
 export function getScale() { return currentScale; }
 export function setCurrentScale(scaleObj) {

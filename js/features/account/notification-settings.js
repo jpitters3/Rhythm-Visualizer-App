@@ -50,10 +50,12 @@ async function loadPrefs() {
 
 // ===== PUBLIC HELPERS =====
 
+/** @param {string | number} type */
 function canonical(type) {
   return TYPE_ALIAS[type] ?? type;
 }
 
+/** @param {string} type */
 export function isInAppEnabled(type) {
   return prefs.get(canonical(type))?.in_app ?? true;
 }

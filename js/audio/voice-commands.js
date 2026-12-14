@@ -92,6 +92,7 @@ function normalise(text) {
 }
 
 // A token as a note, or null. ctx: the token before it allows risky spellings.
+/** @param {number} i */
 function noteToken(tokens, i, inNoteContext) {
   const t = tokens[i];
   const m = /^([a-g])(#|b|s)?(\d)?$/.exec(t);
@@ -121,8 +122,12 @@ function noteToken(tokens, i, inNoteContext) {
   return { note: { pc: (LETTER_PC[letter] + acc + 12) % 12, octave, acc }, used };
 }
 
-const noteLike = t => !!t && (/^[a-g](#|b|s)?\d?$/.test(t) || !!SAFE_LETTERS[t]);
+const noteLike = /** @type {string} */ t => !!t && (/^[a-g](#|b|s)?\d?$/.test(t) || !!SAFE_LETTERS[t]);
 
+/**
+ * @param {string[]} tokens
+ * @param {number} i
+ */
 function isNoteAfterArticle(tokens, i, inNoteContext) {
   const next = tokens[i + 1];
   if (next == null) return true; // "add a" at the end: the note A
@@ -137,6 +142,7 @@ function isNoteAfterArticle(tokens, i, inNoteContext) {
 }
 
 // "the second chord", "chord two", "chord number 3", "the last chord", "this chord"
+/** @param {number} i */
 function chordRefAt(tokens, i) {
   if (tokens[i] !== 'chord' && tokens[i] !== 'chords') return null;
   const prev = tokens[i - 1];
@@ -164,6 +170,7 @@ function looseChordRef(tokens) {
   return null;
 }
 
+/** @param {string} token */
 function qualOf(token) {
   if (LOW.has(token)) return 'low';
   if (HIGH.has(token)) return 'high';
@@ -206,6 +213,10 @@ function readClause(tokens, verb) {
   return { notes, chord, qual, connectorAt };
 }
 
+/**
+ * @param {string} verb
+ * @param {string[]} tokens
+ */
 function clauseToActions(verb, tokens) {
   const { notes, chord, qual, connectorAt } = readClause(tokens, verb);
   const target = chord && !chord.current ? { chord } : {};
@@ -222,7 +233,7 @@ function clauseToActions(verb, tokens) {
     case 'clear':
       if (notes.length) return [{ type: 'remove', notes, ...target }];
       if (chord && !chord.current) return [{ type: 'deleteChord', chord }];
-      if (chord?.current || tokens.some(t => ['notes', 'this', 'it'].includes(t))) return [{ type: 'clearChord' }];
+      if (chord?.current || tokens.some(/** @type {string} */ t => ['notes', 'this', 'it'].includes(t))) return [{ type: 'clearChord' }];
       return [{ type: 'clearAll' }];
     case 'replace':
     case 'swap':
@@ -243,8 +254,8 @@ function clauseToActions(verb, tokens) {
     case 'set':
       return notes.length ? [{ type: 'set', notes, ...target }] : [];
     case 'shift': {
-      const dir = tokens.some(t => t === 'up' || t === 'higher' || t === 'high') ? 'up'
-        : tokens.some(t => t === 'down' || t === 'lower' || t === 'low') ? 'down' : null;
+      const dir = tokens.some(/** @type {string} */ t => t === 'up' || t === 'higher' || t === 'high') ? 'up'
+        : tokens.some(/** @type {string} */ t => t === 'down' || t === 'lower' || t === 'low') ? 'down' : null;
       return notes.length && dir ? [{ type: 'shift', notes: notes.map(n => ({ ...n, qual: undefined })), dir, ...target }] : [];
     }
     case 'startover': return [{ type: 'clearAll' }];
@@ -305,6 +316,7 @@ export function parseVoiceCommand(text) {
 }
 
 // Pitch class and octave of a pan note name ("Bb3", "Cs4", "F#4")
+/** @param {string} name */
 export function parseNoteName(name) {
   const m = /^([A-Ga-g])(#|s|b)?(-?\d)$/.exec(name || '');
   if (!m) return null;
@@ -320,6 +332,7 @@ const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#',
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 // How to say a pitch class back to the player, matching the pan's own spelling
+/** @param {string | number} pc */
 export function pcName(pc, preferFlats = false) {
   return (preferFlats ? FLAT_NAMES : SHARP_NAMES)[pc];
 }

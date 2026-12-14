@@ -56,6 +56,10 @@ function applyToStorage(profile) {
 
 // --- CRUD ---
 
+/**
+ * @param {string} micName
+ * @param {string} location
+ */
 function createProfile(micName, location) {
   const profile = {
     id: genId(),
@@ -70,6 +74,7 @@ function createProfile(micName, location) {
   return profile;
 }
 
+/** @param {string} id */
 function duplicateProfile(id) {
   const profiles = getProfiles();
   const src = profiles.find(p => p.id === id);
@@ -91,6 +96,10 @@ function deleteProfile(id) {
   if (getActiveProfileId() === id) setActiveProfileId(null);
 }
 
+/**
+ * @param {string} micName
+ * @param {string} location
+ */
 function renameProfile(id, micName, location) {
   const profiles = getProfiles();
   const p = profiles.find(p => p.id === id);
@@ -101,6 +110,7 @@ function renameProfile(id, micName, location) {
 }
 
 // Activate: write profile data to gp_* keys, notify transcription.js to reload.
+/** @param {string} id */
 function activateProfile(id) {
   const profiles = getProfiles();
   const profile  = profiles.find(p => p.id === id);

@@ -12,15 +12,16 @@ export function noteLabel(tf) {
 }
 
 // The notes in the view: top then bottom (Bottom: bottom only), Ding first, then by number
+/** @param {string} view */
 export function stripNotes(noteMap, view) {
   const rank = (tf) => (tf.assignedNumber === 'Ding' ? -1 : parseInt(tf.assignedNumber) || Infinity);
-  const sideNotes = (side) => noteMap.filter(tf => (tf.side || 'top') === side).sort((a, b) => rank(a) - rank(b));
+  const sideNotes = (/** @type {string} */ side) => noteMap.filter(tf => (tf.side || 'top') === side).sort((a, b) => rank(a) - rank(b));
   return view === 'bottom' ? sideNotes('bottom') : [...sideNotes('top'), ...sideNotes('bottom')];
 }
 
 // The chips as HTML. `interactive: false` gives a read-only list (the setup wizard's summary).
 export function stripHtml(notes, { view, selectedId = null, interactive = true }) {
-  return notes.map((tf, i) => {
+  return notes.map((tf, /** @type {number} */ i) => {
     const divider = view === 'merged' && tf.side === 'bottom' && notes[i - 1]?.side !== 'bottom'
       ? `<span class="cal-strip-divider cal-wide-only"${interactive ? '' : ' role="listitem"'}>Bottom</span>` : '';
     const pitch = `${tf.note}${tf.octave}`;
@@ -40,6 +41,10 @@ export function renderStrip({ strip, count }, notes, { view, selectedId }) {
   if (count) count.textContent = notes.length ? recordedCount(notes) : '';
 }
 
+/**
+ * @param {HTMLElement} strip
+ * @param {number} selectedId
+ */
 export function markStripSelection(strip, selectedId) {
   strip?.querySelectorAll('.cal-chip').forEach(chip => {
     const on = Number(chip.dataset.id) === selectedId;

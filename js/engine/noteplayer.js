@@ -15,6 +15,7 @@ import { confirm } from '../ui/alert.js';
 
 import { Modal } from '../ui/modal.js';
 import { byId } from '../core/dom.js';
+/** @typedef {import('./grid-context.js').GridContext} GridContext */
 
 const SOUND_TAK = 'Tak';
 const SOUND_SLAP = 'Slap';
@@ -39,6 +40,7 @@ export function removeTickObserver(fn) {
 let countdownRemaining = 0;
 const COUNTDOWN_LENGTH = 4; // 4 steps
 
+/** @param {string} label */
 export function noteForLabel(label) {
   // 1. Common Sounds
   if (label === 'T') return SOUND_TAK;
@@ -68,6 +70,7 @@ export function noteForLabel(label) {
 // the private handpan-audio bucket (not a fetchable URL; the bucket has no
 // public access), downloaded via an authenticated request. Otherwise key
 // is just the usual resolved pitch name, for the existing static-asset path.
+/** @param {string} label */
 function resolveSampleKey(label) {
   const scale = getScale();
   const overridePath = scale?.audioOverrides?.[label];
@@ -90,11 +93,13 @@ for (const path of _audioFilePaths) {
 }
 
 // Whether the built-in library has a sample for this label's pitch
+/** @param {string} label */
 export function hasLibrarySample(label) {
   const key = noteForLabel(label);
   return !!key && !!NOTE_FILE_MAP[key.replace('#', 's')];
 }
 
+/** @param {string} note */
 function noteToFile(note) {
   if (!note) return '';
   const base = note.replace('#', 's');
@@ -114,18 +119,23 @@ let samplesPreloaded = false;
 let audioHardwareReady = false;
 
 // Volume State (persisted with sanitization)
-const getStoredVol = (key) => {
+const getStoredVol = (/** @type {string} */ key) => {
   const val = parseFloat(localStorage.getItem(key));
   return isFinite(val) ? Math.max(0, Math.min(1, val)) : 1.0;
 };
 let volInstrument = getStoredVol('gp_vol_inst');
 let volMetronome = getStoredVol('gp_vol_metro');
 
+/** @param {string} [type] */
 export function getVolume(type) {
   if (type === 'metronome') return volMetronome;
   return volInstrument;
 }
 
+/**
+ * @param {string | number} type
+ * @param {number} [val]
+ */
 export function setVolume(type, val) {
   const sanitizedVal = isFinite(val) ? Math.max(0, Math.min(1, val)) : 1.0;
   if (type === 'metronome') {
@@ -152,6 +162,7 @@ export async function unlockAudio() {
 // ===== HANDPAN SAMPLE BUFFERS =====
 export const samples = {};
 
+/** @param {{ bpm?: number, subdivision?: number }} [ctx] */
 export function intervalMs(ctx) {
   const c = ctx || activeGrid;
   const bpm = Math.max(1, c.bpm || 120);
@@ -303,7 +314,7 @@ async function preloadAllScaleSamples() {
 let essentials = null;
 function preloadEssentialSamples() {
   if (!getContext()) return Promise.resolve();
-  const quiet = (key, file) => loadSample(key, `${BASE_PATH}assets/audio/${file}`)
+  const quiet = (/** @type {string} */ key, /** @type {string} */ file) => loadSample(key, `${BASE_PATH}assets/audio/${file}`)
     .catch(e => console.warn(`[Audio] Could not load ${file}`, e));
   essentials ??= Promise.all([
     quiet(SOUND_TAK, 'dkurd_tak.wav'),
@@ -323,6 +334,10 @@ export async function preloadAudioSamples() {
   }
   return ready;
 }
+/**
+ * @param {string | number} key
+ * @param {RequestInfo | URL} url
+ */
 async function loadSample(key, url) {
   const ctx = getContext();
   if (!ctx) return;
@@ -338,6 +353,10 @@ async function loadSample(key, url) {
 // unlike a signed URL, nothing here ever expires, since there's no
 // time-limited token embedded anywhere — just a normal authenticated
 // request, same as any other Supabase call the app already makes.
+/**
+ * @param {string | number} key
+ * @param {string} storagePath
+ */
 async function loadCustomSample(key, storagePath) {
   const ctx = getContext();
   if (!ctx) return;
@@ -349,6 +368,7 @@ async function loadCustomSample(key, storagePath) {
 }
 
 // One note's sample again, e.g. after a new recording of it was saved
+/** @param {string} label */
 export async function reloadLabelSample(label) {
   const { key, storagePath } = resolveSampleKey(label);
   if (!key) return;
@@ -361,6 +381,7 @@ export async function reloadLabelSample(label) {
 // wanting to play a pitch outside that (e.g. a Mini-Course preview playing
 // its own intended scale rather than the viewer's) needs to lazy-load it
 // first. Safe to call repeatedly: no-ops once cached.
+/** @param {string | number} note */
 export async function ensureNoteSampleLoaded(note) {
   if (!note || samples[note]) return;
   const file = noteToFile(note);
@@ -374,11 +395,16 @@ export function getMetronomeSound() {
   return currentMetroSound;
 }
 
+/** @param {string} sound */
 export function setMetronomeSound(sound) {
   currentMetroSound = sound;
   localStorage.setItem('metronomeSoundPref', sound);
 }
 
+/**
+ * @param {string} kind
+ * @param {string} [soundOverride]
+ */
 export function metroClick(kind, delay = 0, soundOverride) {
   ensureAudio();
   if (!audioCtx) return;
@@ -445,6 +471,10 @@ export function metroClick(kind, delay = 0, soundOverride) {
   }
 }
 
+/**
+ * @param {number} stepIndex
+ * @param {string} [mode]
+ */
 export function isDownbeatStep(stepIndex, mode) {
   // At 16th notes (subdivision ≥ 4) hands alternate every 2 steps so that
   // R/L assignments stay at the 8th-note level, matching getEffectiveHand().
@@ -478,6 +508,7 @@ function hideCountdown() {
 }
 
 // Helper for Sticking Logic - Exported for Virtual Hands
+/** @param {number} stepIdx */
 export function resolveHand(stepIdx, handData, subIdx = 0, isChord = false, mode = '16') {
   // 1. Explicit Sticking (manual override)
   let explicit = null;
@@ -528,6 +559,10 @@ function nextNote(c) {
   }
 }
 
+/**
+ * @param {number} step
+ * @param {number} time
+ */
 function scheduleAudio(c, step, time) {
   // Capture output latency on the first scheduled note of each playback session.
   // audioCtx is guaranteed non-null here since the scheduler is already running.
@@ -647,6 +682,7 @@ function scheduler(c) {
   visualLoop(c);
 }
 
+/** @param {GridContext} ctx */
 export function tick(ctx, overrideStep = null, audioTime = null, audioStartTime = null) {
   const c = ctx || activeGrid;
   c.lastTickTime = performance.now(); // Track time for smooth animations
@@ -764,6 +800,7 @@ export function tick(ctx, overrideStep = null, audioTime = null, audioStartTime 
   // Let's assume tick is ONLY visual now.
 }
 
+/** @param {GridContext} ctx */
 function getMetroClickKind(ctx) {
   const c = ctx || activeGrid;
   const sub = c.subdivision || 2;
@@ -772,6 +809,10 @@ function getMetroClickKind(ctx) {
   return isDownbeat ? 'downbeat' : (isBeat ? 'beat' : 'sub');
 }
 
+/**
+ * @param {string} label
+ * @param {number | null} [step]
+ */
 export function playNoteByLabel(label, step, delay = 0) {
   const resolved = resolveSampleKey(label);
   let note = resolved.key; // e.g. "C#", "D3_ding", or "custom:<scaleId>:<label>"
@@ -799,6 +840,10 @@ export function playNoteByLabel(label, step, delay = 0) {
   if (note) { playNoteSample(note, delay); }
 }
 
+/**
+ * @param {number} b
+ * @param {GridContext} [ctx]
+ */
 export function setBeats(b, ctx) {
   const c = ctx || activeGrid;
   const val = Math.max(1, Math.round(b));
@@ -828,6 +873,10 @@ export function setBeats(b, ctx) {
   }
 }
 
+/**
+ * @param {number} s
+ * @param {GridContext} [ctx]
+ */
 export function setSubdivision(s, ctx) {
   const c = ctx || activeGrid;
   const val = Math.max(1, Math.round(s));
@@ -853,11 +902,16 @@ export function setSubdivision(s, ctx) {
 // ---------------------------------------------------------------------------
 // Back-compat shims — old callers that still use setMode / setTimeSignature
 // ---------------------------------------------------------------------------
+/** @param {string} nextMode */
 export function setMode(nextMode, ctx) {
   // '8' → subdivision 2, '16' → subdivision 4
   setSubdivision(nextMode === '16' ? 4 : 2, ctx);
 }
 
+/**
+ * @param {string} ts
+ * @param {undefined} [ctx]
+ */
 export function setTimeSignature(ts, ctx) {
   if (!ts || !ts.includes('/')) return;
   const [num, den] = ts.split('/').map(Number);
@@ -867,6 +921,7 @@ export function setTimeSignature(ts, ctx) {
 }
 
 // ==== PLAY HANDPAN SOUNDS ====
+/** @param {string | number} key */
 export function playSample(key) {
   ensureAudio();
   if (!audioCtx) return;
@@ -950,6 +1005,7 @@ export function playSlap() {
   noise.stop(t + 0.06);
 }
 
+/** @param {string | number} label */
 export function playHandpanSoundForLabel(label) {
   if (samples[label]) playSample(label);
 }
@@ -957,6 +1013,7 @@ export function playHandpanSoundForLabel(label) {
 // ===== PLAY NOTES BY PITCH =====
 const noteSamples = {};
 
+/** @param {string} n */
 export function playNoteSample(n, delay = 0) {
   ensureAudio();
   const buffer = samples[n];
@@ -972,6 +1029,7 @@ export function playNoteSample(n, delay = 0) {
   scheduleNoteSample(n, buffer, delay);
 }
 
+/** @param {number} delay */
 function scheduleNoteSample(n, buffer, delay) {
   const ac = requireAudioCtx();
   const src = ac.createBufferSource();
@@ -996,6 +1054,7 @@ function scheduleNoteSample(n, buffer, delay) {
 
 
 // fromStep: start here instead of at the caret.
+/** @param {GridContext} ctx */
 export async function start(ctx, isSync = true, skipCountdown = false, fromStep = null) {
   const c = ctx || activeGrid;
 
@@ -1053,11 +1112,13 @@ export async function start(ctx, isSync = true, skipCountdown = false, fromStep 
 
 // Seconds between a step's playback position and when it is heard: the
 // scheduling buffer, the device's output buffer and the visual head start.
+/** @param {GridContext} ctx */
 export function audibleLagSeconds(ctx) {
   const c = ctx || activeGrid;
   return AUDIO_DELAY + (c.outputLatency || 0) + (VISUAL_HEADSTART || 0);
 }
 
+/** @param {GridContext} ctx */
 export function getPlaybackPosition(ctx) {
   const c = ctx || activeGrid;
   if (!c.playing || !audioCtx || typeof c.audioStartTime === 'undefined') {
@@ -1084,6 +1145,7 @@ export function getPlaybackPosition(ctx) {
   };
 }
 
+/** @param {GridContext} [ctx] */
 export function stop(ctx, isSync = true) {
   turnOffMic();
   hideCountdown();
@@ -1117,6 +1179,7 @@ export function stop(ctx, isSync = true) {
   }
 }
 
+/** @param {GridContext} ctx */
 export function restartIfPlaying(ctx) {
   const c = ctx || activeGrid;
   if (c.playing) {
@@ -1131,6 +1194,7 @@ export function getAudioCtx() { return audioCtx; }
 
 const SUB_NAMES = { 1: 'quarter notes', 2: '8th notes', 4: '16th notes' };
 
+/** @param {GridContext} ctx */
 function hasNotes(ctx) {
   return ctx.innerLabels.some(l => {
     if (Array.isArray(l)) return l.some(x => x && x !== '');
@@ -1138,6 +1202,10 @@ function hasNotes(ctx) {
   });
 }
 
+/**
+ * @param {GridContext} ctx
+ * @param {number} factor
+ */
 function stretchGrid(ctx, factor) {
   const oldLen = ctx.innerLabels.length;
   const newLen = oldLen * factor;
@@ -1154,14 +1222,22 @@ function stretchGrid(ctx, factor) {
   ctx.innerFlams  = newFlams;
 }
 
+/**
+ * @param {GridContext} ctx
+ * @param {number} factor
+ */
 function hasNotesAtSubdivisions(ctx, factor) {
-  return ctx.innerLabels.some((l, i) => {
+  return ctx.innerLabels.some((l, /** @type {number} */ i) => {
     if (i % factor === 0) return false;
     if (Array.isArray(l)) return l.some(x => x && x !== '');
     return l && l !== '';
   });
 }
 
+/**
+ * @param {GridContext} ctx
+ * @param {number} factor
+ */
 function compressGrid(ctx, factor) {
   const oldLen = ctx.innerLabels.length;
   const newLen = Math.ceil(oldLen / factor);
@@ -1181,6 +1257,7 @@ function compressGrid(ctx, factor) {
 let stretchModal = null;
 let settleStretch = null; // resolves the open dialog's promise
 
+/** @param {number} toSub */
 function showSubdivStretchDialog(toSub) {
   return new Promise(resolve => {
     const el = document.getElementById('subdivStretchModal');
@@ -1191,7 +1268,7 @@ function showSubdivStretchDialog(toSub) {
     const buttons = new AbortController();
     settleStretch = () => { buttons.abort(); settleStretch = null; resolve(choice); };
     stretchModal ??= new Modal(el, { onClose: () => settleStretch?.() });
-    const choose = (val) => { choice = val; stretchModal.close(); };
+    const choose = (/** @type {string} */ val) => { choice = val; stretchModal.close(); };
     document.getElementById('subdivStretchBtn')?.addEventListener('click', () => choose('stretch'), { signal: buttons.signal });
     document.getElementById('subdivKeepBtn')?.addEventListener('click', () => choose('keep'), { signal: buttons.signal });
     stretchModal.open();
@@ -1208,11 +1285,13 @@ function showSubdivStretchDialog(toSub) {
 // BOTH gridA and gridB together, exactly as before this change, since that's an
 // irreversible-ish data operation and no one asked for gridA/gridB to stretch
 // independently; only the *value* is now per-instance, not the safety behavior.
+/** @param {string} newValRaw */
 export function handleBeatsSelectChange(newValRaw, ctx = activeGrid) {
   if (HistoryManager) HistoryManager.pushState();
   setBeats(parseInt(newValRaw) || 4, ctx);
 }
 
+/** @param {string} newValRaw */
 export async function handleSubdivisionSelectChange(newValRaw, ctx = activeGrid, selectEl = null) {
   if (HistoryManager) HistoryManager.pushState();
   const c = ctx || activeGrid || gridA;

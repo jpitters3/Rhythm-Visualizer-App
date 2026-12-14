@@ -283,6 +283,7 @@ const TOURS = {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
+/** @param {string} sectionKey */
 export function hasSeen(sectionKey) {
   return !!localStorage.getItem(TOUR_KEYS[sectionKey]);
 }
@@ -317,6 +318,7 @@ function resolveTarget(step) {
   return (isMobile() && step.mobileTarget) ? step.mobileTarget : step.target;
 }
 
+/** @param {string | number} [sectionKey] */
 export function resetTour(sectionKey) {
   if (sectionKey) {
     localStorage.removeItem(TOUR_KEYS[sectionKey]);
@@ -365,6 +367,7 @@ function buildDOM() {
 
 // ── Step rendering ────────────────────────────────────────────────────────────
 
+/** @param {number} index */
 function showStep(index) {
   currentStep = index;
   const step = activeSteps[index];
@@ -530,6 +533,7 @@ function positionRing(el) {
   });
 }
 
+/** @param {string} position */
 function positionTooltip(stepTarget, position) {
   const GAP = 18;
   const TW  = 320;
@@ -571,6 +575,7 @@ function positionTooltip(stepTarget, position) {
 // Each caller tracks its own pending frame id (passed in, returned back out) so
 // unrelated callers — e.g. the ring and the tooltip, positioned independently
 // in the same step — can't cancel each other's still-pending update.
+/** @param {FrameRequestCallback} fn */
 function scheduleRaf(pendingId, fn) {
   if (pendingId) cancelAnimationFrame(pendingId);
   return requestAnimationFrame(fn);

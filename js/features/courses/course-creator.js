@@ -126,6 +126,7 @@ async function loadAvailableAssignments() {
 }
 
 // Function to add a lesson to a section
+/** @param {string | number | undefined} sectionIndex */
 function addLessonToSection(sectionIndex) {
   const lesson = {
     title: "New Lesson",
@@ -237,6 +238,10 @@ function setCustomLink(input, lesson) {
 }
 
 // Build a single lesson DOM element
+/**
+ * @param {string | number | undefined} sIdx
+ * @param {string | number | undefined} lIdx
+ */
 function renderLessonEl(sIdx, lIdx) {
   const lesson = currentCourseData.sections[sIdx].lessons[lIdx];
   const isLessonExpanded = expandedLessons.has(`${sIdx}-${lIdx}`);
@@ -296,6 +301,10 @@ function renderLessonEl(sIdx, lIdx) {
 }
 
 // Fill a lessons container for a given section
+/**
+ * @param {number} sIdx
+ * @param {HTMLElement} container
+ */
 function renderLessonsForSection(sIdx, container) {
   container.innerHTML = '';
   currentCourseData.sections[sIdx].lessons.forEach((_, lIdx) => {
@@ -391,6 +400,10 @@ function handleCourseCreatorChange(e) {
 
 
 // Function to handle pattern selection in dropdown
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 async function handlePatternSelect(selectEl, sIdx, lIdx) {
   const patternName = selectEl.value;
 
@@ -438,6 +451,10 @@ async function handlePatternSelect(selectEl, sIdx, lIdx) {
 
 
 // Function to handle remove click (2-step verification)
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 function handleRemoveClick(btn, sIdx, lIdx) {
   if (btn.getAttribute('data-confirm') === 'true') {
     // Second click: actually remove
@@ -475,6 +492,7 @@ function addSection() {
   renderCourseStructure();
 }
 
+/** @param {string | number | undefined} sIdx */
 function toggleSection(sIdx) {
   const sectionEl = document.querySelector(`.section-builder[data-sidx="${sIdx}"]`);
   if (!sectionEl) return;
@@ -504,6 +522,10 @@ function toggleSection(sIdx) {
   }
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 function toggleLesson(sIdx, lIdx) {
   const key = `${sIdx}-${lIdx}`;
   const lessonEl = document.querySelector(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"]`);
@@ -525,16 +547,22 @@ function toggleLesson(sIdx, lIdx) {
 
 // --- DRAG AND DROP HANDLERS ---
 
+/**
+ * @param {DragEvent} e
+ * @param {string} type
+ * @param {number} sIdx
+ */
 function courseDragStart(e, type, sIdx, lIdx = null) {
   dragEl = e.target; // The element being dragged
   dragSrcData = { type, sIdx, lIdx };
 
+  if (!e.dataTransfer) return;
   e.dataTransfer.effectAllowed = 'move';
   // Use a dummy text for Firefox/others to allow drag
   e.dataTransfer.setData('text/plain', JSON.stringify({ type, sIdx, lIdx }));
 
   // Add dragging class for visuals
-  setTimeout(() => e.target.classList.add('dragging'), 0);
+  setTimeout(() => targetEl(e).classList.add('dragging'), 0);
 }
 
 function courseDragOver(e) {
@@ -566,6 +594,11 @@ function courseDragEnd(e) {
   dragSrcData = null;
 }
 
+/**
+ * @param {DragEvent} e
+ * @param {string} type
+ * @param {number} targetSIdx
+ */
 function courseDrop(e, type, targetSIdx, targetLIdx = null) {
   if (e.stopPropagation) e.stopPropagation();
 
@@ -741,6 +774,10 @@ async function triggerCourseThumbnailUpload() {
   fileInput.click();
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 async function triggerLessonVideoUpload(sIdx, lIdx) {
   if (!currentUser) return await alert("Please sign in to upload videos.");
   if (typeof isAdminUser === 'function' && !isAdminUser(currentUser)) {
@@ -817,6 +854,10 @@ function getLessonEl(sIdx, lIdx) {
   return document.querySelector(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"]`);
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 function rerenderAssignmentBox(sIdx, lIdx) {
   const el = getLessonEl(sIdx, lIdx);
   if (!el) return;
@@ -829,6 +870,10 @@ function rerenderAssignmentBox(sIdx, lIdx) {
   box.replaceWith(tmp.firstElementChild);
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 function showLinkAssignmentPicker(triggerEl, sIdx, lIdx) {
   const lesson = currentCourseData.sections[sIdx]?.lessons[lIdx];
   if (!lesson) return;
@@ -855,6 +900,11 @@ function showLinkAssignmentPicker(triggerEl, sIdx, lIdx) {
   `;
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ * @param {string} assignmentId
+ */
 async function linkAssignmentToLesson(sIdx, lIdx, assignmentId) {
   const lesson = currentCourseData.sections[sIdx]?.lessons[lIdx];
   if (!lesson?.id) return;
@@ -873,6 +923,10 @@ async function linkAssignmentToLesson(sIdx, lIdx, assignmentId) {
   rerenderAssignmentBox(sIdx, lIdx);
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 async function createAssignmentForLesson(sIdx, lIdx) {
   const lesson = currentCourseData.sections[sIdx]?.lessons[lIdx];
   if (!lesson?.id) { await alert('Save the course first before creating an assignment.'); return; }
@@ -899,6 +953,10 @@ async function createAssignmentForLesson(sIdx, lIdx) {
   rerenderAssignmentBox(sIdx, lIdx);
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 async function unlinkAssignmentFromLesson(sIdx, lIdx) {
   const lesson = currentCourseData.sections[sIdx]?.lessons[lIdx];
   if (!lesson?.assignment) return;
@@ -916,6 +974,7 @@ async function unlinkAssignmentFromLesson(sIdx, lIdx) {
   rerenderAssignmentBox(sIdx, lIdx);
 }
 
+/** @param {number} sIdx */
 async function removeSection(sIdx) {
   if (await confirm("Delete section and all its lessons?")) {
     currentCourseData.sections.splice(sIdx, 1);
@@ -923,6 +982,10 @@ async function removeSection(sIdx) {
   }
 }
 
+/**
+ * @param {number} sIdx
+ * @param {number} lIdx
+ */
 async function capturePatternForLesson(sIdx, lIdx) {
   currentCourseData.sections[sIdx].lessons[lIdx].pattern_json = serializePattern();
   currentCourseData.sections[sIdx].lessons[lIdx].pattern_name = "";
@@ -962,6 +1025,7 @@ function resetCourseForm() {
   updateThumbPreview();
 }
 
+/** @param {boolean} isEditing */
 function setEditing(isEditing) {
   const title = document.getElementById('courseCreatorTitle');
   if (title) title.textContent = isEditing ? 'Edit course' : 'New course';

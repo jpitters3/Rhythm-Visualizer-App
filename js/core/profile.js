@@ -136,6 +136,7 @@ export async function updateUserGridLabelNotation(newNotation) {
 // Known presets; anything else (e.g. the retired purple) is the default blue
 const ACCENT_PRESETS = ['blue', 'zen'];
 
+/** @param {string} color */
 function applyAccentColor(color) {
   if (!ACCENT_PRESETS.includes(color)) color = 'blue';
   localStorage.setItem('accentColor', color);
@@ -145,6 +146,7 @@ function applyAccentColor(color) {
 }
 
 // Save accent colour preference to DB
+/** @param {string} newColor */
 export async function updateUserAccentColor(newColor) {
   applyAccentColor(newColor);
   if (!currentUser) return;
@@ -160,6 +162,7 @@ export async function updateUserAccentColor(newColor) {
   }
 }
 
+/** @param {boolean} on */
 export async function updateAutoSavePref(on) {
   if (!currentUser) return;
   if (currentProfile) currentProfile.autosave = on;
@@ -173,6 +176,7 @@ export async function updateAutoSavePref(on) {
   }
 }
 
+/** @param {boolean} muted */
 export async function updateDashboardMute(muted) {
   if (!currentUser) return;
   if (currentProfile) currentProfile.dashboard_mute = muted;
@@ -217,6 +221,7 @@ async function createDefaultProfile() {
 
 
 // Fetch ANY user's profile by ID (public)
+/** @param {string} userId */
 export async function getProfileById(userId) {
   const { data, error } = await supabase
     .from('public_profiles')

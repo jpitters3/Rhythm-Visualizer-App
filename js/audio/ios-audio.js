@@ -11,6 +11,7 @@ const liveMicTracks = new Set();
 /** @type {HTMLAudioElement} */
 let silentLoop = /** @type {any} */ (null);
 
+/** @param {string} type */
 function setSessionType(type) {
   if (!session) return false;
   try {
@@ -30,7 +31,7 @@ function silentWavUrl() {
   const samples = rate / 4;
   const buf = new ArrayBuffer(44 + samples);
   const v = new DataView(buf);
-  const text = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  const text = (/** @type {number} */ at, /** @type {string} */ s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF'); v.setUint32(4, 36 + samples, true); text(8, 'WAVE');
   text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
@@ -64,12 +65,14 @@ export function keepSoundOnInSilentMode() {
   playSilentLoop();
 }
 
+/** @param {MediaStreamTrack} track */
 function micClosed(track) {
   liveMicTracks.delete(track);
   if (!liveMicTracks.size) setSessionType('playback');
 }
 
 // getUserMedia with the session switched to recording while the mic is live.
+/** @param {MediaStreamConstraints | undefined} constraints */
 export async function openMic(constraints) {
   setSessionType('play-and-record');
   let stream;

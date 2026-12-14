@@ -2,6 +2,7 @@ import { activeGrid } from '../core/state.js';
 import { intervalMs, noteForLabel, samples, getVolume } from '../engine/noteplayer.js';
 
 // Convert AudioBuffer to WAV blob
+/** @param {AudioBuffer} buffer */
 function audioBufferToWav(buffer, opt) {
   opt = opt || {};
   const numChannels = buffer.numberOfChannels;
@@ -26,12 +27,23 @@ function interleave(inputL, inputR) {
   return result;
 }
 
+/**
+ * @param {DataView<ArrayBuffer>} view
+ * @param {number} offset
+ * @param {string} string
+ */
 function writeString(view, offset, string) {
   for (let i = 0; i < string.length; i++) {
     view.setUint8(offset + i, string.charCodeAt(i));
   }
 }
 
+/**
+ * @param {number} format
+ * @param {number} sampleRate
+ * @param {number} numChannels
+ * @param {number} bitDepth
+ */
 function encodeWAV(audioSamples, format, sampleRate, numChannels, bitDepth) {
   const bytesPerSample = bitDepth / 8;
   const blockAlign = numChannels * bytesPerSample;

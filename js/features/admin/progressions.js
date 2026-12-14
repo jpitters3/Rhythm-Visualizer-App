@@ -199,6 +199,7 @@ async function openEditor(progressionId) {
   showEditorView();
 }
 
+/** @param {string} searchQuery */
 function renderPhrasePicker(searchQuery) {
   const pickerEl = byId('progPhrasePicker');
   const query = (searchQuery || '').toLowerCase();
@@ -259,6 +260,10 @@ function togglePhrase(name) {
 // — either generated or manually linked from Course Creator) pointed at the
 // right preview lesson whenever the preview choice or phrase list changes,
 // without requiring a full "Generate Mini-Course" regeneration.
+/**
+ * @param {string} progressionId
+ * @param {string} previewPhraseName
+ */
 async function syncPreviewLessonForLinkedCourses(progressionId, previewPhraseName) {
   if (!previewPhraseName) return;
 
@@ -444,6 +449,7 @@ async function generateMiniCourse() {
   }
 }
 
+/** @param {string} str */
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str ?? '';

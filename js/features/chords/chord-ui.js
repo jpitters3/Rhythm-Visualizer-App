@@ -207,6 +207,7 @@ const ChordUI = (function () {
     addHandler = fn;
   }
 
+  /** @param {boolean} active */
   function highlightChord(chord, active) {
     highlightChordNotes(chord, active);
   }

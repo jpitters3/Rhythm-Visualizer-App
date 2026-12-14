@@ -438,10 +438,11 @@ function parseMarkdown(text) {
   // Blockquote
   html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
   // Newlines to P tags
-  html = html.split('\n\n').map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  html = html.split('\n\n').map(/** @type {string} */ p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
   return html;
 }
 
+/** @param {string} slug */
 export async function openGlossaryTerm(slug) {
   // If terms aren't loaded yet, try fetching
   if (glossaryTerms.length === 0) {

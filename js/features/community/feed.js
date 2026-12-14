@@ -10,6 +10,7 @@ import { qsa, qs } from '../../core/dom.js';
 
 // Community Feed Logic
 
+/** @param {string} name */
 export async function loadPatternFromFeed(json, name) {
   if (await confirm(`Load pattern "${name}"? Unsaved changes will be lost.`)) {
     const data = typeof json === 'string' ? JSON.parse(json) : json;
@@ -75,6 +76,7 @@ export function initFeed() {
 
 let compositionsLoaded = false;
 
+/** @param {string} tabName */
 export function switchMainTab(tabName) {
   if (tabName === 'discussion') {
     navDiscussionBtn?.classList.add('active');
@@ -98,6 +100,7 @@ export function switchMainTab(tabName) {
   }
 }
 
+/** @param {string} filter */
 async function fetchFeed(filter) {
   feedGrid.innerHTML = '<div class="loading-spinner">Loading rhythms...</div>';
 
@@ -207,6 +210,11 @@ function renderPatternsFeed(patterns) {
   });
 }
 
+/**
+ * @param {PointerEvent} e
+ * @param {string} patternId
+ * @param {HTMLElement} btn
+ */
 async function toggleLike(e, patternId, btn) {
   if (!currentUser) {
     await alert('Please sign in to like patterns.');
@@ -215,7 +223,7 @@ async function toggleLike(e, patternId, btn) {
     return;
   }
 
-  const countSpan = btn.querySelector('.likes-count');
+  const countSpan = qs('.likes-count', btn);
   let currentCount = parseInt(countSpan.textContent) || 0;
   const isLiked = btn.classList.contains('liked');
 
@@ -250,6 +258,10 @@ async function toggleLike(e, patternId, btn) {
   }
 }
 
+/**
+ * @param {string} id
+ * @param {HTMLDivElement} cardElement
+ */
 async function deleteSharedPattern(id, cardElement) {
   if (!await confirm('Are you sure you want to unshare this pattern? It will be removed from the community feed.')) return;
 

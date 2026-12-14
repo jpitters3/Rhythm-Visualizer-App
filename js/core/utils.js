@@ -57,12 +57,14 @@ export function spellNote(pitchStr, scalePitches = []) {
   return match[1];
 }
 
+/** @param {string} url */
 export function extractYouTubeId(url) {
   const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=|shorts\/)([^#&?]*).*/;
   const match = url.match(regExp);
   return (match && match[2].length === 11) ? match[2] : null;
 }
 
+/** @param {string} text */
 export function escapeHtml(text) {
   if (!text) return '';
   return text
@@ -83,6 +85,7 @@ export async function edgeFunctionError(err, fallback = 'Something went wrong') 
 }
 
 // Hex SHA-256 of a blob's bytes (sound_samples.sha256)
+/** @param {Blob} blob */
 export async function sha256Hex(blob) {
   const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');

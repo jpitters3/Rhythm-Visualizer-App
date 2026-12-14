@@ -13,6 +13,7 @@ const PRODUCTION_PROJECT = 'ycdlqkaymkgpbpgtqubs';
 export const isProduction = () => SUPABASE_URL.includes(PRODUCTION_PROJECT);
 
 // Same rule as supabase/functions/course-sync/plan.ts.
+/** @param {string} title */
 export function courseSlug(title) {
   return String(title ?? '')
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -38,6 +39,7 @@ function clearParams() {
 }
 
 // Published first, then newest, when two titles share a slug.
+/** @param {string} slug */
 async function findCourse(slug) {
   const { data, error } = await supabase
     .from('courses')
@@ -48,6 +50,7 @@ async function findCourse(slug) {
   return matches.find(c => c.is_published) ?? matches[0] ?? null;
 }
 
+/** @param {string} courseId */
 async function openForEditing(courseId) {
   const { data: course, error } = await supabase
     .from('courses')

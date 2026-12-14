@@ -4,6 +4,7 @@ import { isReviewing } from '../features/coaching/coaching-mode.js';
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
 import { qs } from '../core/dom.js';
+/** @typedef {import('./grid-context.js').GridContext} GridContext */
 
 
 // Where #measureTools sits while it's moved into the mobile panel
@@ -13,17 +14,20 @@ function allCells(ctx) {
   return Array.from((ctx || activeGrid).cells);
 }
 
+/** @param {number} i */
 function clampIndex(i, ctx) {
   const cells = allCells(ctx || activeGrid);
   const max = cells.length - 1;
   return Math.max(0, Math.min(max, i));
 }
 
+/** @param {GridContext} ctx */
 export function hasRange(ctx) {
   const c = ctx || activeGrid;
   return c.rangeStart !== null && c.rangeEnd !== null;
 }
 
+/** @param {GridContext} [ctx] */
 export function getRange(ctx) {
   const c = ctx || activeGrid;
   if (!hasRange(c)) return null;
@@ -32,6 +36,7 @@ export function getRange(ctx) {
   return { start: a, end: b, length: (b - a + 1) };
 }
 
+/** @param {GridContext} [ctx] */
 export function clearRange(ctx) {
   const c = ctx || activeGrid;
   c.rangeStart = null;
@@ -42,6 +47,7 @@ export function clearRange(ctx) {
 }
 
 // Local implementation to avoid circular dependency
+/** @param {GridContext} ctx */
 function applySelectionLocal(i, ctx) {
   const c = ctx || activeGrid;
   c.caretIndex = i;
@@ -63,10 +69,19 @@ export function applySelection(i, ctx) {
   applySelectionLocal(i, ctx);
 }
 
+/**
+ * @param {number} i
+ * @param {GridContext} [ctx]
+ */
 export function setCaret(i, ctx) {
   applySelectionLocal(i, ctx);
 }
 
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {GridContext} ctx
+ */
 export function setRange(a, b, ctx) {
   const c = ctx || activeGrid;
   c.rangeStart = a;
@@ -74,6 +89,7 @@ export function setRange(a, b, ctx) {
   updateRangeUI(c);
 }
 
+/** @param {GridContext} ctx */
 export function updateRangeHighlight(ctx) {
   const c = ctx || activeGrid;
   const cells = allCells(c);
@@ -92,7 +108,9 @@ export function updateRangeHighlight(ctx) {
 }
 
 /** Shows/hides the selection toolbar and (on mobile) swaps in the
- *  controls-mode panel that hides the handpan tabs. */
+ *  controls-mode panel that hides the handpan tabs.
+ * @param {GridContext} ctx
+ */
 export function showSelectionMenu(ctx) {
   const c = ctx || activeGrid;
   const r = getRange(c);
@@ -131,7 +149,10 @@ export function showSelectionMenu(ctx) {
   }
 }
 
-/** Highlight + menu together. */
+/**
+ * Highlight + menu together.
+ * @param {GridContext} ctx
+ */
 export function updateRangeUI(ctx) {
   const c = ctx || activeGrid;
   updateRangeHighlight(c);
@@ -183,6 +204,10 @@ export function cancelLongPress() {
   longPressTimer = null;
 }
 
+/**
+ * @param {Element} cellEl
+ * @param {GridContext} ctx
+ */
 export function updateDragSelectionOver(cellEl, ctx) {
   const c = ctx || activeGrid;
   if (!c.selecting || (c.anchorIndex === null)) return;

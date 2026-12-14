@@ -54,6 +54,7 @@ let onNote = null;
 let confirmedLabels = new Set();
 let prevRMS = 0;
 
+/** @param {AudioContext} audioCtx */
 async function openMic(audioCtx) {
   const constraints = {
     audio: {

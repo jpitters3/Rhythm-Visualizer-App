@@ -325,7 +325,7 @@ function transcriptionLoop() {
             // DYNAMIC CLARITY ADJUSTMENT based on calibration
             // If we have calibrated 'Tak' or 'Slap' clarity, we use it to nudge the threshold.
             // This prevents "dirty" notes (like Dings) from being seen as accents if they are clearer than actual accents.
-            const getClarityAvg = (label) => {
+            const getClarityAvg = (/** @type {string} */ label) => {
                 const val = noteClarityAverages[label];
                 if (Array.isArray(val) && val.length > 0) {
                     return val.reduce((a, b) => a + b, 0) / val.length;
@@ -585,6 +585,11 @@ function transcriptionLoop() {
 }
 
 // Calibration Logic
+/**
+ * @param {number} pitch
+ * @param {number} rms
+ * @param {number} nowStr
+ */
 function handleCalibration(pitch, rms, clarity, nowStr) {
     if (!isCalibrating) return;
 
@@ -711,6 +716,7 @@ function handleCalibration(pitch, rms, clarity, nowStr) {
     }
 }
 
+/** @param {string} label */
 function getTheoreticalFreq(label) {
     const scale = getScale();
     if (label === 'Ding') return NOTE_FREQS[scale.ding];
@@ -794,6 +800,7 @@ function taughtSounds() {
     return Array.isArray(list) ? list : [];
 }
 
+/** @param {number} freq */
 export function matchTaughtSound(freq) {
     let best = null;
     for (const t of taughtSounds()) {
@@ -803,6 +810,10 @@ export function matchTaughtSound(freq) {
     return best?.label || null;
 }
 
+/**
+ * @param {string} label
+ * @param {number} freq
+ */
 export async function teachSound(label, freq) {
     // The sound now means this note, whatever it meant before
     const others = taughtSounds().filter(t => Math.abs(t.freq - freq) / t.freq >= TAUGHT_MATCH);
@@ -850,6 +861,10 @@ async function finishCalibration() {
 }
 
 // Record the detected note to the grid
+/**
+ * @param {string} label
+ * @param {number} index
+ */
 function recordNoteToGrid(label, index, ctx = activeGrid) {
     if (index === -1) return;
 
@@ -1003,6 +1018,7 @@ function analyzeGuidedResults() {
 // Lower = Easier to trigger Note (Harder to trigger Accent)
 let userClarityThreshold = parseFloat(localStorage.getItem('gp_clarity_threshold') || '0.5');
 
+/** @param {string | number} val */
 export function setClarityThreshold(val) {
     userClarityThreshold = val;
     localStorage.setItem('gp_clarity_threshold', val);
@@ -1016,6 +1032,7 @@ export function getClarityThreshold() {
 /**
  * Challenge Feature: Apply smart correction for a specific note
  * Called when user says "I played a X but you heard an Accent/Nothing"
+ * @param {string} targetNote
  */
 export function applyChallengeCorrection(targetNote) {
     if (!targetNote) return { success: false, msg: "Invalid note" };
@@ -1073,6 +1090,7 @@ export function applyChallengeCorrection(targetNote) {
 /**
  * Get Dynamic Clarity Threshold for a specific note.
  * Uses calibrated data if available, otherwise falls back to global setting.
+ * @param {string | number} noteLabel
  */
 function getNoteClarityThreshold(noteLabel) {
     if (!noteLabel) return userClarityThreshold;
@@ -1094,6 +1112,7 @@ function getNoteClarityThreshold(noteLabel) {
     return userClarityThreshold;
 }
 
+/** @param {number} freq */
 export function findClosestScaleNote(freq) {
     const currentScale = getScale();
     if (!currentScale) return null;
@@ -1161,6 +1180,7 @@ Bus.on(BUS_EVENT.CHALLENGE_CORRECTION, async (e) => {
 });
 
 // Standard Autocorrelation Algorithm
+/** @param {number} sampleRate */
 export function autoCorrelate(buffer, sampleRate) {
     let SIZE = buffer.length;
     let rms = 0;
@@ -1243,6 +1263,7 @@ const guideProgress = byId('guideProgress');
 
 
 // Update the "Bouncing Ball" (Call this inside transcriptionLoop)
+/** @param {number} currentIndex */
 function updateGuidedUI(currentIndex) {
     if (!isGuidedCalibrating) return;
 

@@ -207,6 +207,11 @@ export function exitCoachingMode() {
 
 // Redundant buffering removed - handled in transcription.js
 
+/**
+ * @param {string} detectedNote
+ * @param {number} stepIndex
+ * @param {number} hitTime
+ */
 export function evaluateDetectedNote(detectedNote, stepIndex, hitTime) {
   if (!isCoachingActive || !coachingSession) return;
 
@@ -267,6 +272,10 @@ export function evaluateDetectedNote(detectedNote, stepIndex, hitTime) {
   performEvaluation(detectedNote, stepIndex, hitTime, expected);
 }
 
+/**
+ * @param {string} detectedNote
+ * @param {number} stepIndex
+ */
 function performEvaluation(detectedNote, stepIndex, actualTime, expected) {
   const ctx = activeGrid;
   const msPerStep = intervalMs(ctx);
@@ -399,6 +408,7 @@ function highlightCell(cellIndex, result, ctx) {
 
 /**
  * Clear all cell highlights
+ * @param {import("../../engine/grid-context.js").GridContext} ctx
  */
 function clearCellHighlights(ctx) {
   const cellList = cells(ctx);
@@ -1127,6 +1137,7 @@ export async function renderHistoryList(isSidebar = false) {
 
 /**
  * Load a past session to the grid
+ * @param {CoachingSession} session
  */
 export function loadSessionToGrid(session) {
   if (!activeGrid) return;
@@ -1253,6 +1264,7 @@ export function initCoachingMode() {
  */
 let calPromptModal = null;
 
+/** @param {Object | undefined} ctx */
 function showCalibrationPrompt(ctx) {
   const modal = document.getElementById('calOptimizationModal');
   if (!modal) {
@@ -1537,6 +1549,7 @@ export function getFeedbackForStep(stepIndex) {
 /**
  * Get the expected note(s) for a step
  * Used for "Challenge" logic
+ * @param {number} stepIndex
  */
 export function getExpectedNoteForStep(stepIndex) {
   if (!coachingSession || !coachingSession.noteResults) return null;
@@ -1764,7 +1777,7 @@ export function mapCalibrationResultsToGrid(calibrationResults, ctx) {
     const measureStart = (i + 1) * 8;
 
     // Find feedback for this note in the summary
-    const feedbackLine = lines.find(line => line.startsWith(`${note}:`));
+    const feedbackLine = lines.find(/** @type {string} */ line => line.startsWith(`${note}:`));
 
     let feedback = 'Correct';
     let correct = true;

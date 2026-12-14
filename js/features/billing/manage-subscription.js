@@ -54,6 +54,7 @@ function updateMenuButton(profile) {
   document.getElementById('manageSubBtn')?.toggleAttribute('hidden', !hasStripeSubscription(profile));
 }
 
+/** @param {string | number | Date} iso */
 function formatDate(iso) {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 }
@@ -84,11 +85,13 @@ function render() {
   selectPauseMonths(pauseMonths);
 }
 
+/** @param {string | undefined} name */
 function showView(name) {
   modalEl.querySelectorAll('[data-sub-view]').forEach(view =>
     view.toggleAttribute('hidden', view.dataset.subView !== name));
 }
 
+/** @param {number} months */
 function selectPauseMonths(months) {
   pauseMonths = months;
   modalEl.querySelectorAll('[data-pause-months]').forEach(btn =>
@@ -102,6 +105,7 @@ function selectPauseMonths(months) {
   }
 }
 
+/** @param {string} action */
 async function callSubscription(action, extra = {}) {
   const { data, error } = await supabase.functions.invoke('stripe-subscription', {
     body: { action, returnUrl: window.location.origin + window.location.pathname, ...extra },
@@ -119,6 +123,10 @@ const SUCCESS_MESSAGE = {
   renew: 'Your subscription will continue.',
 };
 
+/**
+ * @param {string | undefined} action
+ * @param {HTMLElement} btn
+ */
 async function runAction(action, btn) {
   const label = btn.textContent;
   btn.disabled = true;

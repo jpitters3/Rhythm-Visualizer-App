@@ -14,8 +14,9 @@ let modal = null;
 let finish = null; // resolves the open offer
 let offer = null;  // { courseId, courseTitle }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** @param {boolean} busy */
 function setBusy(busy) {
   byId('courseUpdateSendBtn', HTMLButtonElement).disabled = busy;
   byId('courseUpdateSkipBtn', HTMLButtonElement).disabled = busy;
@@ -29,6 +30,7 @@ function done() {
   resolve?.();
 }
 
+/** @param {boolean} notify */
 async function announce(notify) {
   setBusy(true);
   const { courseId, courseTitle } = offer;
@@ -68,6 +70,7 @@ function init() {
  * Asks whether to tell students about lessons published since the last
  * announcement. Resolves once answered or closed; does nothing when there are
  * no new lessons or no students.
+ * @param {string} courseTitle
  */
 export async function offerCourseUpdate(courseId, courseTitle) {
   if (!courseId) return;
