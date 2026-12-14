@@ -430,7 +430,7 @@ async function showLoadCompositionModal() {
   modalOverlay.innerHTML = contentHtml;
   cwLoadPanel.open();
 
-  document.getElementById('cw-load-cancel').onclick = () => cwLoadPanel.close();
+  byId('cw-load-cancel', HTMLButtonElement).onclick = () => cwLoadPanel.close();
 
   const items = qsa('.cw-load-item', modalOverlay);
   items.forEach(item => {
@@ -528,7 +528,7 @@ async function renderArrangeView() {
   `;
   arrangeContainer.style.display = 'flex';
 
-  document.getElementById('cw-arrange-back').onclick = () => {
+  byId('cw-arrange-back', HTMLButtonElement).onclick = () => {
     arrangeContainer.style.display = 'none';
     if (overlay) {
       const top = overlay.querySelector('.cw-overlay-top');
@@ -540,7 +540,7 @@ async function renderArrangeView() {
     }
   };
 
-  const saveBtn = document.getElementById('cw-arrange-save');
+  const saveBtn = byId('cw-arrange-save', HTMLButtonElement);
   saveBtn.onclick = async () => {
     saveBtn.textContent = 'Saving...';
 
@@ -567,7 +567,7 @@ async function renderArrangeView() {
     }
   };
 
-  const timelineContainer = document.getElementById('cw-arrange-timeline');
+  const timelineContainer = byId('cw-arrange-timeline');
   const trackColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#3498DB'];
 
   let draggingClip = null;
@@ -748,8 +748,8 @@ async function renderArrangeView() {
   let isPlayingArrangement = false;
   let playheadX = 0;
   let playheadAnimation;
-  const playhead = document.getElementById('cw-arrange-playhead');
-  const playBtn = document.getElementById('cw-arrange-play');
+  const playhead = byId('cw-arrange-playhead');
+  const playBtn = byId('cw-arrange-play', HTMLButtonElement);
   const pixelsPerSecond = 4; // Timeline speed
 
   let lastTime = 0;
@@ -909,9 +909,9 @@ function updateAudioRecordSection() {
     overlay.appendChild(autoRecordSection);
   }
 
-  document.getElementById('cwAutoRecord').onclick = startAutoAdvanceRecording;
+  byId('cwAutoRecord', HTMLButtonElement).onclick = startAutoAdvanceRecording;
 
-  document.getElementById('cwRawAudioRecord').onclick = () => toggleRawAudioRecording('cwRawAudioRecord');
+  byId('cwRawAudioRecord', HTMLButtonElement).onclick = () => toggleRawAudioRecording('cwRawAudioRecord');
 }
 
 async function startAutoAdvanceRecording() {

@@ -1212,14 +1212,14 @@ export function autoCorrelate(buffer, sampleRate) {
 }
 
 // Guided Calibration Modal
-const guidedCalModal = document.getElementById('guidedCalModal');
+const guidedCalModal = byId('guidedCalModal', HTMLDialogElement);
 const guidedCalPanel = new Modal(guidedCalModal);
-const advancedCalModal = document.getElementById('advancedCalModal');
+const advancedCalModal = byId('advancedCalModal', HTMLDialogElement);
 const advancedCalPanel = new Modal(advancedCalModal);
 const startGuidedBtn = document.getElementById('startGuidedBtn');
 const closeGuidedBtn = document.getElementById('closeGuidedBtn');
-const guideNoteBox = document.getElementById('guideNoteBox');
-const guideProgress = document.getElementById('guideProgress');
+const guideNoteBox = byId('guideNoteBox');
+const guideProgress = byId('guideProgress');
 
 
 // Update the "Bouncing Ball" (Call this inside transcriptionLoop)

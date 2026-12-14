@@ -10,7 +10,7 @@
 import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-crud.js';
 import { SCALES } from '../../core/config.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -31,12 +31,12 @@ export function initProgressions() {
 
   populateScaleSelect();
 
-  document.getElementById('progressionsNewBtn').onclick = () => openEditor(null);
-  document.getElementById('progressionsBackBtn').onclick = () => showListView();
-  document.getElementById('progSaveBtn').onclick = saveProgression;
-  document.getElementById('progDeleteBtn').onclick = deleteProgression;
-  document.getElementById('progGenerateCourseBtn').onclick = generateMiniCourse;
-  document.getElementById('progPhraseSearch').oninput = (e) => renderPhrasePicker(targetEl(e, HTMLInputElement).value);
+  byId('progressionsNewBtn', HTMLButtonElement).onclick = () => openEditor(null);
+  byId('progressionsBackBtn', HTMLButtonElement).onclick = () => showListView();
+  byId('progSaveBtn', HTMLButtonElement).onclick = saveProgression;
+  byId('progDeleteBtn', HTMLButtonElement).onclick = deleteProgression;
+  byId('progGenerateCourseBtn', HTMLButtonElement).onclick = generateMiniCourse;
+  byId('progPhraseSearch', HTMLInputElement).oninput = (e) => renderPhrasePicker(targetEl(e, HTMLInputElement).value);
 }
 
 export async function openProgressions() {
@@ -49,7 +49,7 @@ export async function openProgressions() {
 // System scales only — custom scales aren't shareable yet (no is_public
 // flag / RLS on user_handpans), so they're left out until that exists.
 function populateScaleSelect() {
-  const selectEl = document.getElementById('progScale');
+  const selectEl = byId('progScale', HTMLSelectElement);
   selectEl.innerHTML = '';
   for (const name of Object.keys(SCALES)) {
     const opt = document.createElement('option');
@@ -60,7 +60,7 @@ function populateScaleSelect() {
 }
 
 function populateCategoryDatalist(categories) {
-  const listEl = document.getElementById('progCategoryList');
+  const listEl = byId('progCategoryList');
   const unique = [...new Set(categories)].sort((a, b) => a.localeCompare(b));
   listEl.innerHTML = unique.map(c => `<option value="${escapeHtml(c)}">`).join('');
 }
@@ -77,17 +77,17 @@ function readLevelField() {
 }
 
 function showListView() {
-  document.getElementById('progressionsListView').style.display = '';
-  document.getElementById('progressionsEditorView').style.display = 'none';
+  byId('progressionsListView').style.display = '';
+  byId('progressionsEditorView').style.display = 'none';
 }
 
 function showEditorView() {
-  document.getElementById('progressionsListView').style.display = 'none';
-  document.getElementById('progressionsEditorView').style.display = '';
+  byId('progressionsListView').style.display = 'none';
+  byId('progressionsEditorView').style.display = '';
 }
 
 async function refreshList() {
-  const listEl = document.getElementById('progressionsList');
+  const listEl = byId('progressionsList');
   listEl.innerHTML = '<div style="padding:12px; color:var(--text-secondary);">Loading…</div>';
 
   const { data: progressions, error } = await supabase
@@ -145,9 +145,9 @@ async function openEditor(progressionId) {
   byId('progCategory', HTMLInputElement).value = '';
   byId('progTags', HTMLInputElement).value = '';
   byId('progPhraseSearch', HTMLInputElement).value = '';
-  document.getElementById('progGenerateStatus').textContent = '';
-  document.getElementById('progDeleteBtn').style.display = progressionId ? '' : 'none';
-  document.getElementById('progGenerateCourseBtn').style.display = progressionId ? '' : 'none';
+  byId('progGenerateStatus').textContent = '';
+  byId('progDeleteBtn', HTMLButtonElement).style.display = progressionId ? '' : 'none';
+  byId('progGenerateCourseBtn', HTMLButtonElement).style.display = progressionId ? '' : 'none';
 
   if (allPhraseNames.length === 0) {
     try {
@@ -200,7 +200,7 @@ async function openEditor(progressionId) {
 }
 
 function renderPhrasePicker(searchQuery) {
-  const pickerEl = document.getElementById('progPhrasePicker');
+  const pickerEl = byId('progPhrasePicker');
   const query = (searchQuery || '').toLowerCase();
 
   const names = allPhraseNames
@@ -314,7 +314,7 @@ async function saveProgression() {
     } else {
       const { data, error } = await supabase
         .from('progressions')
-        .insert([{ user_id: currentUser.id, name, level, intended_scale: intendedScale, category, tags, preview_phrase_name: previewPhrase }])
+        .insert([{ user_id: requireUser().id, name, level, intended_scale: intendedScale, category, tags, preview_phrase_name: previewPhrase }])
         .select().single();
       if (error) throw error;
       progressionId = data.id;
@@ -340,8 +340,8 @@ async function saveProgression() {
 
     await syncPreviewLessonForLinkedCourses(progressionId, previewPhrase);
 
-    document.getElementById('progDeleteBtn').style.display = '';
-    document.getElementById('progGenerateCourseBtn').style.display = '';
+    byId('progDeleteBtn', HTMLButtonElement).style.display = '';
+    byId('progGenerateCourseBtn', HTMLButtonElement).style.display = '';
     await refreshList();
     showListView();
   } catch (err) {
@@ -374,7 +374,7 @@ async function generateMiniCourse() {
     return;
   }
 
-  const statusEl = document.getElementById('progGenerateStatus');
+  const statusEl = byId('progGenerateStatus');
   const name = byId('progName', HTMLInputElement).value.trim() || 'Untitled Progression';
   const level = readLevelField();
   const intendedScale = byId('progScale', HTMLSelectElement).value.trim();
@@ -389,7 +389,7 @@ async function generateMiniCourse() {
       .insert([{
         title: name,
         description: `Generated from progression "${name}"`,
-        owner_id: currentUser.id,
+        owner_id: requireUser().id,
         is_published: false,
         progression_id: editingProgressionId,
         level,

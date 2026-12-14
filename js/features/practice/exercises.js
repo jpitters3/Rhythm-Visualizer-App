@@ -1,5 +1,5 @@
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { currentProfile } from '../../core/profile.js';
 import { extractYouTubeId, escapeHtml } from '../../core/utils.js';
 import { togglePracticeItem, isItemInPractice, fetchPracticeItems } from './practice.js';
@@ -802,7 +802,7 @@ async function saveExercise() {
     ({ error } = await supabase.from('exercises').update(payload).eq('id', editorExercise.id));
   } else {
     const maxOrder = exercises.filter(e => e.category === category).reduce((m, e) => Math.max(m, e.sort_order), 0);
-    ({ error } = await supabase.from('exercises').insert({ ...payload, sort_order: maxOrder + 10, created_by: currentUser.id }));
+    ({ error } = await supabase.from('exercises').insert({ ...payload, sort_order: maxOrder + 10, created_by: requireUser().id }));
   }
 
   saveBtn.disabled = false;

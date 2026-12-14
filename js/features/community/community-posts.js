@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../core/utils.js';
 import { loadPatternFromFeed } from './feed.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
 import { serializePattern } from '../../engine/pattern-crud.js';
 import { genShareId } from '../studio/share-patterns.js';
@@ -397,7 +397,7 @@ async function processPostUpload(tempId, content, attachment) {
       if (attachment.type === 'pattern') {
         const { data, error } = await supabase.from('shared_patterns').insert([{
           share_id: genShareId(), // required, no database default
-          user_id: currentUser.id,
+          user_id: requireUser().id,
           name: attachment.name,
           pattern_json: attachment.data,
           description: content || 'Shared via Discussion'
@@ -410,7 +410,7 @@ async function processPostUpload(tempId, content, attachment) {
         mediaType = attachment.type;
 
         const fileExt = attachment.file.name.split('.').pop();
-        const fileName = `${currentUser.id}/${Date.now()}.${fileExt}`;
+        const fileName = `${requireUser().id}/${Date.now()}.${fileExt}`;
 
         try {
           await uploadFileWithProgress('post-media', fileName, attachment.file, (fraction) => {
@@ -427,7 +427,7 @@ async function processPostUpload(tempId, content, attachment) {
     }
 
     const { error } = await supabase.from('community_posts').insert([{
-      user_id: currentUser.id,
+      user_id: requireUser().id,
       content: content,
       media_url: mediaUrl,
       media_type: mediaType,
@@ -691,7 +691,7 @@ async function deletePost(postId, btn) {
     .from('community_posts')
     .delete()
     .eq('id', postId)
-    .eq('user_id', currentUser.id);
+    .eq('user_id', requireUser().id);
 
   if (error) {
     console.error('Delete error:', error);
@@ -927,7 +927,7 @@ async function saveCommentEdit(postId, commentId) {
     .from('post_comments')
     .update({ content })
     .eq('id', commentId)
-    .eq('user_id', currentUser.id);
+    .eq('user_id', requireUser().id);
 
   if (error) {
     console.error('Failed to edit comment:', error);
@@ -949,7 +949,7 @@ async function deleteComment(postId, commentId) {
     .from('post_comments')
     .update({ is_deleted: true })
     .eq('id', commentId)
-    .eq('user_id', currentUser.id);
+    .eq('user_id', requireUser().id);
 
   if (error) {
     console.error('Failed to delete comment:', error);

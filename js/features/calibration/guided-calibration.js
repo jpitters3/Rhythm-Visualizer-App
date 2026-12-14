@@ -111,11 +111,11 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
       if (overlay.hidden) return;
       applyStudioFrame(canvasContainer, imageEl);
       renderSideNotes();
-    }).observe(document.getElementById('guidedCalStage'));
+    }).observe(byId('guidedCalStage'));
   }
   showSide('top');
 
-  document.getElementById('guidedCalName').textContent = data.name || 'Your handpan';
+  byId('guidedCalName').textContent = data.name || 'Your handpan';
   show(overlay);
 
   // Direct assignment (not addEventListener) so re-starting calibration
@@ -220,11 +220,11 @@ function showModeChoice() {
     <button class="gcal-btn-secondary" id="gcalModeSystemBtn">Use system notes</button>
     <button class="gcal-btn-primary" id="gcalModeRecordBtn">Record my own handpan sounds</button>
   `);
-  document.getElementById('gcalModeSystemBtn').addEventListener('click', () => {
+  byId('gcalModeSystemBtn', HTMLButtonElement).addEventListener('click', () => {
     recordingMode = 'system';
     showWelcome();
   });
-  document.getElementById('gcalModeRecordBtn').addEventListener('click', () => {
+  byId('gcalModeRecordBtn', HTMLButtonElement).addEventListener('click', () => {
     recordingMode = 'record';
     showTipCards();
   });
@@ -289,7 +289,7 @@ function renderTipCard() {
     tipIndex--;
     renderTipCard();
   });
-  document.getElementById('gcalTipNextBtn').addEventListener('click', () => {
+  byId('gcalTipNextBtn', HTMLButtonElement).addEventListener('click', () => {
     if (isLast) {
       tipsShown = true;
       showWelcome();
@@ -309,7 +309,7 @@ function showWelcome() {
   );
   pitchEl.innerHTML = '';
   setActions(`<button class="gcal-btn-primary" id="gcalStartBtn">Let's go! →</button>`);
-  document.getElementById('gcalStartBtn').addEventListener('click', async () => {
+  byId('gcalStartBtn', HTMLButtonElement).addEventListener('click', async () => {
     const ok = await startMic();
     if (!ok) return;
     goToNextPrompt();
@@ -341,7 +341,7 @@ function promptNextNote() {
   setStatus(nextNoteHeading());
   pitchEl.innerHTML = `<span class="gcal-listening">Listening…</span>`;
   renderManualEntry(`<button class="gcal-btn-secondary" id="gcalDoneBtn">All done →</button>`);
-  document.getElementById('gcalDoneBtn').addEventListener('click', showSummary);
+  byId('gcalDoneBtn', HTMLButtonElement).addEventListener('click', showSummary);
   refreshForSide = () => setStatus(nextNoteHeading());
   startDetection(onNoteDetected);
 }
@@ -365,12 +365,12 @@ function renderManualEntry(extraActionsHtml = '') {
     ${extraActionsHtml}
   `);
 
-  document.getElementById('gcalManualToggle').addEventListener('click', () => {
-    document.getElementById('gcalManualEntry').hidden = false;
-    document.getElementById('gcalManualToggle').hidden = true;
+  byId('gcalManualToggle', HTMLButtonElement).addEventListener('click', () => {
+    byId('gcalManualEntry').hidden = false;
+    byId('gcalManualToggle', HTMLButtonElement).hidden = true;
   });
 
-  document.getElementById('gcalManualUseBtn').addEventListener('click', () => {
+  byId('gcalManualUseBtn', HTMLButtonElement).addEventListener('click', () => {
     const note = byId('gcalManualNote', HTMLSelectElement).value;
     const octave = Number(byId('gcalManualOctave', HTMLSelectElement).value);
     stopDetection();
@@ -387,7 +387,7 @@ function onNoteDetected(detected) {
     heading: `<h2>Got it!</h2>
      <p>Your ${isListeningForDing ? 'Ding' : 'note'} is tuned to <strong>${note}${octave}</strong>.</p>`,
     actions: `<button class="gcal-btn-secondary" id="gcalRetryBtn">Try again</button>`,
-    wire: () => document.getElementById('gcalRetryBtn').addEventListener('click', () => {
+    wire: () => byId('gcalRetryBtn', HTMLButtonElement).addEventListener('click', () => {
       if (isListeningForDing) promptDing(); else promptNextNote();
     }),
   });
@@ -447,7 +447,7 @@ function showSummary() {
   if (placedNotes.length === 0) {
     setStatus(`<h2>No notes added yet</h2><p>Play at least your Ding before finishing.</p>`);
     setActions(`<button class="gcal-btn-primary" id="gcalBackBtn">← Back</button>`);
-    document.getElementById('gcalBackBtn').addEventListener('click', goToNextPrompt);
+    byId('gcalBackBtn', HTMLButtonElement).addEventListener('click', goToNextPrompt);
     return;
   }
 
@@ -472,9 +472,9 @@ function showSummary() {
     ${onBottom() ? '' : `<button class="gcal-btn-secondary" id="gcalBottomBtn">${hasBottom ? 'More bottom notes' : 'Add bottom notes'}</button>`}
     <button class="gcal-btn-primary" id="gcalSaveBtn">Save &amp; Fine-tune →</button>
   `);
-  document.getElementById('gcalAddMoreBtn').addEventListener('click', goToNextPrompt);
+  byId('gcalAddMoreBtn', HTMLButtonElement).addEventListener('click', goToNextPrompt);
   document.getElementById('gcalBottomBtn')?.addEventListener('click', startBottomNotes);
-  document.getElementById('gcalSaveBtn').addEventListener('click', showSharePrompt);
+  byId('gcalSaveBtn', HTMLButtonElement).addEventListener('click', showSharePrompt);
   refreshForSide = showSummary;
 }
 
@@ -495,7 +495,7 @@ function showSharePrompt() {
   );
   pitchEl.innerHTML = '';
   setActions(`<button class="gcal-btn-primary" id="gcalFinishBtn">Done →</button>`);
-  document.getElementById('gcalFinishBtn').addEventListener('click', () => {
+  byId('gcalFinishBtn', HTMLButtonElement).addEventListener('click', () => {
     const shareScale = byId('gcalShareScale', HTMLInputElement).checked;
     const shareAudio = byId('gcalShareAudio', HTMLInputElement).checked;
     finishAndSave(shareScale, shareAudio);
@@ -655,7 +655,7 @@ function promptDingRecord() {
   );
   pitchEl.innerHTML = '';
   setActions(`<button class="gcal-btn-primary" id="gcalReadyBtn">Ready →</button>`);
-  document.getElementById('gcalReadyBtn').addEventListener('click', startNoteRecording);
+  byId('gcalReadyBtn', HTMLButtonElement).addEventListener('click', startNoteRecording);
 }
 
 function promptNextNoteRecord() {
@@ -666,8 +666,8 @@ function promptNextNoteRecord() {
     <button class="gcal-btn-primary" id="gcalReadyBtn">Ready →</button>
     <button class="gcal-btn-secondary" id="gcalDoneBtn">All done →</button>
   `);
-  document.getElementById('gcalReadyBtn').addEventListener('click', startNoteRecording);
-  document.getElementById('gcalDoneBtn').addEventListener('click', showSummary);
+  byId('gcalReadyBtn', HTMLButtonElement).addEventListener('click', startNoteRecording);
+  byId('gcalDoneBtn', HTMLButtonElement).addEventListener('click', showSummary);
   refreshForSide = () => setStatus(nextNoteHeading(' Tap Ready, then play it.'));
 }
 
@@ -678,7 +678,7 @@ function startNoteRecording() {
   // this splits pitch ID and recording into two steps instead of leaving
   // the player stuck on "Listening…"
   setActions(`<button class="gcal-btn-secondary" id="gcalRetryBtn">It's not detecting the note</button>`);
-  document.getElementById('gcalRetryBtn').addEventListener('click', () => {
+  byId('gcalRetryBtn', HTMLButtonElement).addEventListener('click', () => {
     abortCurrentAttempt();
     promptPhaseOneDetectPitch();
   });
@@ -723,7 +723,7 @@ function onTakeChange(t) {
     take = null;
     setStatus(`<h2>Recording didn't come through</h2><p>${t.error?.message || 'Please try again.'}</p>`);
     setActions(`<button class="gcal-btn-secondary" id="gcalRetryRecordBtn">Try again</button>`);
-    document.getElementById('gcalRetryRecordBtn').addEventListener('click', () => {
+    byId('gcalRetryRecordBtn', HTMLButtonElement).addEventListener('click', () => {
       isListeningForDing ? promptDingRecord() : promptNextNoteRecord();
     });
   }
@@ -746,7 +746,7 @@ function promptPhaseOneDetectPitch() {
   );
   pitchEl.innerHTML = `<span class="gcal-listening">Listening…</span>`;
   setActions(`<button class="gcal-btn-secondary" id="gcalBackBtn">← Back</button>`);
-  document.getElementById('gcalBackBtn').addEventListener('click', () => {
+  byId('gcalBackBtn', HTMLButtonElement).addEventListener('click', () => {
     abortCurrentAttempt();
     isListeningForDing ? promptDingRecord() : promptNextNoteRecord();
   });
@@ -766,7 +766,7 @@ function promptPhaseTwoRecord() {
   );
   pitchEl.innerHTML = '';
   setActions(`<button class="gcal-btn-primary" id="gcalReadyBtn">Ready →</button>`);
-  document.getElementById('gcalReadyBtn').addEventListener('click', startFixedRecording);
+  byId('gcalReadyBtn', HTMLButtonElement).addEventListener('click', startFixedRecording);
 }
 
 // Phase two of the recovery flow: the pitch is known, so record straight away
@@ -793,13 +793,13 @@ function showConfirmScreen(trimmedBlob) {
     <button class="gcal-btn-primary" id="gcalConfirmRecordBtn">Yes, sounds right →</button>
   `);
 
-  document.getElementById('gcalRerecordBtn').addEventListener('click', () => {
+  byId('gcalRerecordBtn', HTMLButtonElement).addEventListener('click', () => {
     URL.revokeObjectURL(url);
     pendingClip = null;
     isListeningForDing ? promptDingRecord() : promptNextNoteRecord();
   });
 
-  document.getElementById('gcalConfirmRecordBtn').addEventListener('click', () => {
+  byId('gcalConfirmRecordBtn', HTMLButtonElement).addEventListener('click', () => {
     showTapStep({ heading: '<h2>Great!</h2>' });
   });
 }

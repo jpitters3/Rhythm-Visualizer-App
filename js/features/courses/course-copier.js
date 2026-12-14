@@ -8,7 +8,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { loadCourseToEdit } from './course-creator.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert } from '../../ui/alert.js';
-import { targetEl, byId } from '../../core/dom.js';
+import { targetEl, byId, qs } from '../../core/dom.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let allAdminCourses = [];   // Full course list (admin sees everything)
@@ -278,7 +278,7 @@ function renderSide(side) {
     el.addEventListener('dragend',   onDragEnd);
 
     // Toggle
-    el.querySelector('.copier-toggle-btn').addEventListener('click', () => {
+    qs('.copier-toggle-btn', el).addEventListener('click', () => {
       const lessons = document.getElementById(`copier-lessons-${side}-${sIdx}`);
       if (lessons) lessons.style.display = lessons.style.display === 'none' ? 'block' : 'none';
     });

@@ -1090,7 +1090,7 @@ export function wireMethodEvents() {
   // Preview selected rhythm button
   document.getElementById('methodPreviewSelectedBtn')?.addEventListener('click', async () => {
     if (!selectedPatternJson) return;
-    const btn = document.getElementById('methodPreviewSelectedBtn');
+    const btn = byId('methodPreviewSelectedBtn', HTMLButtonElement);
     const id = selectedRhythm?.id ?? '__library__';
 
     if (playingCardId === id) {

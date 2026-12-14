@@ -14,7 +14,7 @@ import {
 import { setPresentation } from './presentation-mode.js';
 import { getRange } from '../../engine/range-selection.js';
 import { exportAudioWav } from '../../audio/audio-export.js';
-import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, currentUser } from '../../core/state.js';
+import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, currentUser, requireUser } from '../../core/state.js';
 import { updateUserGridLabelNotation } from '../../core/profile.js';
 import { HistoryManager } from '../../engine/history.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
@@ -25,7 +25,7 @@ import { Modal } from '../../ui/modal.js';
 import { escapeHtml } from '../../core/utils.js';
 import { showProcess } from '../../ui/process-status.js';
 import { autoSaveHandles, flushAutoSave } from '../../engine/autosave.js';
-import { byId, qsa, targetEl } from '../../core/dom.js';
+import { byId, qsa, targetEl, qs } from '../../core/dom.js';
 
 // Global references assigned in initControls
 let patternSelect, handBtn, presentBtn, exitPresent, micBtn, saveBtn, renameBtn, deleteBtn, exportBtn, navDashboardBtn, importBtn, loadBtn;
@@ -246,7 +246,7 @@ export async function moveCurrentPhrase() {
       .from('patterns')
       .update({ folder_id: folderId })
       .eq('name', name)
-      .eq('user_id', currentUser.id);
+      .eq('user_id', requireUser().id);
     if (error) await alert('Could not move phrase.');
   });
 }
@@ -471,7 +471,7 @@ async function showOpenPhraseModal() {
   openPhraseListeners = new AbortController();
   const { signal } = openPhraseListeners;
 
-  const listEl = document.getElementById('phraseList');
+  const listEl = byId('phraseList');
   const searchInput = byId('phraseSearchInput', HTMLInputElement);
   if (searchInput) searchInput.value = '';
 
@@ -686,9 +686,9 @@ export function initControls() {
     const syncThemeToggles = () => {
       const dark = document.body.classList.contains('dark');
       themeToggles.forEach(btn => {
-        btn.querySelector('.theme-icon-moon').toggleAttribute('hidden', dark);
-        btn.querySelector('.theme-icon-sun').toggleAttribute('hidden', !dark);
-        btn.querySelector('.ctl-label').textContent = dark ? 'Light mode' : 'Dark mode';
+        qs('.theme-icon-moon', btn).toggleAttribute('hidden', dark);
+        qs('.theme-icon-sun', btn).toggleAttribute('hidden', !dark);
+        qs('.ctl-label', btn).textContent = dark ? 'Light mode' : 'Dark mode';
         btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
       });
     };
@@ -703,7 +703,7 @@ export function initControls() {
   }
 
   document.getElementById('dualModeBtn')?.addEventListener('click', () => {
-    const visible = document.getElementById('measures-B').style.display !== 'none';
+    const visible = byId('measures-B').style.display !== 'none';
     setDualGrid(!visible);
   });
 

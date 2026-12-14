@@ -1,10 +1,10 @@
 // Mobile UI Logic (Hamburger and Controls)
-import { qs, targetEl } from '../core/dom.js';
+import { qs, targetEl, byId } from '../core/dom.js';
 export function initMobileMenu() {
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const mobileControlsBtn = document.getElementById('mobileControlsBtn');
   const appNav = document.getElementById('appNav');
-  const primaryControlsWrapper = document.getElementById('primaryControlsWrapper');
+  const primaryControlsWrapper = byId('primaryControlsWrapper');
 
   if (!mobileMenuBtn || !appNav) return;
 

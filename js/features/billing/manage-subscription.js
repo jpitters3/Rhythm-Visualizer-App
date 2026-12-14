@@ -5,7 +5,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
 import { alert } from '../../ui/alert.js';
 import { showToast } from '../../ui/toast.js';
-import { qsa } from '../../core/dom.js';
+import { qsa, byId } from '../../core/dom.js';
 
 const LIVE_STATUSES = ['active', 'canceling', 'paused'];
 
@@ -58,7 +58,7 @@ function formatDate(iso) {
 function render() {
   const { subscription_status: status, subscription_expires_at: expires, subscription_resumes_at: resumes } = currentProfile;
   const paidThrough = expires && new Date(expires) > new Date();
-  const statusEl = document.getElementById('manageSubStatus');
+  const statusEl = byId('manageSubStatus');
 
   if (status === 'canceling') {
     statusEl.textContent = `Your subscription has been cancelled. Your Panafide+ benefits end on ${formatDate(expires)}.`;

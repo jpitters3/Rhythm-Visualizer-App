@@ -141,7 +141,7 @@ function ensureDom() {
   barEl = overlayEl.querySelector('#playAlongBar');
   tempoEl = overlayEl.querySelector('#playAlongTempo');
 
-  overlayEl.querySelector('#playAlongExit').addEventListener('click', closePlayAlong);
+  qs('#playAlongExit', overlayEl, HTMLButtonElement).addEventListener('click', closePlayAlong);
   playBtn.addEventListener('click', togglePlayback);
 
   qsa('[data-tempo-step]', overlayEl).forEach(btn => {

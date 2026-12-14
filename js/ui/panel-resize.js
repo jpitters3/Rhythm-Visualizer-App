@@ -39,12 +39,12 @@ const START_PAN_WIDTH = 217;
 const MIN_PAN_WIDTH = 180;
 
 export function initPanelResize() {
-  const handle = document.getElementById('panelResizeHandle');
+  const handle = byId('panelResizeHandle');
   const panel = qs('.handpan-panel');
-  const main = document.getElementById('main');
+  const main = byId('main');
   const left = main?.querySelector(':scope > .left'); // not the first .left on the page
   const measuresEl = document.getElementById('measures');
-  const wrap = document.getElementById('handpanWrap');
+  const wrap = byId('handpanWrap');
   const img = byId('handpanImg', HTMLImageElement);
   if (!handle || !panel || !main || !wrap) return;
 

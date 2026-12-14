@@ -2,7 +2,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { targetEl, qsa } from '../../core/dom.js';
+import { targetEl, qsa, byId } from '../../core/dom.js';
 
 let glossaryTerms = [];
 let availableCourses = [];
@@ -471,7 +471,7 @@ export async function openGlossaryTerm(slug) {
                 `;
         card.addEventListener('click', () => {
           // Close glossary modal
-          document.getElementById('closeGlossaryViewerBtn').click();
+          byId('closeGlossaryViewerBtn', HTMLButtonElement).click();
 
           // Request courses.js to open this course
           Bus.emit(BUS_EVENT.OPEN_COURSE, { courseId: course.id });

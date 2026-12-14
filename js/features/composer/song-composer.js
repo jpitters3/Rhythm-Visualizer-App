@@ -1052,7 +1052,7 @@ async function playSingleSection(comp, section) {
   };
 
   showPlaybar(comp.title);
-  document.getElementById('composerPlayBtn').innerText = '■';
+  byId('composerPlayBtn', HTMLButtonElement).innerText = '■';
   updatePlaybarSection();
   highlightCurrentSection();
   applyGridSectionColors(playback.boundaries);
@@ -1075,7 +1075,7 @@ async function startPlayback(compositionId, fromSectionIdx = 0) {
   // ── Init playback state ──────────────────────────────────────
   playback = { compositionId, boundaries, currentSectionIdx: 0 };
   showPlaybar(comp.title);
-  document.getElementById('composerPlayBtn').innerText = '■';
+  byId('composerPlayBtn', HTMLButtonElement).innerText = '■';
   updatePlaybarSection();
   highlightCurrentSection();
 
@@ -1160,7 +1160,7 @@ function stopPlayback() {
   stop(gridA);
   TransportRegistry.updateAll(gridA);
   renderCompositions();
-  document.getElementById('composerPlayBtn').innerText = '▶';
+  byId('composerPlayBtn', HTMLButtonElement).innerText = '▶';
 }
 
 function nextSection() {
@@ -1229,7 +1229,7 @@ function showPlaybar(title) {
   if (!bar) return;
   bar.style.display = '';
   bar.removeAttribute('aria-hidden');
-  document.getElementById('composerPlaybarTitle').textContent = title;
+  byId('composerPlaybarTitle').textContent = title;
   // Seek bar is only shown for audio recordings; hide it for phrase playback
   hideSeekBar();
   audioSectionId = null;
@@ -1822,11 +1822,11 @@ function fmtTime(secs) {
 }
 
 function showSeekBar() {
-  document.getElementById('composerSeekRow').style.display = '';
+  byId('composerSeekRow').style.display = '';
 }
 
 function hideSeekBar() {
-  document.getElementById('composerSeekRow').style.display = 'none';
+  byId('composerSeekRow').style.display = 'none';
 }
 
 function updateSeek() {
@@ -1834,8 +1834,8 @@ function updateSeek() {
   const dur = isFinite(audioPlayer.duration) ? audioPlayer.duration : 0;
   const pct = dur ? (audioPlayer.currentTime / dur) * 100 : 0;
   byId('composerSeekBar', HTMLInputElement).value            = pct;
-  document.getElementById('composerSeekCurrent').textContent  = fmtTime(audioPlayer.currentTime);
-  document.getElementById('composerSeekDuration').textContent = fmtTime(dur);
+  byId('composerSeekCurrent').textContent  = fmtTime(audioPlayer.currentTime);
+  byId('composerSeekDuration').textContent = fmtTime(dur);
 }
 
 function stopAudioPlayback() {
@@ -1846,7 +1846,7 @@ function stopAudioPlayback() {
   audioPlayer.ontimeupdate      = null;
   audioPlayer.onended           = null;
   audioPlayer = null;
-  document.getElementById('composerPlayBtn').innerText = '▶';
+  byId('composerPlayBtn', HTMLButtonElement).innerText = '▶';
 }
 
 // Returns all recording sections (with audio) across a composition, in order.
@@ -1880,14 +1880,14 @@ async function playRecording(sectionId) {
   const comp = compositions.find(c => c.id === compId);
   showPlaybar(comp?.title ?? 'Recording');
   audioSectionId = sectionId;
-  document.getElementById('composerPlaybarSection').textContent = section.title || '(untitled recording)';
+  byId('composerPlaybarSection').textContent = section.title || '(untitled recording)';
   showSeekBar();
-  document.getElementById('composerPlayBtn').innerText = '■';
+  byId('composerPlayBtn', HTMLButtonElement).innerText = '■';
 
   audioPlayer.ontimeupdate = updateSeek;
 
   audioPlayer.onended = () => {
-    document.getElementById('composerPlayBtn').innerText = '▶';
+    byId('composerPlayBtn', HTMLButtonElement).innerText = '▶';
     audioPlayer.ontimeupdate = null;
   };
 
@@ -2143,7 +2143,7 @@ composerEl?.addEventListener('click', async (e) => {
         compTitle:  trimComp.title,
         signedUrl:  trimUrlData.signedUrl,
         onClose() {
-          if (audioSectionId) document.getElementById('composerSeekRow').style.display = '';
+          if (audioSectionId) byId('composerSeekRow').style.display = '';
         },
         onApply(newAudioUrl) {
           if (newAudioUrl) trimSection.audio_url = newAudioUrl;
@@ -2193,10 +2193,10 @@ document.getElementById('composerPlayBtn')?.addEventListener('click', () => {
   if (audioSectionId) {
     if (audioPlayer && !audioPlayer.paused) {
       audioPlayer.pause();
-      document.getElementById('composerPlayBtn').innerText = '▶';
+      byId('composerPlayBtn', HTMLButtonElement).innerText = '▶';
     } else if (audioPlayer) {
       audioPlayer.play();
-      document.getElementById('composerPlayBtn').innerText = '■';
+      byId('composerPlayBtn', HTMLButtonElement).innerText = '■';
     } else {
       playRecording(audioSectionId); // replay from start
     }
@@ -2229,7 +2229,7 @@ function clearSharedCompURL() {
 
 function updateSharedCompBanner(comp, creatorName) {
   const banner = document.getElementById('sharedCompBanner');
-  const sub = document.getElementById('sharedCompBannerSub');
+  const sub = byId('sharedCompBannerSub');
   if (!banner) return;
   const by = creatorName && creatorName !== 'Unknown' ? ` by ${creatorName}` : '';
   sub.textContent = `"${comp.title}"${by} — you can view and add this to your Composer.`;

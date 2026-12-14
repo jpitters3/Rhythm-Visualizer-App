@@ -14,7 +14,7 @@ import { initCourseCopier } from '../courses/course-copier.js';
 import { initAssignments, openAssignments, prefetchAssignmentsData } from '../teaching/assignments.js';
 import { initProgressions, openProgressions } from './progressions.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { qsa, qs, targetEl, closestEl } from '../../core/dom.js';
+import { qsa, qs, targetEl, closestEl, byId } from '../../core/dom.js';
 
 let isAdmin = false;
 let adminInitialized = false;
@@ -128,7 +128,7 @@ async function openPatternOrgModal() {
   if (!patternOrgModal) return;
 
   patternOrgPanel.open();
-  const listContainer = document.getElementById('adminPatternList');
+  const listContainer = byId('adminPatternList');
   listContainer.innerHTML = '<div style="padding:20px; text-align:center;">Loading patterns...</div>';
 
   try {
@@ -195,7 +195,7 @@ function setupDelegation() {
 }
 
 function renderPatternList(searchQuery = '') {
-  const listContainer = document.getElementById('adminPatternList');
+  const listContainer = byId('adminPatternList');
   listContainer.innerHTML = '';
 
   setupDelegation();

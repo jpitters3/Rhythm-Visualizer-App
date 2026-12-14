@@ -8,7 +8,7 @@ import { Modal } from '../../ui/modal.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
 import { useThumbnail } from './handpan-photo.js';
-import { qs, qsa, targetEl } from '../../core/dom.js';
+import { qs, qsa, targetEl, byId } from '../../core/dom.js';
 
 const TAP_LABELS = ['T_R', 'T_L', 'S_R', 'S_L'];
 const COPY_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -43,8 +43,8 @@ export function startSharingFields(includeSounds) {
 let shareModal;
 let previewModal;
 function modals() {
-  shareModal ??= new Modal(document.getElementById('handpanShareModal'));
-  previewModal ??= new Modal(document.getElementById('sharedHandpanModal'));
+  shareModal ??= new Modal(byId('handpanShareModal', HTMLDialogElement));
+  previewModal ??= new Modal(byId('sharedHandpanModal', HTMLDialogElement));
 }
 
 // ── Owner: share dialog ────────────────────────────────────────────────────
@@ -52,7 +52,7 @@ function modals() {
 // onChange(updatedFields) lets the caller keep its cached row in step.
 export async function openHandpanShareDialog(hp, { onChange } = {}) {
   modals();
-  document.getElementById('hpShareTitle').textContent = `Share ${hp.name || 'handpan'}`;
+  byId('hpShareTitle').textContent = `Share ${hp.name || 'handpan'}`;
   // add_count may have moved since the list loaded
   const { data: fresh } = await supabase.from('user_handpans')
     .select('share_token, is_audio_shared, add_count').eq('id', hp.id).maybeSingle();
@@ -69,7 +69,7 @@ export async function openHandpanShareDialog(hp, { onChange } = {}) {
 }
 
 function renderShareBody(state, save) {
-  const body = document.getElementById('hpShareBody');
+  const body = byId('hpShareBody');
   const recorded = playedNotes(state.note_map).filter(t => t.audio_url).length;
   const soundsRow = `
     <label class="hp-share-option">
@@ -162,7 +162,7 @@ export async function showSharedHandpanPreview(token, { onAdd, onUseOwn } = {}) 
     recorded ? `🎙 ${recorded} recorded sounds` : '',
   ].filter(Boolean);
 
-  const body = document.getElementById('sharedHpBody');
+  const body = byId('sharedHpBody');
   body.innerHTML = `
     <div class="modal-title vibrant-text" id="sharedHpTitle">${escapeHtml(hp.name || 'Shared handpan')}</div>
     <div class="shared-hp-card">

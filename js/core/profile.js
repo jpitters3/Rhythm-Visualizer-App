@@ -1,4 +1,4 @@
-import { currentUser } from './state.js';
+import { currentUser, requireUser } from './state.js';
 import { Modal } from '../ui/modal.js';
 import { supabase } from './supabase-client.js';
 import { renderAllMeasures } from '../engine/notegrid.js';
@@ -45,7 +45,7 @@ async function fetchCurrentProfile() {
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
-      .eq('user_id', currentUser.id)
+      .eq('user_id', requireUser().id)
       .maybeSingle();
 
     if (error) {
@@ -230,7 +230,7 @@ export async function getProfileById(userId) {
 
 // UI HANDLERS
 
-const profileModal = document.getElementById('profileModal');
+const profileModal = byId('profileModal', HTMLDialogElement);
 const profilePanel = new Modal(profileModal);
 const profileUsernameInput = byId('profileUsername', HTMLInputElement);
 const profileFirstNameInput = byId('profileFirstName', HTMLInputElement);

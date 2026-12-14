@@ -2,7 +2,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser } from '../../core/state.js';
 import { Modal } from '../../ui/modal.js';
-import { targetEl } from '../../core/dom.js';
+import { targetEl, byId } from '../../core/dom.js';
 
 /* POTW Dashboard Logic */
 // State
@@ -154,8 +154,8 @@ async function fetchPotwPatterns() {
 
 async function fetchFullSchedule() {
   const upcomingEl = document.getElementById('potwUpcomingList');
-  const activeEl = document.getElementById('potwActiveList');
-  const historyEl = document.getElementById('potwHistoryList');
+  const activeEl = byId('potwActiveList');
+  const historyEl = byId('potwHistoryList');
 
   if (!upcomingEl) return;
 

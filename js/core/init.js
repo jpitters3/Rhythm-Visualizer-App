@@ -263,7 +263,7 @@ async function showFatalError(err) {
 
   const modal = document.getElementById('errorModal');
   const stackPre = document.getElementById('errorStack');
-  const continueBtn = document.getElementById('errorContinueBtn');
+  const continueBtn = byId('errorContinueBtn', HTMLButtonElement);
 
   if (!modal || !stackPre) {
     // Fallback if DOM not ready or modal deleted

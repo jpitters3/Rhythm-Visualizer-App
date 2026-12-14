@@ -6,7 +6,7 @@ import { updateUserLabelPreference, currentProfile, loadCurrentProfile } from '.
 import { writeToSession, clampIndex, getAutoAdvance, advanceSelection } from '../studio/compose-mode.js';
 import { preloadScaleSamples, noteForLabel, isDownbeatStep, registerHighlighter, playNoteByLabel, intervalMs } from '../../engine/noteplayer.js';
 import { SCALES, SCALE_KEY_LOCAL, BASE_PATH } from '../../core/config.js';
-import { currentUser, isAdminUser, getScale, getSelectedScaleName, setSelectedScaleName, setCurrentScale } from '../../core/state.js';
+import { currentUser, isAdminUser, getScale, getSelectedScaleName, setSelectedScaleName, setCurrentScale, requireUser } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
 import { enterCalibrationMode } from '../calibration/calibration.js';
 import { startGuidedCalibration } from '../calibration/guided-calibration.js';
@@ -626,19 +626,19 @@ function openHandpanForm(data = null) {
   if (!data) {
     // Create Mode
     editingHandpanId = null;
-    document.getElementById('hpCreationTitle').textContent = 'Create New Handpan';
+    byId('hpCreationTitle').textContent = 'Create New Handpan';
     byId('hpBuilderName', HTMLInputElement).value = '';
     byId('hpScaleName', HTMLInputElement).value = '';
 
     resetFormPhotos();
-    document.getElementById('hpTopCurrent').style.display = 'none';
-    document.getElementById('hpBottomCurrent').style.display = 'none';
+    byId('hpTopCurrent').style.display = 'none';
+    byId('hpBottomCurrent').style.display = 'none';
 
     saveNewHandpanBtn.textContent = 'Next: Calibrate';
   } else {
     // Edit Mode
     editingHandpanId = data.id;
-    document.getElementById('hpCreationTitle').textContent = 'Edit Handpan Details';
+    byId('hpCreationTitle').textContent = 'Edit Handpan Details';
     byId('hpBuilderName', HTMLInputElement).value = data.builder || '';
     byId('hpScaleName', HTMLInputElement).value = data.scale_name || '';
 
@@ -722,7 +722,7 @@ function addFromLinkRow() {
     btn.disabled = true;
     btn.textContent = 'Adding…';
     try {
-      const copy = await importHandpanFromLink(input.value, { userId: currentUser.id, sortOrder: customHandpansCache.length });
+      const copy = await importHandpanFromLink(input.value, { userId: requireUser().id, sortOrder: customHandpansCache.length });
       await loadAllUserCustomHandpans();
       renderMyScalesList();
       useHandpan(copy);
@@ -798,7 +798,7 @@ function handpanCard(hp, index, inUse) {
   const buttons = document.createElement('div');
   buttons.className = 'hp-card-buttons';
   buttons.append(useBtn, calibrateBtn);
-  card.querySelector('.hp-card-body').appendChild(buttons);
+  qs('.hp-card-body', card).appendChild(buttons);
 
   const actions = document.createElement('div');
   actions.className = 'scale-actions hp-card-actions';
@@ -920,7 +920,7 @@ async function duplicateHandpan(hp) {
   }
   const scaleName = `${hp.scale_name || hp.name} (copy)`;
   const { data, error } = await supabase.from('user_handpans').insert({
-    user_id: currentUser.id,
+    user_id: requireUser().id,
     name: hp.builder ? `${hp.builder} ${scaleName}` : scaleName,
     builder: hp.builder,
     scale_name: scaleName,
@@ -991,7 +991,7 @@ function updateScalePill() {
   const name = scaleSelect?.selectedOptions[0]?.textContent || getSelectedScaleName() || '';
   const count = Object.keys(scale?.map || {}).length + (scale?.ding ? 1 : 0);
   nameEl.textContent = name;
-  document.getElementById('scalePillCount').textContent = count ? `${count} notes` : '';
+  byId('scalePillCount').textContent = count ? `${count} notes` : '';
 }
 
 export function buildHandpanOverlay() {
@@ -1343,7 +1343,7 @@ function showAdjustBar(on) {
     adjustBar.innerHTML = `
       <span><strong>Adjusting tonefields</strong> · drag a note to move it</span>
       <button type="button" class="hp-adjust-done">Done</button>`;
-    adjustBar.querySelector('.hp-adjust-done').addEventListener('click', () => setCalibrating(false));
+    qs('.hp-adjust-done', adjustBar).addEventListener('click', () => setCalibrating(false));
   }
   // Above the scale/labels row, which overlaps the top of the pan itself
   const wrap = document.getElementById('handpanWrap');
@@ -2394,7 +2394,7 @@ function buildScaleSelect() {
 }
 
 function initCameraUI() {
-  const cameraModal = document.getElementById('cameraModal');
+  const cameraModal = byId('cameraModal');
   const video = byId('cameraVideo', HTMLVideoElement);
   const shutterBtn = document.getElementById('shutterBtn');
   const closeCameraBtn = document.getElementById('closeCameraBtn');

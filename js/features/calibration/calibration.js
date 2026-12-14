@@ -8,7 +8,7 @@ import { edgeFunctionError } from '../../core/utils.js';
 import { updateNoteMap, withSavedSounds } from '../handpan/note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
 import { drawPerimeterNotes, dragAroundPerimeter, turnAroundPerimeter, moveToOtherSide, freeRimPoint } from './perimeter-arc.js';
-import { show, hide, byId, qsa, qs, targetEl, closestEl } from '../../core/dom.js';
+import { show, hide, byId, qsa, qs, targetEl, closestEl, context2d } from '../../core/dom.js';
 import { trackPointer } from './pointer-drag.js';
 import { addHandles, dragHandle, startNoteGesture, noteSize, clampSize, RATIO_LIMITS } from './calibration-handles.js';
 import { noteLabel, stripNotes, renderStrip as drawStrip, markStripSelection, nextNoteId } from './calibration-strip.js';
@@ -531,7 +531,7 @@ export function initCalibration() {
     if (calOverlay.hidden) return;
     applyStudioFrame(document.getElementById('calCanvasContainer'), calHandpanImage);
     renderPerimeter();
-  }).observe(document.getElementById('calStage'));
+  }).observe(byId('calStage'));
 
   calHandpanName = document.getElementById('calHandpanName');
   calHandpanImage = document.getElementById('calHandpanImage');
@@ -704,7 +704,7 @@ async function autoDetectTonefields() {
   try {
     // 1. Get Image Blob from Canvas
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = context2d(canvas);
     canvas.width = calHandpanImage.naturalWidth;
     canvas.height = calHandpanImage.naturalHeight;
     ctx.drawImage(calHandpanImage, 0, 0);

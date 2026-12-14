@@ -2,7 +2,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentUser, isAdminUser } from '../../core/state.js';
+import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { fetchCourses, setActiveCourse, openSidebar } from './courses.js';
 import { openAuthModal } from '../../core/auth.js';
 import { targetEl, closestEl } from '../../core/dom.js';
@@ -106,7 +106,7 @@ export async function openMarketplace({ search } = {}) {
 
       // Also owner owns their own courses
       allCourses.forEach(c => {
-        if (c.owner_id === currentUser.id) ownedIds.add(c.id);
+        if (c.owner_id === requireUser().id) ownedIds.add(c.id);
       });
     }
 

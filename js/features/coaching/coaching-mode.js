@@ -1250,8 +1250,8 @@ function showCalibrationPrompt(ctx) {
   calPromptModal ??= new Modal(modal);
   calPromptModal.open();
 
-  const calNowBtn = document.getElementById('calNowBtn');
-  const calSkipBtn = document.getElementById('calSkipBtn');
+  const calNowBtn = byId('calNowBtn', HTMLButtonElement);
+  const calSkipBtn = byId('calSkipBtn', HTMLButtonElement);
 
   calNowBtn.onclick = () => {
     calPromptModal.close();

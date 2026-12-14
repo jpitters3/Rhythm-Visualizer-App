@@ -4,7 +4,7 @@
  * Handles: viewing assigned assignments, completing items, saving progress, and submitting.
  */
 
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { currentProfile } from '../../core/profile.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Modal } from '../../ui/modal.js';
@@ -212,7 +212,7 @@ async function openDetail(sa) {
 
   showDetailView();
 
-  document.getElementById('studentInboxDetailTitle').textContent = sa.title;
+  byId('studentInboxDetailTitle').textContent = sa.title;
   const descEl = document.getElementById('studentInboxDetailDesc');
   if (descEl) {
     descEl.textContent = sa.description || '';
@@ -643,7 +643,7 @@ async function saveResponses(isSubmit) {
     if (!resp._pendingFile) continue;
     const file = resp._pendingFile;
     const ext = file.name.split('.').pop();
-    const path = `${currentUser.id}/${currentSA.id}/${itemId}.${ext}`;
+    const path = `${requireUser().id}/${currentSA.id}/${itemId}.${ext}`;
 
     const { error: uploadErr } = await supabase.storage
       .from('assignment-submissions')

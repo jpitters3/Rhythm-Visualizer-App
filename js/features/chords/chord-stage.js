@@ -7,7 +7,7 @@ import { abbreviateChord } from './progression-to-grid.js';
 import { getInversionLabel } from '../../engine/chord-analyzer.js';
 import { activeGrid } from '../../core/state.js';
 import { ensureAudio, getAudioCtx, metroClick, getMetronomeSound, setMetronomeSound, getVolume, setVolume } from '../../engine/noteplayer.js';
-import { targetEl, closestEl } from '../../core/dom.js';
+import { targetEl, closestEl, qs } from '../../core/dom.js';
 
 const BEAT_OPTIONS = [2, 3, 4, 6, 8];
 const LOOKAHEAD_S = 0.1; // schedule clicks this far ahead on the audio clock
@@ -81,26 +81,26 @@ function buildStage() {
     else if (act === 'exit') closeChordStage();
   });
 
-  stageEl.querySelector('[data-stage="bpm"]').addEventListener('change', (e) => {
+  qs('[data-stage="bpm"]', stageEl).addEventListener('change', (e) => {
     bpm = Math.min(240, Math.max(30, parseInt(targetEl(e, HTMLInputElement).value, 10) || bpm));
     targetEl(e, HTMLInputElement).value = bpm; // the scheduler reads bpm live, no restart needed
     targetEl(e).blur(); // hand ← → Space back to the stage
   });
-  stageEl.querySelector('[data-stage="beats"]').addEventListener('change', (e) => {
+  qs('[data-stage="beats"]', stageEl).addEventListener('change', (e) => {
     beatsPerChord = parseInt(targetEl(e, HTMLSelectElement).value, 10);
     beat = 0;
     if (timer) startTimer(); // restart on a downbeat
     update();
     targetEl(e).blur();
   });
-  stageEl.querySelector('[data-stage="metroSound"]').addEventListener('change', (e) => {
+  qs('[data-stage="metroSound"]', stageEl).addEventListener('change', (e) => {
     setMetronomeSound(targetEl(e, HTMLSelectElement).value);
     targetEl(e).blur();
   });
-  stageEl.querySelector('[data-stage="metroVol"]').addEventListener('input', (e) => {
+  qs('[data-stage="metroVol"]', stageEl).addEventListener('input', (e) => {
     setVolume('metronome', parseFloat(targetEl(e, HTMLInputElement).value));
   });
-  stageEl.querySelector('[data-stage="sound"]').addEventListener('change', (e) => {
+  qs('[data-stage="sound"]', stageEl).addEventListener('change', (e) => {
     soundOn = targetEl(e, HTMLInputElement).checked;
   });
 
@@ -146,7 +146,7 @@ function renderRow() {
       groupEl.className = 'cs-stage-group';
       groupEl.dataset.color = String(section.color ?? 0);
       groupEl.innerHTML = '<div class="cs-stage-group-label"></div><div class="cs-stage-cards"></div>';
-      groupEl.querySelector('.cs-stage-group-label').textContent = section.name || 'Section';
+      qs('.cs-stage-group-label', groupEl).textContent = section.name || 'Section';
       rowEl.appendChild(groupEl);
       groups.push({ el: groupEl, first: i, last: i });
       lastSectionIndex = sectionIndex;

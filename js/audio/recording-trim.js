@@ -5,7 +5,7 @@
 // and overwrites the file in Supabase Storage (destructive, no extra DB columns needed).
 
 import { supabase } from '../core/supabase-client.js';
-import { byId, qs } from '../core/dom.js';
+import { byId, qs, context2d } from '../core/dom.js';
 
 // ── State ──────────────────────────────────────────────────────────────────
 let audioPath  = null;   // storage path (section.audio_url)
@@ -47,7 +47,7 @@ function draw() {
   cvs.width  = rect.width  * dpr;
   cvs.height = rect.height * dpr;
 
-  const ctx = cvs.getContext('2d');
+  const ctx = context2d(cvs);
   ctx.scale(dpr, dpr);
 
   const W = rect.width;
@@ -150,8 +150,8 @@ function roundRect(ctx, x, y, w, h, r) {
 
 // ── Time display ───────────────────────────────────────────────────────────
 function updateTimes() {
-  document.getElementById('trimStartDisplay').textContent = fmt(trimStart);
-  document.getElementById('trimEndDisplay').textContent   = fmt(trimEnd ?? duration);
+  byId('trimStartDisplay').textContent = fmt(trimStart);
+  byId('trimEndDisplay').textContent   = fmt(trimEnd ?? duration);
 }
 
 // ── Canvas pointer interaction ─────────────────────────────────────────────
@@ -240,7 +240,7 @@ function togglePreview() {
   preview.onended = stopPreview;
 
   preview.play();
-  document.getElementById('trimPreviewBtn').textContent = '■ Stop';
+  byId('trimPreviewBtn', HTMLButtonElement).textContent = '■ Stop';
 
   previewRaf = requestAnimationFrame(animatePlayhead);
 }
@@ -419,11 +419,11 @@ export async function openTrimUI(inputSectionId, { section, compTitle, signedUrl
   controls()?.style.setProperty('display', 'none');
   panel().style.display = '';
 
-  const bar = document.getElementById('composerPlaybar');
+  const bar = byId('composerPlaybar');
   bar.style.display = '';
   bar.removeAttribute('aria-hidden');
-  document.getElementById('composerPlaybarTitle').textContent   = compTitle;
-  document.getElementById('composerPlaybarSection').textContent = section.title || '(untitled recording)';
+  byId('composerPlaybarTitle').textContent   = compTitle;
+  byId('composerPlaybarSection').textContent = section.title || '(untitled recording)';
 
   // Reset Apply button in case it was left in loading state
   const applyBtn = byId('trimApplyBtn', HTMLButtonElement);

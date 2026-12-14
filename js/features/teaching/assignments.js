@@ -4,7 +4,7 @@
  * Handles: create/edit assignments, add submission items, assign to students, review submissions.
  */
 
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { currentProfile } from '../../core/profile.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
@@ -208,7 +208,7 @@ async function loadFolders({ renderWhenDone = true } = {}) {
   const { data } = await supabase
     .from('assignment_folders')
     .select('id, name')
-    .eq('created_by', currentUser.id)
+    .eq('created_by', requireUser().id)
     .order('name');
   foldersList = data || [];
   if (renderWhenDone) { populateFolderSelect(); renderAssignmentsList(); }
@@ -220,7 +220,7 @@ async function loadArchivedList() {
   const { data, error } = await supabase
     .from('assignments')
     .select('*, assignment_items(count)')
-    .eq('created_by', currentUser.id)
+    .eq('created_by', requireUser().id)
     .eq('is_archived', true)
     .order('created_at', { ascending: false });
   if (error) {
@@ -260,7 +260,7 @@ async function loadAssignmentsList({ renderWhenDone = true } = {}) {
   const { data, error } = await supabase
     .from('assignments')
     .select('*, assignment_items(count)')
-    .eq('created_by', currentUser.id)
+    .eq('created_by', requireUser().id)
     .neq('is_archived', true)
     .order('sort_order', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false });
@@ -373,7 +373,7 @@ async function createFolder() {
   if (!name?.trim()) return;
   const { data, error } = await supabase
     .from('assignment_folders')
-    .insert({ name: name.trim(), created_by: currentUser.id })
+    .insert({ name: name.trim(), created_by: requireUser().id })
     .select('id, name')
     .single();
   if (error) { await alert('Could not create folder: ' + error.message); return; }
@@ -429,7 +429,7 @@ async function loadCompositions() {
   const { data } = await supabase
     .from('compositions')
     .select('id, title')
-    .eq('user_id', currentUser.id)
+    .eq('user_id', requireUser().id)
     .eq('is_snapshot', false)
     .order('created_at', { ascending: false });
   compositionsList = data || [];
@@ -439,7 +439,7 @@ async function loadPhrases() {
   const { data } = await supabase
     .from('patterns')
     .select('name, data')
-    .eq('user_id', currentUser.id)
+    .eq('user_id', requireUser().id)
     .not('archived', 'is', true)
     .order('updated_at', { ascending: false });
   phrasesList = data || [];
@@ -477,7 +477,7 @@ async function loadSubmissionsList() {
       assignments!inner(title),
       assignment_submissions(id, submitted_at, reviewed_at, feedback)
     `)
-    .eq('assigned_by', currentUser.id)
+    .eq('assigned_by', requireUser().id)
     .in('status', ['submitted', 'sent_back', 'reviewed']);
 
   if (error) {
@@ -731,7 +731,7 @@ function handleAssignmentListClick(e) {
 function renderEditor() {
   const a = currentAssignment;
 
-  document.getElementById('asgnEditorTitle').textContent = a?.id ? 'Edit Assignment' : 'New Assignment';
+  byId('asgnEditorTitle').textContent = a?.id ? 'Edit Assignment' : 'New Assignment';
   byId('asgnTitle', HTMLInputElement).value = a?.title ?? '';
   byId('asgnDesc', HTMLTextAreaElement).value = a?.description ?? '';
   byId('asgnVideoUrl', HTMLInputElement).value = a?.video_url ?? '';
@@ -1218,7 +1218,7 @@ async function openEditEditor(assignmentId) {
 
   renderEditor();
   show(document.getElementById('asgnEditor'));
-  document.getElementById('asgnEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  byId('asgnEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function resetEditor() {
@@ -1475,7 +1475,7 @@ async function handleSave() {
       : null,
     default_due_date: byId('asgnDueDate', HTMLInputElement)?.value || null,
     is_published: byId('asgnPublished', HTMLInputElement)?.checked ?? false,
-    created_by: currentUser.id,
+    created_by: requireUser().id,
   };
   if (currentAssignment?.id) payload.id = currentAssignment.id;
 
@@ -1629,7 +1629,7 @@ async function handleAssign() {
   const rows = checked.map(cb => ({
     assignment_id: currentAssignment.id,
     student_id: cb.dataset.studentId,
-    assigned_by: currentUser.id,
+    assigned_by: requireUser().id,
     due_date: currentAssignment.default_due_date || null,
     status: 'pending',
   }));
@@ -1763,7 +1763,7 @@ async function handleMarkComplete() {
 
   const [subRes, saRes] = await Promise.all([
     supabase.from('assignment_submissions')
-      .update({ reviewed_at: now, reviewed_by: currentUser.id, feedback: feedback || null })
+      .update({ reviewed_at: now, reviewed_by: requireUser().id, feedback: feedback || null })
       .eq('id', currentReview.submission_id),
     supabase.from('student_assignments')
       .update({ status: 'reviewed' })

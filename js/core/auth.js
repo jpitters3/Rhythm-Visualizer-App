@@ -1,6 +1,6 @@
 import { supabase } from './supabase-client.js';
 import { Bus, BUS_EVENT } from './bus.js';
-import { currentUser, setCurrentUser, isAdminUser } from './state.js';
+import { currentUser, setCurrentUser, isAdminUser, requireUser } from './state.js';
 import { loadCurrentProfile } from './profile.js';
 import { Modal } from '../ui/modal.js';
 import { open as openAccountSettings } from '../features/account/account-settings.js';
@@ -144,7 +144,7 @@ export function openAuthModal() {
       const oldEmail = currentUser?.email;
       setCurrentUser(data.user);
 
-      if (oldEmail !== currentUser.email) {
+      if (oldEmail !== data.user.email) {
         updateAccountUI();
         updateAdminUI();
       }
@@ -388,7 +388,7 @@ export async function initAuth() {
   const authUpdatePasswordBtn = document.getElementById('authUpdatePassword');
   const authPassConfirm = byId('authPassConfirm', HTMLInputElement);
   const openAccountAuthBtn = document.getElementById('openAccountAuthBtn');
-  const authForgotPassword = document.getElementById('authForgotPassword');
+  const authForgotPassword = byId('authForgotPassword', HTMLButtonElement);
   const authTogglePasswordBtn = document.getElementById('authTogglePasswordBtn');
   const authUpdateEmailBtn = document.getElementById('authUpdateEmail');
   const authCurrentPass = byId('authCurrentPass', HTMLInputElement);
@@ -453,8 +453,8 @@ export async function initAuth() {
     authHint.textContent = 'Code sent! Check your email and enter it below.';
     hide(authEmailCodeBtn);
     show(document.getElementById('authResendCodeBtn'));
-    document.getElementById('authForgotPassword').style.display = 'none';
-    document.getElementById('authPasswordRow').style.display = 'none';
+    byId('authForgotPassword', HTMLButtonElement).style.display = 'none';
+    byId('authPasswordRow').style.display = 'none';
     authLogin.style.display = 'none';
     authOtpRow.style.display = '';
     authVerifyOtp.style.display = '';
@@ -648,7 +648,7 @@ export async function initAuth() {
       show(document.getElementById('authResendCodeBtn'));
       authLogin.style.display = 'none';
       authRegister.style.display = 'none';
-      document.getElementById('authPasswordRow').style.display = 'none';
+      byId('authPasswordRow').style.display = 'none';
       authOtpRow.style.display = '';
       authVerifyOtp.style.display = '';
       authOtp.focus();
@@ -682,9 +682,9 @@ export async function initAuth() {
       authHint.textContent = 'Code verified! Please enter your new password.';
       authOtpRow.style.display = 'none';
       authVerifyOtp.style.display = 'none';
-      document.getElementById('authPasswordRow').style.display = '';
-      document.getElementById('authPasswordConfirmRow').style.display = '';
-      document.getElementById('authUpdatePassword').style.display = '';
+      byId('authPasswordRow').style.display = '';
+      byId('authPasswordConfirmRow').style.display = '';
+      byId('authUpdatePassword', HTMLButtonElement).style.display = '';
       authPass.value = '';
       authPassConfirm.value = '';
       authPass.focus();
@@ -693,12 +693,12 @@ export async function initAuth() {
 
   // ── Change password (logged-in) ──────────────────────────────────────────
   authTogglePasswordBtn?.addEventListener('click', () => {
-    document.getElementById('authUpdatePassword').style.display = '';
-    document.getElementById('authPasswordConfirmRow').style.display = '';
-    document.getElementById('authPasswordRow').style.display = '';
+    byId('authUpdatePassword', HTMLButtonElement).style.display = '';
+    byId('authPasswordConfirmRow').style.display = '';
+    byId('authPasswordRow').style.display = '';
     authTogglePasswordBtn.style.display = 'none';
-    document.getElementById('authCurrentPassRow').style.display = 'none';
-    document.getElementById('authUpdateEmail').style.display = 'none';
+    byId('authCurrentPassRow').style.display = 'none';
+    byId('authUpdateEmail', HTMLButtonElement).style.display = 'none';
     authPass.focus();
   });
 
@@ -724,16 +724,16 @@ export async function initAuth() {
     if (!currentUser) return;
     const val = authEmail.value.trim();
     if (val !== currentUser.email) {
-      document.getElementById('authCurrentPassRow').style.display = '';
-      document.getElementById('authUpdateEmail').style.display = '';
-      document.getElementById('authPasswordRow').style.display = 'none';
-      document.getElementById('authPasswordConfirmRow').style.display = 'none';
-      document.getElementById('authUpdatePassword').style.display = 'none';
-      document.getElementById('authTogglePasswordBtn').style.display = 'none';
+      byId('authCurrentPassRow').style.display = '';
+      byId('authUpdateEmail', HTMLButtonElement).style.display = '';
+      byId('authPasswordRow').style.display = 'none';
+      byId('authPasswordConfirmRow').style.display = 'none';
+      byId('authUpdatePassword', HTMLButtonElement).style.display = 'none';
+      byId('authTogglePasswordBtn', HTMLButtonElement).style.display = 'none';
     } else {
-      document.getElementById('authCurrentPassRow').style.display = 'none';
-      document.getElementById('authUpdateEmail').style.display = 'none';
-      document.getElementById('authTogglePasswordBtn').style.display = '';
+      byId('authCurrentPassRow').style.display = 'none';
+      byId('authUpdateEmail', HTMLButtonElement).style.display = 'none';
+      byId('authTogglePasswordBtn', HTMLButtonElement).style.display = '';
     }
   });
 
@@ -742,7 +742,7 @@ export async function initAuth() {
     const password = authCurrentPass.value;
     if (!password) { authHint.textContent = 'Please enter your current password.'; authCurrentPass.focus(); return; }
     authHint.textContent = 'Verifying…';
-    const { error: loginErr } = await supabase.auth.signInWithPassword({ email: currentUser.email, password });
+    const { error: loginErr } = await supabase.auth.signInWithPassword({ email: requireUser().email, password });
     if (loginErr) { authHint.textContent = 'Incorrect password.'; return; }
     authHint.textContent = 'Updating email…';
     const { error } = await supabase.auth.updateUser({ email: newEmail }, { emailRedirectTo: window.location.href });
@@ -812,7 +812,7 @@ function resetToEmailStep() {
   authModalSubtitle && (authModalSubtitle.textContent = '');
   authHint.textContent = '';
   show(document.getElementById('authSocial'));
-  document.getElementById('authPasskeyBtn').hidden = !passkeysSupported;
+  byId('authPasskeyBtn', HTMLButtonElement).hidden = !passkeysSupported;
   hide(document.getElementById('authPasskeyHelp'));
   offerPasskeyAutofill();
   show(document.getElementById('authLegal'));
@@ -826,12 +826,12 @@ function resetToEmailStep() {
   // Show email row, hide rest
   const emailEl = byId('authEmail', HTMLInputElement);
   if (emailEl) { emailEl.readOnly = false; emailEl.style.opacity = ''; }
-  document.getElementById('authEmailRow').style.display = '';
-  document.getElementById('authPasswordRow').style.display = 'none';
-  document.getElementById('authPasswordConfirmRow').style.display = 'none';
-  document.getElementById('authFirstNameRow').style.display = 'none';
-  document.getElementById('authLastNameRow').style.display = 'none';
-  document.getElementById('authTosRow').style.display = 'none';
+  byId('authEmailRow').style.display = '';
+  byId('authPasswordRow').style.display = 'none';
+  byId('authPasswordConfirmRow').style.display = 'none';
+  byId('authFirstNameRow').style.display = 'none';
+  byId('authLastNameRow').style.display = 'none';
+  byId('authTosRow').style.display = 'none';
   if (authForgotPassword) authForgotPassword.style.display = 'none';
   if (authBackBtn) authBackBtn.style.display = 'none';
 
@@ -861,10 +861,10 @@ function showLoginStep(email) {
   // Lock email field
   if (authEmail) authEmail.readOnly = true;
 
-  document.getElementById('authEmailRow').style.display = 'none';
-  document.getElementById('authPasswordRow').style.display = '';
-  document.getElementById('authPasswordConfirmRow').style.display = 'none';
-  document.getElementById('authTosRow').style.display = 'none';
+  byId('authEmailRow').style.display = 'none';
+  byId('authPasswordRow').style.display = '';
+  byId('authPasswordConfirmRow').style.display = 'none';
+  byId('authTosRow').style.display = 'none';
   if (authForgotPassword) authForgotPassword.style.display = '';
   if (authBackBtn) authBackBtn.style.display = '';
 
@@ -897,11 +897,11 @@ function showSignupStep(email) {
   // Lock email field
   if (authEmail) authEmail.readOnly = true;
 
-  document.getElementById('authEmailRow').style.display = 'none';
-  document.getElementById('authPasswordRow').style.display = '';
-  document.getElementById('authPasswordConfirmRow').style.display = '';
-  document.getElementById('authFirstNameRow').style.display = '';
-  document.getElementById('authLastNameRow').style.display = '';
+  byId('authEmailRow').style.display = 'none';
+  byId('authPasswordRow').style.display = '';
+  byId('authPasswordConfirmRow').style.display = '';
+  byId('authFirstNameRow').style.display = '';
+  byId('authLastNameRow').style.display = '';
   if (tosRow) { tosRow.style.display = 'flex'; }
   if (tosCheckbox) tosCheckbox.checked = false;
   if (authForgotPassword) authForgotPassword.style.display = 'none';

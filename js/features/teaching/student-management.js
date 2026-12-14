@@ -9,7 +9,7 @@
  * - Token flow: student arrives via ?invite=TOKEN → auto-accepted after login.
  */
 
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -193,7 +193,7 @@ async function loadAllSessions() {
   const { data, error } = await supabase
     .from('student_sessions')
     .select('id, student_id, count, completed')
-    .eq('teacher_id', currentUser.id)
+    .eq('teacher_id', requireUser().id)
     .order('created_at', { ascending: true });
   if (error) throw error;
   // Group by student_id
@@ -348,7 +348,7 @@ async function loadInviteCourses(body) {
   const { data, error } = await supabase
     .from('courses')
     .select('id, title')
-    .eq('owner_id', currentUser.id)
+    .eq('owner_id', requireUser().id)
     .order('title');
   if (error || !data?.length) {
     listEl.innerHTML = '<span class="stmgmt-invite-courses-empty">No courses yet.</span>';
@@ -415,7 +415,7 @@ async function fetchSessionGroups(studentId) {
   const { data, error } = await supabase
     .from('student_sessions')
     .select('id, count, completed')
-    .eq('teacher_id', currentUser.id)
+    .eq('teacher_id', requireUser().id)
     .eq('student_id', studentId)
     .order('created_at', { ascending: true });
   if (error) throw error;
@@ -505,7 +505,7 @@ async function renderSessions(studentId) {
     const { error } = await supabase
       .from('student_sessions')
       .insert({
-        teacher_id: currentUser.id,
+        teacher_id: requireUser().id,
         student_id: studentId,
         count,
         completed: Array(count).fill(false),
@@ -575,7 +575,7 @@ async function removeStudent(studentId, studentName) {
     .from('teacher_students')
     .delete()
     .eq('student_id', studentId)
-    .eq('teacher_id', currentUser.id);
+    .eq('teacher_id', requireUser().id);
 
   if (error) {
     btn.disabled = false;
@@ -591,7 +591,7 @@ async function removeStudent(studentId, studentName) {
 }
 
 async function loadAndRenderDetail(studentId) {
-  const content = document.getElementById('stmgmtDetailContent');
+  const content = byId('stmgmtDetailContent');
   try {
     const { data, error } = await supabase
       .from('user_lesson_progress')

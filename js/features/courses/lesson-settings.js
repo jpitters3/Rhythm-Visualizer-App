@@ -14,7 +14,7 @@
 
 import { supabase } from '../../core/supabase-client.js';
 import { gridA } from '../../engine/grid-context.js';
-import { currentUser, currentLesson } from '../../core/state.js';
+import { currentUser, currentLesson, requireUser } from '../../core/state.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
 import {
   serializePattern, applyPattern, hasUnsavedChanges, snapshotCurrentState,
@@ -315,7 +315,7 @@ export async function resetLessonSettings(lesson) {
   const { error } = await supabase
     .from('student_lesson_settings')
     .upsert({
-      user_id: currentUser.id,
+      user_id: requireUser().id,
       lesson_id: lesson.id,
       custom_bpm: null,
       custom_pattern_name: null,
@@ -338,7 +338,7 @@ export async function restoreLessonSettings(lesson) {
   const { error } = await supabase
     .from('student_lesson_settings')
     .upsert({
-      user_id: currentUser.id,
+      user_id: requireUser().id,
       lesson_id: lesson.id,
       custom_bpm: row.previous_bpm ?? null,
       custom_pattern_name: row.previous_pattern_name ?? null,

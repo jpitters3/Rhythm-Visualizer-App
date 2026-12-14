@@ -4,10 +4,10 @@
 
 // UI References
 const songLibraryBtn = document.getElementById('songLibraryBtn');
-const songLibraryModal = document.getElementById('songLibraryModal');
+const songLibraryModal = byId('songLibraryModal', HTMLDialogElement);
 const songLibPanel = new Modal(songLibraryModal);
 const closeSongLibBtn = document.getElementById('closeSongLibBtn');
-const songLibraryList = document.getElementById('songLibraryList');
+const songLibraryList = byId('songLibraryList');
 
 // State
 let librarySongs = [];
@@ -24,6 +24,8 @@ import { setBeats, setSubdivision } from '../../engine/noteplayer.js';
 import { migratePatternState } from '../../engine/rhythm-core.js';
 import { getScale } from '../../core/state.js';
 import { currentUser, isAdminUser } from '../../core/state.js';
+import { byId } from '../../core/dom.js';
+
 import { innerLabels } from '../../core/state.js'; // This seems wrong, innerLabels is a getter/state
 import { activeGrid } from '../../engine/grid-context.js'; // We need activeGrid to set innerLabels
 

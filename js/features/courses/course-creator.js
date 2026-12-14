@@ -1,4 +1,4 @@
-import { currentUser, isAdminUser } from '../../core/state.js';
+import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { navigate, getCurrentRoute } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { dbListPatternNames, dbLoadPatternByName, getSavedPatterns, serializePattern } from '../../engine/pattern-crud.js';
@@ -149,11 +149,11 @@ function addLessonToSection(sectionIndex) {
   // If section is already in DOM, append the new lesson directly
   const sectionEl = document.querySelector(`.section-builder[data-sidx="${sectionIndex}"]`);
   if (sectionEl) {
-    const lessonsContainer = sectionEl.querySelector('.lessons-container');
+    const lessonsContainer = qs('.lessons-container', sectionEl);
     // Make sure section is expanded
     if (!lessonsContainer.classList.contains('active')) {
       lessonsContainer.classList.add('active');
-      sectionEl.querySelector('[data-action="toggleSection"]').textContent = '▼';
+      qs('[data-action="toggleSection"]', sectionEl).textContent = '▼';
     }
     // Re-index existing lessons (their lidx data attributes stay valid since we're appending)
     lessonsContainer.appendChild(renderLessonEl(sectionIndex, lIdx));
@@ -361,7 +361,7 @@ function handleCourseCreatorChange(e) {
     const sectionEl = document.querySelector(`.section-builder[data-sidx="${sIdx}"]`);
     if (sectionEl) {
       sectionEl.classList.toggle('is-draft', !isPublished);
-      sectionEl.querySelector('.publish-text').textContent = isPublished ? 'Published' : 'Draft';
+      qs('.publish-text', sectionEl).textContent = isPublished ? 'Published' : 'Draft';
     }
   } else if (field === 'lesson-title') {
     currentCourseData.sections[sIdx].lessons[lIdx].title = target.value;
@@ -479,8 +479,8 @@ function toggleSection(sIdx) {
   const sectionEl = document.querySelector(`.section-builder[data-sidx="${sIdx}"]`);
   if (!sectionEl) return;
 
-  const lessonsContainer = sectionEl.querySelector('.lessons-container');
-  const toggleBtn = sectionEl.querySelector('[data-action="toggleSection"]');
+  const lessonsContainer = qs('.lessons-container', sectionEl);
+  const toggleBtn = qs('[data-action="toggleSection"]', sectionEl);
 
   if (expandedSections.has(sIdx)) {
     expandedSections.delete(sIdx);
@@ -509,8 +509,8 @@ function toggleLesson(sIdx, lIdx) {
   const lessonEl = document.querySelector(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"]`);
   if (!lessonEl) return;
 
-  const content = lessonEl.querySelector('.lesson-content');
-  const toggleBtn = lessonEl.querySelector('.lesson-toggle-btn');
+  const content = qs('.lesson-content', lessonEl);
+  const toggleBtn = qs('.lesson-toggle-btn', lessonEl);
 
   if (expandedLessons.has(key)) {
     expandedLessons.delete(key);
@@ -718,7 +718,7 @@ async function triggerCourseThumbnailUpload() {
 
     try {
       const fileExt = file.name.split('.').pop();
-      const fileName = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const fileName = `${requireUser().id}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
       const { error } = await supabase.storage
         .from('course-thumbnails')
@@ -770,7 +770,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
 
     try {
       const fileExt = file.name.split('.').pop();
-      const fileName = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const fileName = `${requireUser().id}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
       console.log("Uploading video...", fileName);
       // We can't easily show "Uploading..." in the input without triggering a save/render loop if we modified data.
@@ -884,7 +884,7 @@ async function createAssignmentForLesson(sIdx, lIdx) {
     .from('assignments')
     .insert({
       title: title.trim(),
-      created_by: currentUser.id,
+      created_by: requireUser().id,
       lesson_id: lesson.id,
       course_id: currentCourseData.id || null,
       is_published: true,
@@ -1085,7 +1085,7 @@ async function handleCourseSave(shouldClose = true) {
 
   if (!title) {
     await alert("Please enter a course title.");
-    document.getElementById('courseTitle').focus();
+    byId('courseTitle', HTMLInputElement).focus();
     return;
   }
 

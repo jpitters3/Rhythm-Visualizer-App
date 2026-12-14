@@ -6,7 +6,7 @@ import { openLessonSidebar, closeSidebar } from '../courses/courses.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
 import { navigate } from '../../core/router.js';
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
-import { targetEl, qsa, closestEl } from '../../core/dom.js';
+import { targetEl, qsa, closestEl, byId } from '../../core/dom.js';
 
 // State
 let practiceItems = [];
@@ -14,7 +14,7 @@ let practiceItems = [];
 // DOM Elements
 const sidebar = document.getElementById('practiceSidebar');
 const practiceSidePanel = new Sidepanel(sidebar, { onClose: updateBodySidebarClass });
-const container = document.getElementById('practiceList');
+const container = byId('practiceList');
 
 function openPracticeSidebar() {
   setLastSidebarType('practice');

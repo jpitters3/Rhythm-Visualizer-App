@@ -1,5 +1,5 @@
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser, isAdminUser } from '../../core/state.js';
+import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { openAuthModal } from '../../core/auth.js';
 import { openComposerToComposition } from '../composer/song-composer.js';
 import { loadPatternByName, createNewPhrase } from '../studio/controls.js';
@@ -163,7 +163,7 @@ function getOrCreateFolderPicker() {
     folderPickerEl.addEventListener('click', (e) => {
       if (e.target === folderPickerEl) hideFolderPicker();
     });
-    folderPickerEl.querySelector('.lib-picker-close').addEventListener('click', hideFolderPicker);
+    qs('.lib-picker-close', folderPickerEl).addEventListener('click', hideFolderPicker);
   }
   return folderPickerEl;
 }
@@ -256,7 +256,7 @@ async function renderLibrary() {
         <button class="lib-crumb-root">Library</button>
         <span class="lib-crumb-sep">›</span>
         <span class="lib-crumb-current">${escapeHtml(currentFolderName)}</span>`;
-      breadcrumb.querySelector('.lib-crumb-root').addEventListener('click', () => {
+      qs('.lib-crumb-root', breadcrumb).addEventListener('click', () => {
         currentFolderId = null;
         currentFolderName = null;
         renderLibrary();
@@ -376,7 +376,7 @@ async function fetchItems(tab) {
     q = supabase
       .from('patterns')
       .select('name, data, updated_at, folder_id')
-      .eq('user_id', currentUser.id)
+      .eq('user_id', requireUser().id)
       .not('archived', 'is', true)
       .order('updated_at', { ascending: sortAscending });
     if (searchQuery) q = q.ilike('name', `%${searchQuery}%`);
@@ -397,7 +397,7 @@ async function loadSharedWithMe(grid, seq) {
   let q = supabase
     .from('patterns')
     .select('name, data, updated_at')
-    .eq('user_id', currentUser.id)
+    .eq('user_id', requireUser().id)
     .eq('source', 'shared')
     .not('archived', 'is', true)
     .order('updated_at', { ascending: sortAscending });
@@ -433,7 +433,7 @@ async function loadArchive(grid, seq) {
     supabase
       .from('patterns')
       .select('name, data, updated_at')
-      .eq('user_id', currentUser.id)
+      .eq('user_id', requireUser().id)
       .eq('archived', true)
       .order('updated_at', { ascending: sortAscending }),
     supabase
@@ -507,7 +507,7 @@ function buildPhraseMenuItems(row) {
     {
       label: 'Move…',
       action: () => showFolderPicker('phrases', async (folderId) => {
-        await supabase.from('patterns').update({ folder_id: folderId }).eq('name', row.name).eq('user_id', currentUser.id);
+        await supabase.from('patterns').update({ folder_id: folderId }).eq('name', row.name).eq('user_id', requireUser().id);
         renderLibrary();
       }),
     },
@@ -558,7 +558,7 @@ async function sharePhrase(name, patternData) {
   const { data: existing } = await supabase
     .from('shared_patterns')
     .select('share_id')
-    .eq('user_id', currentUser.id)
+    .eq('user_id', requireUser().id)
     .eq('name', name)
     .maybeSingle();
 
@@ -567,7 +567,7 @@ async function sharePhrase(name, patternData) {
   const { error } = await supabase
     .from('shared_patterns')
     .upsert({
-      user_id: currentUser.id,
+      user_id: requireUser().id,
       name,
       pattern_json: patternData,
       share_id: shareId,
@@ -718,7 +718,7 @@ function buildFolderCard(folder, itemCount, tab) {
     } catch { }
   });
 
-  card.querySelector('.lib-menu-btn').addEventListener('click', (e) => {
+  qs('.lib-menu-btn', card).addEventListener('click', (e) => {
     e.stopPropagation();
     showContextMenu(e.currentTarget, [
       { label: 'Rename', action: () => promptRenameFolder(folder.id, folder.name) },
@@ -733,7 +733,7 @@ async function moveItemToFolder(payload, folderId) {
   if (!payload) return;
   const { tab, patternName, compositionId } = payload;
   if (tab === 'phrases' && patternName) {
-    await supabase.from('patterns').update({ folder_id: folderId }).eq('name', patternName).eq('user_id', currentUser.id);
+    await supabase.from('patterns').update({ folder_id: folderId }).eq('name', patternName).eq('user_id', requireUser().id);
   } else if (tab === 'compositions' && compositionId) {
     await supabase.from('compositions').update({ folder_id: folderId }).eq('id', compositionId);
   }
@@ -744,7 +744,7 @@ function promptNewFolder() {
   const name = window.prompt('New folder name:');
   if (!name?.trim()) return;
   supabase.from('library_folders').insert({
-    user_id: currentUser.id,
+    user_id: requireUser().id,
     name: name.trim(),
     tab: currentTab,
     parent_id: currentFolderId,
@@ -838,7 +838,7 @@ async function loadClips(grid, seq) {
   const { data: clips, error } = await supabase
     .from('clips')
     .select('id, title, audio_url, duration_secs, created_at')
-    .eq('user_id', currentUser.id)
+    .eq('user_id', requireUser().id)
     .order('created_at', { ascending: false });
   if (seq !== renderSeq) return;
 
@@ -862,7 +862,7 @@ function renderClips(grid, clips) {
   `;
   grid.appendChild(toolbar);
 
-  toolbar.querySelector('#clipsRecordBtn').addEventListener('click', () => {
+  qs('#clipsRecordBtn', toolbar, HTMLButtonElement).addEventListener('click', () => {
     if (clipIsRecording) {
       stopClipRecording();
     } else {
@@ -903,9 +903,9 @@ function buildClipRow(clip) {
     <button class="lib-menu-btn clip-menu-btn" title="More options">&#8943;</button>
   `;
 
-  row.querySelector('.clip-play-btn').addEventListener('click', () => playClip(clip, row));
+  qs('.clip-play-btn', row).addEventListener('click', () => playClip(clip, row));
 
-  row.querySelector('.clip-menu-btn').addEventListener('click', (e) => {
+  qs('.clip-menu-btn', row).addEventListener('click', (e) => {
     e.stopPropagation();
     showContextMenu(e.currentTarget, [
       // Chord listen is admin-only until it ships

@@ -1,12 +1,12 @@
 import { escapeHtml } from '../../core/utils.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
 import { addToPractice } from '../practice/practice.js';
 import { applyPattern, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { releaseOpenPhrase } from '../studio/controls.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { navigate } from '../../core/router.js';
-import { qsa } from '../../core/dom.js';
+import { qsa, qs } from '../../core/dom.js';
 
 // Community Feed Logic
 
@@ -177,7 +177,7 @@ function renderPatternsFeed(patterns) {
               </div>
           `;
 
-    const playBtn = card.querySelector('.play-pattern-btn');
+    const playBtn = qs('.play-pattern-btn', card);
     playBtn.addEventListener('click', () => {
       loadPatternFromFeed(p.pattern_json, p.name);
     });
@@ -189,7 +189,7 @@ function renderPatternsFeed(patterns) {
       setTimeout(() => pracBtn.textContent = '➕ Add to Plan', 2000);
     });
 
-    const likeBtn = card.querySelector('.like-btn');
+    const likeBtn = qs('.like-btn', card);
     likeBtn.addEventListener('click', (e) => toggleLike(e, p.id, likeBtn));
 
     if (isOwner) {
@@ -251,7 +251,7 @@ async function deleteSharedPattern(id, cardElement) {
     .from('shared_patterns')
     .delete()
     .eq('id', id)
-    .eq('user_id', currentUser.id);
+    .eq('user_id', requireUser().id);
 
   if (error) {
     console.error('Error deleting pattern:', error);

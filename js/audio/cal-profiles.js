@@ -177,7 +177,7 @@ const profilesModalPanel = () => (profilesModal ??= new Modal(byId('calProfilesM
 function openNameModal(id = null) {
   editingId = id;
   const modal = document.getElementById('cpNameModal');
-  const title = document.getElementById('cpNameModalTitle');
+  const title = byId('cpNameModalTitle');
   const micIn = byId('cpMicInput', HTMLInputElement);
   const locIn = byId('cpLocInput', HTMLInputElement);
   if (!modal) return;
@@ -204,8 +204,8 @@ function closeNameModal() {
 function confirmNameModal() {
   const micName  = byId('cpMicInput', HTMLInputElement).value.trim();
   const location = byId('cpLocInput', HTMLInputElement).value.trim();
-  if (!micName) { document.getElementById('cpMicInput').focus(); return; }
-  if (!location) { document.getElementById('cpLocInput').focus(); return; }
+  if (!micName) { byId('cpMicInput', HTMLInputElement).focus(); return; }
+  if (!location) { byId('cpLocInput', HTMLInputElement).focus(); return; }
 
   if (editingId) {
     renameProfile(editingId, micName, location);

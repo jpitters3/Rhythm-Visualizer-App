@@ -14,6 +14,8 @@ import { turnOffMic } from '../audio/transcription.js';
 import { confirm } from '../ui/alert.js';
 
 import { Modal } from '../ui/modal.js';
+import { byId } from '../core/dom.js';
+
 const SOUND_TAK = 'Tak';
 const SOUND_SLAP = 'Slap';
 const SOUND_GHOST = 'Ghost';
@@ -670,7 +672,7 @@ export function tick(ctx, overrideStep = null, audioTime = null, audioStartTime 
     return;
   } else {
     // Hide if done
-    if (document.getElementById('countdownOverlay').style.display !== 'none') {
+    if (byId('countdownOverlay').style.display !== 'none') {
       hideCountdown();
       if (isCoaching() && !coachingSession.actualStartTime) {
         coachingSession.actualStartTime = Date.now();

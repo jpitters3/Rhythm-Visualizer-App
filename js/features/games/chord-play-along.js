@@ -914,7 +914,7 @@ class ChordPlayAlong {
         </div>
       </div>
     `;
-    backdrop.querySelector('[data-action="close"]').addEventListener('click', () => this.closeProgressModal());
+    qs('[data-action="close"]', backdrop).addEventListener('click', () => this.closeProgressModal());
     document.body.appendChild(backdrop);
     this.progressModalEl = backdrop;
     this.loadProgressInto(backdrop.querySelector('.cpa-progress-body'));
@@ -1120,7 +1120,7 @@ class ChordPlayAlong {
     // .cpa-carousel-viewport is a non-scrolling positioning context for the
     // arrows (absolutely positioned, overlaid on top); .cpa-carousel-track
     // is the actual scroll-snap container underneath them.
-    const track = backdrop.querySelector('.cpa-carousel-track');
+    const track = qs('.cpa-carousel-track', backdrop);
     const dots = qsa('.cpa-carousel-dot', backdrop);
     const arrowLeft = qs('.cpa-carousel-arrow-left', backdrop);
     const arrowRight = qs('.cpa-carousel-arrow-right', backdrop);
@@ -1157,7 +1157,7 @@ class ChordPlayAlong {
       }, 120);
     });
 
-    backdrop.querySelector('[data-action="again"]').addEventListener('click', () => {
+    qs('[data-action="again"]', backdrop).addEventListener('click', () => {
       this.closeSummaryModal();
       // Wipes the last phrase's coach-correct/-timing/-wrong highlighting
       // (and its full round count of measures) back to the same blank
@@ -1171,7 +1171,7 @@ class ChordPlayAlong {
     });
     // Same exit path as the "Back to Games" button — resets to the games
     // hub, the same display the player saw before picking this game.
-    backdrop.querySelector('[data-action="done"]').addEventListener('click', () => {
+    qs('[data-action="done"]', backdrop).addEventListener('click', () => {
       this.closeSummaryModal();
       this.teardown();
       this.onBack?.();

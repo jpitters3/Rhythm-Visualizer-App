@@ -104,8 +104,16 @@ export let freePlay = false;
 export function setFreePlay(on) { freePlay = on; }
 
 // Auth State (Migrated from auth.js/profile.js)
+/** @type {import('@supabase/supabase-js').User | null} */
 export let currentUser = null;
+/** @param {import('@supabase/supabase-js').User | null} u */
 export function setCurrentUser(u) { currentUser = u; }
+
+/** The signed-in user, for code that only runs signed in. Throws if nobody is. */
+export function requireUser() {
+  if (!currentUser) throw new Error('Not signed in');
+  return currentUser;
+}
 
 export function isAdminUser(user) {
   const email = user?.email?.toLowerCase?.() || "";

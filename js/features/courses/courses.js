@@ -1,7 +1,7 @@
 import { alert, prompt } from '../../ui/alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener, toggleLastSidebar } from '../../ui/sidepanel.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentUser, isAdminUser, setCurrentLesson } from '../../core/state.js';
+import { currentUser, isAdminUser, setCurrentLesson, requireUser } from '../../core/state.js';
 import { applyPattern, serializePattern, dbSavePattern, refreshPatternSelect, snapshotCurrentState } from '../../engine/pattern-crud.js';
 import { stop } from '../../engine/noteplayer.js';
 import { supabase } from '../../core/supabase-client.js';
@@ -55,8 +55,8 @@ export async function fetchCourses() {
 
     // 2. Fetch User's Enrolled Courses AND Completed Lessons
     const [enrollRes, progressRes] = await Promise.all([
-      supabase.from('user_courses').select('course_id, is_archived').eq('user_id', currentUser.id),
-      supabase.from('user_lesson_progress').select('lesson_id').eq('user_id', currentUser.id)
+      supabase.from('user_courses').select('course_id, is_archived').eq('user_id', requireUser().id),
+      supabase.from('user_lesson_progress').select('lesson_id').eq('user_id', requireUser().id)
     ]);
 
     const enrolledIds = new Set(enrollRes.data?.filter(e => !e.is_archived).map(e => e.course_id) || []);
@@ -84,7 +84,7 @@ export async function fetchCourses() {
     const isAdmin = isAdminUser(currentUser);
 
     const myCourses = allCoursesData.filter(c => {
-      const isOwner = c.owner_id === currentUser.id;
+      const isOwner = c.owner_id === requireUser().id;
       const isEnrolled = enrolledIds.has(c.id);
       const isArchived = archivedIds.has(c.id);
       const canView = c.is_published || (isOwner && isAdmin);
@@ -905,7 +905,7 @@ function triggerCourseCompletionCelebration(courseTitle) {
     document.body.appendChild(overlay);
   }
 
-  document.getElementById('celCourseTitle').textContent = courseTitle;
+  byId('celCourseTitle').textContent = courseTitle;
   requestAnimationFrame(() => overlay.style.opacity = '1');
 }
 

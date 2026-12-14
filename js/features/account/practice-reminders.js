@@ -5,11 +5,11 @@
 // push, subscribes this device.
 
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { subscribeToPush, isPushSupported } from './push-notifications.js';
-import { qsa, targetEl, byId } from '../../core/dom.js';
+import { qsa, targetEl, byId, qs } from '../../core/dom.js';
 
 const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -96,15 +96,15 @@ function renderList() {
 
   qsa('.reminder-row', list).forEach(row => {
     const id = row.dataset.id;
-    row.querySelector('.reminder-enabled-check').addEventListener('change', (e) => toggleEnabled(id, targetEl(e, HTMLInputElement).checked));
-    row.querySelector('.reminder-edit-btn').addEventListener('click', () => openEditor(reminders.find(r => r.id === id)));
-    row.querySelector('.reminder-delete-btn').addEventListener('click', () => deleteReminder(id));
+    qs('.reminder-enabled-check', row).addEventListener('change', (e) => toggleEnabled(id, targetEl(e, HTMLInputElement).checked));
+    qs('.reminder-edit-btn', row).addEventListener('click', () => openEditor(reminders.find(r => r.id === id)));
+    qs('.reminder-delete-btn', row).addEventListener('click', () => deleteReminder(id));
   });
 }
 
 function showView(view) {
-  document.getElementById('remindersListView').style.display = view === 'list' ? '' : 'none';
-  document.getElementById('reminderEditorView').style.display = view === 'editor' ? '' : 'none';
+  byId('remindersListView').style.display = view === 'list' ? '' : 'none';
+  byId('reminderEditorView').style.display = view === 'editor' ? '' : 'none';
 }
 
 function openEditor(existing) {
@@ -119,7 +119,7 @@ function openEditor(existing) {
   byId('reminderLead', HTMLSelectElement).value = String(existing?.lead_minutes ?? 0);
   byId('reminderNotifyEmail', HTMLInputElement).checked = existing?.notify_email ?? true;
   byId('reminderNotifyPush', HTMLInputElement).checked = existing?.notify_push ?? false;
-  document.getElementById('reminderDeleteInEditorBtn').style.display = existing ? '' : 'none';
+  byId('reminderDeleteInEditorBtn', HTMLButtonElement).style.display = existing ? '' : 'none';
 
   syncDayPills();
   syncFrequencyUI();
@@ -128,7 +128,7 @@ function openEditor(existing) {
 
 function syncFrequencyUI() {
   const isWeekly = byId('reminderFrequency', HTMLSelectElement).value === 'weekly';
-  document.getElementById('reminderDaysRow').style.display = isWeekly ? '' : 'none';
+  byId('reminderDaysRow').style.display = isWeekly ? '' : 'none';
 }
 
 function syncDayPills() {
@@ -158,7 +158,7 @@ async function saveReminder() {
   }
 
   const row = {
-    user_id: currentUser.id,
+    user_id: requireUser().id,
     frequency,
     days_of_week: frequency === 'weekly' ? Array.from(selectedDays).sort() : [],
     time_of_day,

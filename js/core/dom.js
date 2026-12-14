@@ -106,3 +106,15 @@ export function closestEl(el, selector, type) {
   const found = el instanceof Element ? el.closest(selector) : null;
   return checkType(found, type, selector);
 }
+
+/**
+ * canvas.getContext('2d') without the null: it's only null if the canvas already
+ * has a different kind of context, which would be a bug.
+ * @param {HTMLCanvasElement | OffscreenCanvas} canvas
+ * @returns {CanvasRenderingContext2D}
+ */
+export function context2d(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas already has a non-2D context');
+  return /** @type {CanvasRenderingContext2D} */ (ctx);
+}

@@ -26,10 +26,10 @@ export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
   return new Promise(resolve => {
     const modal     = document.getElementById('shareLinkModal');
     const input     = byId('shareLinkInput', HTMLInputElement);
-    const copyBtn   = document.getElementById('shareLinkCopyBtn');
-    const closeBtn  = document.getElementById('shareLinkCloseBtn');
-    const publishBtn = document.getElementById('shareLinkPublishBtn');
-    const subtitle  = document.getElementById('shareLinkSubtitle');
+    const copyBtn   = byId('shareLinkCopyBtn', HTMLButtonElement);
+    const closeBtn  = byId('shareLinkCloseBtn', HTMLButtonElement);
+    const publishBtn = byId('shareLinkPublishBtn', HTMLButtonElement);
+    const subtitle  = byId('shareLinkSubtitle');
     if (!modal) { resolve(); return; }
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -212,7 +212,7 @@ let viewingShared = false;
 let sharedMeta = { shareId: null, name: null };
 
 const sharedBanner = document.getElementById('sharedBanner');
-const sharedBannerSub = document.getElementById('sharedBannerSub');
+const sharedBannerSub = byId('sharedBannerSub');
 const sharedSaveCopyBtn = document.getElementById('sharedSaveCopyBtn');
 const sharedExitBtn = document.getElementById('sharedExitBtn');
 

@@ -8,6 +8,7 @@ import { setChordHighlight, getPitchPositionMap } from '../handpan/handpanmap.js
 import { annotatePlayability } from '../../engine/chord-playability.js';
 import { getAllCurrentNotes, highlightChordNotes, playChordNotes, notesToLabels } from './chord-playback.js';
 import { createChordShapeDiagramEl, updateChordShapeDiagram } from './chord-shape-diagram.js';
+import { qs } from '../../core/dom.js';
 
 export const CHORD_DRAG_TYPE = 'application/x-panafide-chord';
 
@@ -131,7 +132,7 @@ const ChordUI = (function () {
             `;
 
       // Fav Button Logic
-      const favBtn = chip.querySelector('.chord-fav-btn');
+      const favBtn = qs('.chord-fav-btn', chip);
       favBtn.addEventListener('click', (e) => {
         e.stopPropagation(); // Stop bubbling (don't play/select)
         toggleFavorite(cId);

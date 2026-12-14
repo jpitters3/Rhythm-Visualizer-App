@@ -3,6 +3,8 @@
 // Everything outside the circle comes out transparent. Replaces server-side
 // background removal (remove.bg shut its API down, 2026-12).
 
+import { context2d } from '../../core/dom.js';
+
 const MAX_OUTPUT = 2000; // px across, as js/features/handpan/handpan-photo.js
 
 let els = null;
@@ -40,7 +42,7 @@ function renderCrop(img, { cx, cy, r }) {
   const size = Math.max(1, Math.min(MAX_OUTPUT, Math.round(2 * r)));
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = context2d(canvas);
   ctx.beginPath();
   ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
   ctx.clip();

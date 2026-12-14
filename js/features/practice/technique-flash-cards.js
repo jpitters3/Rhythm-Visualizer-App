@@ -338,7 +338,7 @@ function openSettings() {
   renderSettings();
   settingsPanel.classList.add('open');
   settingsPanel.setAttribute('aria-hidden', 'false');
-  document.getElementById('fcSettingsBtn').classList.add('active');
+  byId('fcSettingsBtn', HTMLButtonElement).classList.add('active');
 }
 
 function closeSettings() {
@@ -535,13 +535,13 @@ async function renderAdminList() {
 
 function openTechEditor(card) {
   editingTechId = card?.id ?? null;
-  document.getElementById('fcTechEditorTitle').textContent = card ? 'Edit Technique' : 'Add Technique';
+  byId('fcTechEditorTitle').textContent = card ? 'Edit Technique' : 'Add Technique';
   byId('fcTechCategory', HTMLInputElement).value = card?.category ?? '';
   byId('fcTechName', HTMLInputElement).value = card?.name ?? '';
   byId('fcTechEnabled', HTMLInputElement).checked = card ? card.is_default_enabled : true;
-  document.getElementById('fcTechDeleteBtn').style.display = card ? '' : 'none';
+  byId('fcTechDeleteBtn', HTMLButtonElement).style.display = card ? '' : 'none';
   techPanel.open();
-  document.getElementById('fcTechName').focus();
+  byId('fcTechName', HTMLInputElement).focus();
 }
 
 function closeTechEditor() {

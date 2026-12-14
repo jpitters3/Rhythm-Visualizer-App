@@ -12,7 +12,7 @@ import { getInversionLabel } from '../../engine/chord-analyzer.js';
 import { getSelectedScaleName } from '../../core/state.js';
 import { confirm } from '../../ui/alert.js';
 import { openChordStage } from './chord-stage.js';
-import { qs } from '../../core/dom.js';
+import { qs, byId } from '../../core/dom.js';
 
 const SLOT_DRAG_TYPE = 'application/x-panafide-slot';
 const SECTION_NAMES = ['Verse A', 'Verse B', 'Chorus', 'Bridge', 'Intro', 'Outro'];
@@ -305,7 +305,7 @@ function renderSection(section) {
     <div class="cs-slots"></div>
   `;
   qs('.cs-section-name', el, HTMLInputElement).value = section.name;
-  const slotsEl = el.querySelector('.cs-slots');
+  const slotsEl = qs('.cs-slots', el);
   section.slots.forEach((chord, i) => slotsEl.appendChild(renderSlot(section, chord, i)));
   if (section.slots.length < MAX_SLOTS) {
     slotsEl.insertAdjacentHTML('beforeend',
@@ -517,8 +517,8 @@ export function initChordPanel() {
     song.title = els.title.value;
     saveSong();
   });
-  document.getElementById('csAddSectionBtn').addEventListener('click', addSection);
-  document.getElementById('csNewSongBtn').addEventListener('click', clearSong);
+  byId('csAddSectionBtn', HTMLButtonElement).addEventListener('click', addSection);
+  byId('csNewSongBtn', HTMLButtonElement).addEventListener('click', clearSong);
   els.playBtn.addEventListener('click', playSong);
   els.sendBtn.addEventListener('click', sendToStudio);
   els.stageBtn.addEventListener('click', () => {

@@ -4,7 +4,7 @@
  * Opens when the logged-in user clicks "Account Settings".
  */
 
-import { currentUser } from '../../core/state.js';
+import { currentUser, requireUser } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { renderNotifSettings } from './notification-settings.js';
@@ -70,7 +70,7 @@ function renderSidebar() {
     <div class="acct-section">
       <div class="acct-section-title">Account</div>
       <div class="acct-email-row">
-        <span class="acct-email-label">${currentUser.email}</span>
+        <span class="acct-email-label">${requireUser().email}</span>
         <button class="acct-link-btn" id="acctChangeEmailBtn">Change</button>
       </div>
       <button class="acct-link-btn" id="acctChangePasswordBtn">Change password</button>

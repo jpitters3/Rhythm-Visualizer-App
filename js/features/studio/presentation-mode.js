@@ -324,7 +324,7 @@ export function initPresentation() {
  */
 function initDashboard() {
   const dashBtn = document.getElementById('dashboardBtn');
-  const closeBtn = document.getElementById('closeDashboardBtn');
+  const closeBtn = byId('closeDashboardBtn', HTMLButtonElement);
   const dashOverlay = document.getElementById('presentationDashboard');
 
   if (!dashBtn || !dashOverlay) return;
