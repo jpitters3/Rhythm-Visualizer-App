@@ -8,7 +8,7 @@
 // the current scale's note label) are the exact functions transcription.js
 // itself uses.
 import { audioIsPaused, openMic as requestMic } from './ios-audio.js';
-import { getAudioCtx } from '../engine/noteplayer.js';
+import { getAudioCtx, requireAudioCtx } from '../engine/noteplayer.js';
 import { autoCorrelate, findClosestScaleNote } from './transcription.js';
 
 const BUFSIZE = 2048;
@@ -71,7 +71,7 @@ async function openMic(audioCtx) {
 
 function loop() {
   if (!analyser) return;
-  const audioCtx = getAudioCtx();
+  const audioCtx = requireAudioCtx();
   analyser.getFloatTimeDomainData(buf);
 
   const pitch = autoCorrelate(buf, audioCtx.sampleRate);

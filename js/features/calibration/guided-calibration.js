@@ -865,11 +865,13 @@ function startDetection(onConfirmed) {
   stableStart = null;
   lastSeenAt  = null;
 
+  if (!audioCtx) return;
+  const sampleRate = audioCtx.sampleRate;
   const freqBuf = new Float32Array(analyser.frequencyBinCount);
 
   function frame() {
     analyser.getFloatFrequencyData(freqBuf);
-    const freq = detectDominantFreq(freqBuf, audioCtx.sampleRate, analyser.fftSize);
+    const freq = detectDominantFreq(freqBuf, sampleRate, analyser.fftSize);
     const now = Date.now();
     const withinGrace = stableKey && lastSeenAt && (now - lastSeenAt) <= GRACE_MS;
 
@@ -879,7 +881,7 @@ function startDetection(onConfirmed) {
 
       if (key === stableKey) {
         lastSeenAt = now;
-        if (now - stableStart >= STABLE_MS) {
+        if (stableStart != null && now - stableStart >= STABLE_MS) {
           stopDetection();
           onConfirmed({ freq, note, octave });
           return;

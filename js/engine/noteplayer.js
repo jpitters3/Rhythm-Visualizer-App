@@ -165,11 +165,12 @@ function getContext() {
   if (!audioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
-    audioCtx = new Ctx();
+    const ctx = new Ctx();
+    audioCtx = ctx;
     // Safari auto-suspends after inactivity: resume so the next note isn't late
-    audioCtx.addEventListener('statechange', () => {
-      if (audioIsPaused(audioCtx) && audioUnlocked) {
-        audioCtx.resume().catch(() => {});
+    ctx.addEventListener('statechange', () => {
+      if (audioIsPaused(ctx) && audioUnlocked) {
+        ctx.resume().catch(() => {});
         audioHardwareReady = false; // re-initializes on the next play
       }
     });
@@ -177,16 +178,23 @@ function getContext() {
   return audioCtx;
 }
 
+// The context, where audio has already started (scheduler, playback, mic)
+export function requireAudioCtx() {
+  if (!audioCtx) throw new Error('Audio has not started');
+  return audioCtx;
+}
+
 export async function ensureAudio() {
   // Resuming needs a real user gesture
-  if (!audioUnlocked || !getContext()) return;
+  const ctx = getContext();
+  if (!audioUnlocked || !ctx) return;
 
   // Resume if suspended or interrupted (including newly created contexts)
-  if (audioIsPaused(audioCtx)) {
-    console.log('[Audio] Resuming paused AudioContext:', audioCtx.state);
+  if (audioIsPaused(ctx)) {
+    console.log('[Audio] Resuming paused AudioContext:', ctx.state);
     reclaimMediaPlayback();
-    return audioCtx.resume()
-      .then(() => console.log('[Audio] AudioContext resumed successfully, state:', audioCtx.state))
+    return ctx.resume()
+      .then(() => console.log('[Audio] AudioContext resumed successfully, state:', ctx.state))
       .catch((err) => console.error('[Audio] Failed to resume AudioContext:', err));
   }
 
@@ -199,7 +207,7 @@ export async function ensureAudio() {
 let watchingInterruptions = false;
 
 function recoverAfterInterruption() {
-  if (!audioUnlocked || !audioIsPaused(audioCtx)) return;
+  if (!audioUnlocked || !audioCtx || !audioIsPaused(audioCtx)) return;
   reclaimMediaPlayback();
   audioHardwareReady = false;
   audioCtx.resume().catch(() => {});
@@ -316,11 +324,12 @@ export async function preloadAudioSamples() {
   return ready;
 }
 async function loadSample(key, url) {
-  if (!getContext()) return;
+  const ctx = getContext();
+  if (!ctx) return;
 
   const res = await fetch(url);
   const arrayBuffer = await res.arrayBuffer();
-  samples[key] = await audioCtx.decodeAudioData(arrayBuffer);
+  samples[key] = await ctx.decodeAudioData(arrayBuffer);
 }
 
 // handpan-audio is a private bucket — no fetchable public URL. Storage's
@@ -330,12 +339,13 @@ async function loadSample(key, url) {
 // time-limited token embedded anywhere — just a normal authenticated
 // request, same as any other Supabase call the app already makes.
 async function loadCustomSample(key, storagePath) {
-  if (!getContext()) return;
+  const ctx = getContext();
+  if (!ctx) return;
 
   const { data: blob, error } = await supabase.storage.from('handpan-audio').download(storagePath);
   if (error) throw error;
   const arrayBuffer = await blob.arrayBuffer();
-  samples[key] = await audioCtx.decodeAudioData(arrayBuffer);
+  samples[key] = await ctx.decodeAudioData(arrayBuffer);
 }
 
 // One note's sample again, e.g. after a new recording of it was saved
@@ -522,7 +532,7 @@ function scheduleAudio(c, step, time) {
   // Capture output latency on the first scheduled note of each playback session.
   // audioCtx is guaranteed non-null here since the scheduler is already running.
   if (c.outputLatency === undefined) {
-    c.outputLatency = audioCtx.outputLatency ?? audioCtx.baseLatency ?? 0;
+    c.outputLatency = requireAudioCtx().outputLatency ?? requireAudioCtx().baseLatency ?? 0;
   }
 
   // Store the time and step of the note being scheduled for visual sync
@@ -540,7 +550,7 @@ function scheduleAudio(c, step, time) {
   });
 
   // Delay relative to AudioContext time
-  const delay = Math.max(0, time - audioCtx.currentTime + AUDIO_DELAY);
+  const delay = Math.max(0, time - requireAudioCtx().currentTime + AUDIO_DELAY);
 
   // 1. COUNTDOWN
   if (step < 0) {
@@ -602,7 +612,7 @@ const LOOKAHEAD_INTERVAL_MS = 25;
 
 function audioSchedulerTick(c) {
   if (!c.playing) return;
-  while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+  while (nextNoteTime < requireAudioCtx().currentTime + scheduleAheadTime) {
     // c.loopPlayback === false: a one-shot phrase reached its last step —
     // stop scheduling instead of wrapping into step 0 again (nextNote()'s
     // own wrap is unconditional). The caller is expected to call stop()
@@ -618,7 +628,7 @@ function audioSchedulerTick(c) {
 function visualLoop(c) {
   if (!c.playing) return;
 
-  const currentTime = audioCtx.currentTime;
+  const currentTime = requireAudioCtx().currentTime;
   while (visualQueue.length > 0 && visualQueue[0].time <= currentTime) {
     const job = visualQueue.shift();
     tick(job.ctx, job.step, job.time, job.audioStartTime);
@@ -878,7 +888,7 @@ export function playSample(key) {
   gain.gain.exponentialRampToValueAtTime(targetVol, t + 0.005);
 
   // Tiny fade out (prevents click)
-  const dur = src.buffer.duration;
+  const dur = buffer.duration;
   gain.gain.setValueAtTime(targetVol, t + Math.max(0, dur - 0.02));
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
@@ -963,13 +973,14 @@ export function playNoteSample(n, delay = 0) {
 }
 
 function scheduleNoteSample(n, buffer, delay) {
-  const src = audioCtx.createBufferSource();
-  const gain = audioCtx.createGain();
+  const ac = requireAudioCtx();
+  const src = ac.createBufferSource();
+  const gain = ac.createGain();
 
   src.buffer = buffer;
 
   const targetVol = Math.max(0.0001, volInstrument || 1.0);
-  const startTime = audioCtx.currentTime + (isFinite(delay) ? delay : 0);
+  const startTime = ac.currentTime + (isFinite(delay) ? delay : 0);
 
   if (!isFinite(targetVol) || !isFinite(startTime)) {
     console.error('[Audio] Non-finite value in scheduleNoteSample:', { targetVol, startTime, delay });
@@ -979,7 +990,7 @@ function scheduleNoteSample(n, buffer, delay) {
   gain.gain.setValueAtTime(targetVol, startTime);
 
   src.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(ac.destination);
   src.start(startTime);
 }
 
@@ -1011,7 +1022,7 @@ export async function start(ctx, isSync = true, skipCountdown = false, fromStep 
 
   // Init Scheduler
   const secondsPerBeat = intervalMs(c) / 1000;
-  nextNoteTime = audioCtx.currentTime;
+  nextNoteTime = requireAudioCtx().currentTime;
 
   // audioStartTime is when step 0 plays (or would have, when starting
   // mid-phrase), as nextNote() assumes on every loop.

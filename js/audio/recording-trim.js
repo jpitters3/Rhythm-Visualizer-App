@@ -295,6 +295,7 @@ function encodeWav(audioBuffer) {
 
 // ── Apply (destructive) ────────────────────────────────────────────────────
 async function applyTrim() {
+  if (!buffer) return;
   const applyBtn = byId('trimApplyBtn', HTMLButtonElement);
   if (applyBtn) { applyBtn.disabled = true; applyBtn.textContent = 'Applying…'; }
 

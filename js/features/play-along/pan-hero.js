@@ -14,7 +14,7 @@ import { getPlaybackPosition, intervalMs, start, stop } from '../../engine/notep
 import { getEffectiveHand } from '../../engine/notegrid.js';
 import { HANDPAN_MAP, resolveTakSlapNote } from '../handpan/handpanmap.js';
 import { borrowPan, keepPerimeterFace, measurePanBoxes, tonefieldScreenPos } from '../handpan/pinned-pan.js';
-import { show, hide } from '../../core/dom.js';
+import { show, hide, context2d } from '../../core/dom.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 
@@ -33,8 +33,8 @@ let lastDrawTs = 0;
 let overlayEl = /** @type {any} */ (null);
 /** @type {HTMLCanvasElement} */
 let canvas = /** @type {any} */ (null);
-/** @type {CanvasRenderingContext2D | null} */
-let cctx = null;
+/** @type {CanvasRenderingContext2D} */
+let cctx = /** @type {any} */ (null);
 /** @type {HTMLDivElement} */
 let panHost = /** @type {any} */ (null);
 /** @type {HTMLDivElement} */
@@ -74,7 +74,7 @@ function ensureDom() {
 
   canvas = document.createElement('canvas');
   canvas.id = 'panHeroCanvas';
-  cctx = canvas.getContext('2d');
+  cctx = context2d(canvas);
 
   panHost = document.createElement('div');
   panHost.id = 'panHeroPanHost';

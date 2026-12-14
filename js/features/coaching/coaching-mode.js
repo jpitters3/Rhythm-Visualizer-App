@@ -18,7 +18,7 @@ import { closeSidebar } from '../courses/courses.js';
 import { alert } from '../../ui/alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
-import { targetEl, qsa, qs, byId } from '../../core/dom.js';
+import { targetEl, qsa, qs, byId, closestEl } from '../../core/dom.js';
 
 import { Modal } from '../../ui/modal.js';
 // Session state
@@ -889,11 +889,12 @@ function populateResultsSidebar() {
 
       // Add listener for sidebar tips
       sidebarCoachingTipsContainer.onclick = (e) => {
-        if (e.target.matches('button[data-action="CALIBRATE"]')) {
-          const val = parseInt(e.target.dataset.value, 10);
+        const btn = closestEl(e.target, 'button[data-action="CALIBRATE"]', HTMLButtonElement);
+        if (btn && btn === e.target) {
+          const val = parseInt(btn.dataset.value ?? '', 10);
           applyCalibration(val);
-          e.target.disabled = true;
-          e.target.textContent = 'Fixed!';
+          btn.disabled = true;
+          btn.textContent = 'Fixed!';
           // Update display if settings tab is open
           const disp = document.getElementById('sidebar-timingOffsetDisplay');
           if (disp) disp.textContent = getTimingOffset() + 'ms';

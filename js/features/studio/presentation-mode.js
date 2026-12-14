@@ -7,7 +7,7 @@ import { TransportRegistry } from '../../engine/transport-ui.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { HANDPAN_MAP } from '../handpan/handpanmap.js';
 import { VIDEO_BACKGROUNDS } from './background-list.js';
-import { byId, targetEl, qs } from '../../core/dom.js';
+import { byId, targetEl, qs, context2d } from '../../core/dom.js';
 
 export const PRESENT_KEY = 'groovepan_presentation_mode';
 export const PRESENT_MODE_KEY = 'groovepan_presentation_mode_view';
@@ -20,8 +20,8 @@ let presentBtn, exitPresent;
 let presentationViewMode = localStorage.getItem(PRESENT_MODE_KEY) || 'measure'; // Default to measure for consistency
 /** @type {HTMLCanvasElement} */
 let streamCanvas = /** @type {any} */ (null);
-/** @type {CanvasRenderingContext2D | null} */
-let streamCtx = null;
+/** @type {CanvasRenderingContext2D} */
+let streamCtx = /** @type {any} */ (null);
 let globalFallbackWarned = false;
 
 // Dashboard State & Aesthetics
@@ -704,7 +704,7 @@ function ensureStreamCanvasReady() {
     streamCanvas = document.createElement('canvas');
     streamCanvas.id = 'stream-canvas';
     streamContainer.appendChild(streamCanvas);
-    streamCtx = streamCanvas.getContext('2d');
+    streamCtx = context2d(streamCanvas);
   }
 }
 

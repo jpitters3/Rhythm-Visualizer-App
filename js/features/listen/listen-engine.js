@@ -9,7 +9,7 @@
 // While it rings, its other octaves are ignored unless clearly struck. Multi-note
 // (beta) instead counts everything heard in the strike.
 import { audioIsPaused, openMic as requestMic } from '../../audio/ios-audio.js';
-import { getAudioCtx } from '../../engine/noteplayer.js';
+import { getAudioCtx, requireAudioCtx } from '../../engine/noteplayer.js';
 import { autoCorrelate, findClosestScaleNote } from '../../audio/transcription.js';
 import { getScale } from '../../core/state.js';
 import { parseNoteName } from '../../audio/voice-commands.js';
@@ -188,7 +188,7 @@ function readSpectrum() {
 // The loudest bin (dB) in a note's band, and whether it's a peak of its own
 // rather than the slope of a louder note a semitone away
 function band(spectrum, freq) {
-  const binHz = getAudioCtx().sampleRate / SPECTRUM_SIZE;
+  const binHz = requireAudioCtx().sampleRate / SPECTRUM_SIZE;
   const lo = Math.max(1, Math.floor((freq * (1 - BAND)) / binHz));
   const hi = Math.min(spectrum.length - 2, Math.ceil((freq * (1 + BAND)) / binHz));
   let at = lo;
@@ -266,7 +266,7 @@ function judgeCandidate(nowMs, rms) {
 
 function loop() {
   if (!analyser) return;
-  const audioCtx = getAudioCtx();
+  const audioCtx = requireAudioCtx();
   analyser.getFloatTimeDomainData(buf);
   const nowMs = audioCtx.currentTime * 1000;
   const rms = frameRms();
@@ -316,7 +316,7 @@ function loop() {
 // handlers: { onNote(label, ms), onCue(ms), onLevel(rms), onSound({ at, freq, label }) }; times are on the
 // AudioContext clock (ms). Resolves false if the mic can't be opened.
 function attach(source, nextHandlers) {
-  const audioCtx = getAudioCtx();
+  const audioCtx = requireAudioCtx();
   sourceNode = source;
   analyser = audioCtx.createAnalyser();
   analyser.fftSize = BUFSIZE;

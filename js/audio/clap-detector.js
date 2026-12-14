@@ -5,7 +5,7 @@
 // fight over the same grid. This keeps its own mic stream/analyser so the
 // two systems never interact.
 import { audioIsPaused, openMic as requestMic } from './ios-audio.js';
-import { getAudioCtx } from '../engine/noteplayer.js';
+import { getAudioCtx, requireAudioCtx } from '../engine/noteplayer.js';
 
 const BUFSIZE = 2048;
 const buf = new Float32Array(BUFSIZE);
@@ -79,7 +79,7 @@ function highBandEnergy(audioCtx) {
 
 function loop() {
   if (!analyser) return;
-  const audioCtx = getAudioCtx();
+  const audioCtx = requireAudioCtx();
   analyser.getFloatTimeDomainData(buf);
 
   let sum = 0;

@@ -1,5 +1,5 @@
 import { audioIsPaused, openMic } from '../../audio/ios-audio.js';
-import { getAudioCtx, unlockAudio, playNoteByLabel, getVolume, setBeats, setSubdivision } from '../../engine/noteplayer.js';
+import { getAudioCtx, requireAudioCtx, unlockAudio, playNoteByLabel, getVolume, setBeats, setSubdivision } from '../../engine/noteplayer.js';
 import { getScale, isListening, activeGrid } from '../../core/state.js';
 import { turnOffMic, startCountdown } from '../../audio/transcription.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -254,7 +254,7 @@ function findClosestNote(freq) {
 function detectionLoop() {
   if (!isRecording) return;
 
-  const audioCtx = getAudioCtx();
+  const audioCtx = requireAudioCtx();
   frAnalyser.getFloatTimeDomainData(buf);
   const result = autoCorrelate(buf, audioCtx.sampleRate);
 
@@ -307,7 +307,7 @@ async function startRecording() {
 
   try {
     unlockAudio();
-    const audioCtx = getAudioCtx();
+    const audioCtx = requireAudioCtx();
     if (audioIsPaused(audioCtx)) await audioCtx.resume();
 
     frStream = await openMic({
@@ -357,7 +357,7 @@ async function startRecording() {
 function stopRecording() {
   isRecording = false;
   const audioCtx = getAudioCtx();
-  recordDuration = (audioCtx.currentTime - recordStartAudioTime) * 1000;
+  recordDuration = audioCtx ? (audioCtx.currentTime - recordStartAudioTime) * 1000 : 0;
 
   if (frStream) { frStream.getTracks().forEach(t => t.stop()); frStream = null; }
   frAnalyser = null;
@@ -950,7 +950,7 @@ timeline.addEventListener('pointerdown', e => {
 });
 
 document.addEventListener('pointermove', e => {
-  if (!dragEventIds || e.pointerId !== activeDragPointerId) return;
+  if (!dragEventIds || dragAnchorTime == null || e.pointerId !== activeDragPointerId) return;
   const newTime = clientPosToTime(e.clientX, e.clientY);
   const delta = newTime - dragAnchorTime;
   if (Math.abs(delta) > 20) isDragging = true;
@@ -1123,7 +1123,7 @@ async function analyzeFileOffline() {
 async function loadAudioFile(file) {
   try {
     unlockAudio();
-    const audioCtx = getAudioCtx();
+    const audioCtx = requireAudioCtx();
     const arrayBuffer = await file.arrayBuffer();
     frAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
     if (frFileNameEl) {
