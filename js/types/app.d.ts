@@ -31,6 +31,9 @@ export type PhraseState = GridState & {
   tags: string[];
   /** Dual mode only */
   gridB?: GridState;
+  /** Set when saved from a composition (js/features/composer/song-composer.js) */
+  source?: string;
+  composition_id?: string;
 };
 
 export type Profile = Tables<'profiles'>;

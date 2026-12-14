@@ -1020,9 +1020,9 @@ async function setAdminPattern(rhythmId) {
 
   const { error, count } = await supabase
     .from('method_rhythms')
-    .update({ pattern_json: pattern })
-    .eq('id', rhythmId)
-    .select('id', { count: 'exact', head: true });
+    // count goes in update()'s options: .select() takes columns only, so a count asked for there is always null
+    .update({ pattern_json: pattern }, { count: 'exact' })
+    .eq('id', rhythmId);
 
   if (error) {
     alert(`Failed to save: ${error.message}`);

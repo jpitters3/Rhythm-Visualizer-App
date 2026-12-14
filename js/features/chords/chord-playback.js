@@ -86,6 +86,7 @@ export function notesToLabels(notes) {
 // callers decide whether to also write into the Studio grid.
 export function playChordNotes(notes) {
   const labels = notesToLabels(notes);
-  labels.forEach(playNoteByLabel);
+  // Not forEach(playNoteByLabel): it would pass the index as step and the array as delay
+  labels.forEach(label => playNoteByLabel(label));
   return labels;
 }

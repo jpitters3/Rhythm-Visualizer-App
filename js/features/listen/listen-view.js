@@ -13,6 +13,7 @@ export const els = { view: null };
 let replyTimer = null;
 
 // What a chord card does when tapped or edited (set by the page)
+/** @type {{ play: (chord: unknown) => void, edit: (index: number) => void }} */
 export const cardActions = { play: () => {}, edit: () => {} };
 
 function diagram(labels, className = '') {

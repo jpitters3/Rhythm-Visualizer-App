@@ -18,6 +18,7 @@ let librarySongs = [];
 import { alert, confirm } from '../../ui/alert.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { Modal } from '../../ui/modal.js';
+import { supabase } from '../../core/supabase-client.js';
 import { renderAllMeasures, checkCellIsMultiMode } from '../../engine/notegrid.js';
 import { setBeats, setSubdivision } from '../../engine/noteplayer.js';
 import { migratePatternState } from '../../engine/rhythm-core.js';
@@ -40,7 +41,7 @@ if (closeSongLibBtn) {
 }
 
 function openSongLibrary() {
-  if (!supabase1) return;
+  if (!supabase) return;
   songLibPanel.open();
   fetchSongs();
 }
@@ -48,7 +49,7 @@ function openSongLibrary() {
 export async function fetchSongs() {
   songLibraryList.innerHTML = '<div class="loading-spinner">Loading songs...</div>';
 
-  const { data, error } = await supabase1
+  const { data, error } = await supabase
     .from('songs')
     .select('*')
     .order('created_at', { ascending: false });
@@ -210,7 +211,7 @@ async function loadLibrarySong(id) {
 async function deleteSong(id) {
   if (!await confirm("Are you sure you want to delete this song?")) return;
 
-  const { error } = await supabase1
+  const { error } = await supabase
     .from('songs')
     .delete()
     .eq('id', id);

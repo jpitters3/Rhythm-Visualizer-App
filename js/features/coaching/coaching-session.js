@@ -58,7 +58,7 @@ export class CoachingSession {
     this.actualStartTime = null;
     this.noteResults = [];
     this.problemMeasures = [];
-    this.diagnostics = new CoachingDiagnostics(activeGrid);
+    this.diagnostics = new CoachingDiagnostics();
     this._loopObserver = null;
     this.isRealSession = true;
   }

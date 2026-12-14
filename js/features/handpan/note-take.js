@@ -15,6 +15,10 @@ const BITS_PER_SECOND = 256000;
 // change and tick. The caller calls strike() when it hears the note (or right
 // away, when the pitch is already known), or passes strikeRms to have any
 // sound that loud count as the strike.
+/**
+ * @param {MediaStream} stream
+ * @param {{ audioCtx?: AudioContext, onChange?: (take: any) => void, waitMs?: number, strikeRms?: number | null }} [options]
+ */
 export function startNoteTake(stream, { audioCtx, onChange = () => {}, waitMs = WAIT_MS, strikeRms = null } = {}) {
   const mimeType = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
   const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: BITS_PER_SECOND });

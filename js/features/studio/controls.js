@@ -652,6 +652,7 @@ export function initControls() {
     });
   }
 
+  const confirmModal = document.getElementById('confirmModal');
   confirmModal?.addEventListener('click', (e) => {
     if (e.target === confirmModal) closeConfirmModal();
   });
