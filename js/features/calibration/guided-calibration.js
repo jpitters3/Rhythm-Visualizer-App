@@ -64,7 +64,24 @@ const GRACE_MS  = 220;  // brief dropouts/blips shorter than this don't reset th
 
 
 // DOM refs
-let overlay, imageEl, dotsLayer, statusEl, pitchEl, actionsEl, canvasContainer, closeBtn, flipBtn;
+/** @type {HTMLElement} */
+let overlay;
+/** @type {HTMLElement} */
+let imageEl;
+/** @type {HTMLElement} */
+let dotsLayer;
+/** @type {HTMLElement} */
+let statusEl;
+/** @type {HTMLElement} */
+let pitchEl;
+/** @type {HTMLElement} */
+let actionsEl;
+/** @type {HTMLElement} */
+let canvasContainer;
+/** @type {HTMLElement} */
+let closeBtn;
+/** @type {HTMLElement} */
+let flipBtn;
 
 // ── Public API ─────────────────────────────────────────────────────────────────
 

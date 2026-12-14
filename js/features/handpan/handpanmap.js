@@ -26,8 +26,33 @@ import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, clo
 import { byId, targetEl, qs, qsa, closestEl, context2d } from '../../core/dom.js';
 
 // DOM Elements (previously globals)
-let handpanImg, scaleSelect, scaleStatus, handpanColorSelect, showOctaveCheck, showOctaveRow, ghostBtn, ghostBackBtn, ghostFwdBtn, handpanSection, handpanOverlay;
-let handpanWrapBottom, handpanImgBottom, handpanOverlayBottom;
+/** @type {HTMLElement} */
+let handpanImg;
+/** @type {HTMLSelectElement} */
+let scaleSelect;
+/** @type {HTMLElement} */
+let scaleStatus;
+/** @type {HTMLElement} */
+let handpanColorSelect;
+/** @type {HTMLElement} */
+let showOctaveCheck;
+/** @type {HTMLElement} */
+let showOctaveRow;
+/** @type {HTMLElement} */
+let ghostBtn;
+/** @type {HTMLElement} */
+let ghostBackBtn;
+/** @type {HTMLElement} */
+let ghostFwdBtn;
+let handpanSection;
+/** @type {HTMLElement} */
+let handpanOverlay;
+/** @type {HTMLElement} */
+let handpanWrapBottom;
+/** @type {HTMLElement} */
+let handpanImgBottom;
+/** @type {HTMLElement} */
+let handpanOverlayBottom;
 
 /* Mapped to nine-note-handpan-numbered.png */
 const HANDPAN_MAP_SKETCH = {
@@ -582,7 +607,13 @@ function applyHandpanSide() {
 }
 
 // === MY SCALES MANAGEMENT ===
-let myScalesBtn, myScalesModal, myScalesPanel, closeMyScalesBtn, myScalesList;
+let myScalesBtn;
+/** @type {HTMLElement} */
+let myScalesModal;
+let myScalesPanel;
+let closeMyScalesBtn;
+/** @type {HTMLElement} */
+let myScalesList;
 
 function closeMyScalesModal() {
   myScalesPanel.close();
@@ -1654,7 +1685,17 @@ const originalBuild = buildHandpanOverlay;
 
 
 // Settings Toggle
-let hpSettingsToggle, hpSettingsPanel, hpSettingsInitial, hpCreationForm, buildScaleBtn, cancelBuildBtn, saveNewHandpanBtn;
+/** @type {HTMLElement} */
+let hpSettingsToggle;
+/** @type {HTMLElement} */
+let hpSettingsPanel;
+let hpSettingsInitial;
+/** @type {HTMLElement} */
+let hpCreationForm;
+let buildScaleBtn;
+let cancelBuildBtn;
+/** @type {HTMLElement} */
+let saveNewHandpanBtn;
 
 // Camera & AI State
 /** @type {MediaStream | null} */

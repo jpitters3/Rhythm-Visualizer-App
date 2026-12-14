@@ -14,7 +14,10 @@ export const PRESENT_MODE_KEY = 'groovepan_presentation_mode_view';
 
 let lastMeasureIndex = -1;
 
-let presentBtn, exitPresent;
+/** @type {HTMLElement} */
+let presentBtn;
+/** @type {HTMLElement} */
+let exitPresent;
 
 // View State
 let presentationViewMode = localStorage.getItem(PRESENT_MODE_KEY) || 'measure'; // Default to measure for consistency

@@ -8,13 +8,55 @@ let glossaryTerms = [];
 let availableCourses = [];
 
 // DOM Elements - Admin
-let adminModal, adminPanel, openAdminBtn, closeAdminBtn, newTermBtn, saveTermBtn, deleteTermBtn, termListEl, searchInput, saveStatus;
+let adminModal;
+let adminPanel;
+let openAdminBtn;
+/** @type {HTMLElement} */
+let closeAdminBtn;
+/** @type {HTMLElement} */
+let newTermBtn;
+/** @type {HTMLElement} */
+let saveTermBtn;
+/** @type {HTMLElement} */
+let deleteTermBtn;
+/** @type {HTMLElement} */
+let termListEl;
+/** @type {HTMLElement} */
+let searchInput;
+/** @type {HTMLElement} */
+let saveStatus;
 
 // Form Inputs
-let idInput, termInput, defInput, videoInput, courseSelector;
+/** @type {HTMLElement} */
+let idInput;
+/** @type {HTMLElement} */
+let termInput;
+/** @type {HTMLElement} */
+let defInput;
+/** @type {HTMLElement} */
+let videoInput;
+/** @type {HTMLElement} */
+let courseSelector;
 
 // DOM Elements - Viewer
-let viewerModal, viewerPanel, closeViewerBtn, gvTitle, gvDefinition, gvVideoContainer, gvVideoFrame, gvVideoPlayer, gvRelatedCoursesSection, gvRelatedCoursesList;
+let viewerModal;
+let viewerPanel;
+/** @type {HTMLElement} */
+let closeViewerBtn;
+/** @type {HTMLElement} */
+let gvTitle;
+/** @type {HTMLElement} */
+let gvDefinition;
+/** @type {HTMLElement} */
+let gvVideoContainer;
+/** @type {HTMLElement} */
+let gvVideoFrame;
+/** @type {HTMLElement} */
+let gvVideoPlayer;
+/** @type {HTMLElement} */
+let gvRelatedCoursesSection;
+/** @type {HTMLElement} */
+let gvRelatedCoursesList;
 
 export async function initGlossary() {
   // Global event delegation for glossary links

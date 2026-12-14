@@ -46,7 +46,8 @@ const DETECTION_LATENCY_MS = 32;
 
 /** @type {MediaStream | null} */
 let micStream = null;
-let analyser = null;
+/** @type {AnalyserNode} */
+let analyser = /** @type {any} */ (null);
 /** @type {number | null} */
 let rafId = null;
 let onNote = null;

@@ -37,7 +37,9 @@ const PLAN_SECTIONS = [
   },
 ];
 
-let plansModal, plansPanel;
+/** @type {HTMLElement} */
+let plansModal;
+let plansPanel;
 
 export function initPlans({ onUpgrade }) {
   plansModal = document.getElementById('plansModal');

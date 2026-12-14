@@ -9,7 +9,14 @@ import { show, hide } from '../../core/dom.js';
 import { initPlans } from './plans.js';
 import { hasStripeSubscription, openManageSubscription } from './manage-subscription.js';
 
-let upgradeModal, congratsModal, upgradePanel, congratsPanel, congratsText, upgradeTitleText;
+/** @type {HTMLElement} */
+let upgradeModal;
+/** @type {HTMLElement} */
+let congratsModal;
+let upgradePanel;
+let congratsPanel;
+let congratsText;
+let upgradeTitleText;
 
 export function initMonetization() {
     // Late-bound DOM references

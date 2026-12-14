@@ -7,8 +7,24 @@ import { targetEl, byId } from '../../core/dom.js';
 /* POTW Dashboard Logic */
 // State
 let patternsCache = [];
-let modal, potwPanel, statusMsg, patternSelect, dateInput, diffInput, descInput, scheduleBtn;
-let tabs, tabContents;
+let modal;
+let potwPanel;
+/** @type {HTMLElement} */
+let statusMsg;
+/** @type {HTMLElement} */
+let patternSelect;
+/** @type {HTMLElement} */
+let dateInput;
+/** @type {HTMLElement} */
+let diffInput;
+/** @type {HTMLElement} */
+let descInput;
+/** @type {HTMLElement} */
+let scheduleBtn;
+/** @type {NodeListOf<Element>} */
+let tabs;
+/** @type {NodeListOf<Element>} */
+let tabContents;
 
 let editingId = null; // ID of the weekly_pattern being edited
 

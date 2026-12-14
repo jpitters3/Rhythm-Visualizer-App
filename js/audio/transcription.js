@@ -82,7 +82,21 @@ const NOTE_FREQS = {
 };
 
 // --- UI References ---
-let micBtn, micCalBtn, guidedCalBtn, targetNoteDisplay, micCalOverlay, sensValDisplay, meter, calProgressCircle;
+/** @type {HTMLElement} */
+let micBtn;
+/** @type {HTMLElement} */
+let micCalBtn;
+/** @type {HTMLElement} */
+let guidedCalBtn;
+/** @type {HTMLElement} */
+let targetNoteDisplay;
+/** @type {HTMLElement} */
+let micCalOverlay;
+let sensValDisplay;
+/** @type {HTMLElement} */
+let meter;
+/** @type {HTMLElement} */
+let calProgressCircle;
 
 // --- Sync State ---
 let transcriptionIndex = -1;

@@ -9,7 +9,10 @@ import { qsa, byId } from '../../core/dom.js';
 
 const LIVE_STATUSES = ['active', 'canceling', 'paused'];
 
-let modalEl, panel, pauseMonths = 1;
+/** @type {HTMLElement} */
+let modalEl;
+let panel;
+let pauseMonths = 1;
 
 // True for members billed through Stripe, including paused ones whose paid time has run out.
 export function hasStripeSubscription(profile = currentProfile) {

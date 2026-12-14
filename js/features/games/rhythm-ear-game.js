@@ -49,6 +49,7 @@ const LOOKAHEAD_SEC = 0.1;
 const SCHEDULER_MS = 25;
 
 // public/assets/audio/success.mp3, decoded once and reused.
+/** @type {AudioBuffer | null} */
 let successBuffer = null;
 let successLoading = null;
 

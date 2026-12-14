@@ -37,12 +37,41 @@ let metroTimer = null;
 let metroBeat = 0;
 
 // DOM refs
-let overlay, cardInner, cardCategory, cardName, cardFace,
-    deckCountEl, progressBar, toggleBtn, settingsPanel, settingsBody;
-let metroBtn, metroLabel, fcBpmControls, fcBpmValue, disableBtn;
+/** @type {HTMLElement} */
+let overlay;
+/** @type {HTMLElement} */
+let cardInner;
+/** @type {HTMLElement} */
+let cardCategory;
+/** @type {HTMLElement} */
+let cardName;
+/** @type {HTMLElement} */
+let cardFace;
+/** @type {HTMLElement} */
+let deckCountEl;
+/** @type {HTMLElement} */
+let progressBar;
+/** @type {HTMLElement} */
+let toggleBtn;
+/** @type {HTMLElement} */
+let settingsPanel;
+/** @type {HTMLElement} */
+let settingsBody;
+/** @type {HTMLElement} */
+let metroBtn;
+/** @type {HTMLElement} */
+let metroLabel;
+/** @type {HTMLElement} */
+let fcBpmControls;
+/** @type {HTMLElement} */
+let fcBpmValue;
+let disableBtn;
 
 // Admin
-let adminModal, adminBody, techEditorModal;
+let adminModal;
+/** @type {HTMLElement} */
+let adminBody;
+let techEditorModal;
 let adminPanel = null;
 let techPanel = null;
 let editingTechId = null;

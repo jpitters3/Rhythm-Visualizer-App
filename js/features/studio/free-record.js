@@ -38,7 +38,9 @@ const NOTE_FREQS = {
 // --- State ---
 /** @type {MediaStream | null} */
 let frStream = null;
-let frAnalyser = null;
+/** @type {AnalyserNode} */
+let frAnalyser = /** @type {any} */ (null);
+/** @type {AudioBuffer | null} */
 let frAudioBuffer = null;   // decoded AudioBuffer when a file is loaded
 let isRecording = false;
 let recordStartAudioTime = 0; // AudioContext.currentTime at recording start
@@ -999,6 +1001,8 @@ document.addEventListener('pointercancel', e => {
 const FILE_CLARITY_THRESHOLD = 0.72; // vs mic's 0.85
 
 async function analyzeFileOffline() {
+  const buffer = frAudioBuffer;
+  if (!buffer) return;
   events = [];
   selectedIds.clear();
   lastSelectedId = null;
@@ -1016,14 +1020,14 @@ async function analyzeFileOffline() {
   // Let the browser paint the "Analyzing…" state before the sync work begins.
   await new Promise(r => setTimeout(r, 30));
 
-  const sampleRate = frAudioBuffer.sampleRate;
-  const len = frAudioBuffer.length;
-  const numCh = frAudioBuffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const len = buffer.length;
+  const numCh = buffer.numberOfChannels;
 
   // Mix all channels to mono.
   const mono = new Float32Array(len);
   for (let c = 0; c < numCh; c++) {
-    const ch = frAudioBuffer.getChannelData(c);
+    const ch = buffer.getChannelData(c);
     for (let i = 0; i < len; i++) mono[i] += ch[i] / numCh;
   }
 

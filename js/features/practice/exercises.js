@@ -19,11 +19,48 @@ let editorPatternJson = null;
 let bpmSaveTimer = null;
 
 // ── DOM refs ───────────────────────────────────────────────────────────────
-let modal, modalTitle, modalVideo, modalDesc, modalStudioBtn, modalStatusBtns;
-let bpmValueEl, bpmMinusBtn, bpmPlusBtn, bpmCheckBtn;
-let editorModal, editorTitle, editorCategory, editorName, editorDesc,
-    editorVideo, editorPhraseInput, editorPhraseDropdown, editorPhraseClearX,
-    editorPatternStatus, editorClearPatternBtn, editorDeleteBtn, editorCategoryList;
+let modal;
+/** @type {HTMLElement} */
+let modalTitle;
+/** @type {HTMLElement} */
+let modalVideo;
+/** @type {HTMLElement} */
+let modalDesc;
+/** @type {HTMLElement} */
+let modalStudioBtn;
+/** @type {NodeListOf<HTMLElement>} */
+let modalStatusBtns;
+/** @type {HTMLElement} */
+let bpmValueEl;
+let bpmMinusBtn;
+let bpmPlusBtn;
+/** @type {HTMLElement} */
+let bpmCheckBtn;
+let editorModal;
+/** @type {HTMLElement} */
+let editorTitle;
+/** @type {HTMLElement} */
+let editorCategory;
+/** @type {HTMLElement} */
+let editorName;
+/** @type {HTMLElement} */
+let editorDesc;
+/** @type {HTMLElement} */
+let editorVideo;
+/** @type {HTMLElement} */
+let editorPhraseInput;
+/** @type {HTMLElement} */
+let editorPhraseDropdown;
+/** @type {HTMLElement} */
+let editorPhraseClearX;
+/** @type {HTMLElement} */
+let editorPatternStatus;
+/** @type {HTMLElement} */
+let editorClearPatternBtn;
+/** @type {HTMLElement} */
+let editorDeleteBtn;
+/** @type {HTMLElement} */
+let editorCategoryList;
 let selectedPhraseName = null;
 let detailPanel = null;
 let editorPanel = null;

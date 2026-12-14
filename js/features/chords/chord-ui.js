@@ -17,7 +17,10 @@ const ChordUI = (function () {
   let currentChords = [];
   let favoriteChords = new Set();
   const FAV_KEY = 'groovepan_favorite_chords';
-  let list, countLabel;
+  /** @type {HTMLElement} */
+  let list;
+  /** @type {HTMLElement} */
+  let countLabel;
   let addHandler = null;
 
   function init() {

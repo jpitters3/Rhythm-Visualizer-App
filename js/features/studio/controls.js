@@ -28,7 +28,21 @@ import { autoSaveHandles, flushAutoSave } from '../../engine/autosave.js';
 import { byId, qsa, targetEl, qs } from '../../core/dom.js';
 
 // Global references assigned in initControls
-let patternSelect, handBtn, presentBtn, exitPresent, micBtn, saveBtn, renameBtn, deleteBtn, exportBtn, navDashboardBtn, importBtn, loadBtn;
+/** @type {HTMLElement} */
+let patternSelect;
+/** @type {HTMLElement} */
+let handBtn;
+let presentBtn;
+let exitPresent;
+/** @type {HTMLElement} */
+let micBtn;
+let saveBtn;
+let renameBtn;
+let deleteBtn;
+let exportBtn;
+let navDashboardBtn;
+let importBtn;
+let loadBtn;
 
 /**
  * @deprecated Use alert, confirm, prompt from ./alert.js instead
