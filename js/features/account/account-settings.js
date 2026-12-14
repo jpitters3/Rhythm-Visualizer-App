@@ -23,9 +23,9 @@ const ACCENT_CHOICES = [
 ];
 
 /** @type {HTMLElement} */
-let sidebarEl = /** @type {any} */ (null);
+let sidebarEl;
 /** @type {HTMLElement} */
-let backdropEl = /** @type {any} */ (null);
+let backdropEl;
 
 // ===== INIT =====
 

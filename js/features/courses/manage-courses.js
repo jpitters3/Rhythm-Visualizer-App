@@ -25,7 +25,7 @@ const FILTERS = [
 ];
 
 /** @type {HTMLElement} */
-let view = /** @type {any} */ (null);
+let view;
 let tab = 'courses';
 let courses = null; // compareCourses rows (see course-sync/plan.ts)
 let loading = false;
@@ -234,10 +234,22 @@ function rowHtml(c) {
     </li>`;
 }
 
-const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const btn = (/** @type {string} */ act, /** @type {string} */ label, primary = false) =>
+/**
+ * @param {number} n
+ * @param {string} word
+ */
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/**
+ * @param {string} act
+ * @param {string} label
+ */
+const btn = (act, label, primary = false) =>
   `<button type="button" class="mc-btn${primary ? ' mc-btn-primary' : ''}" data-act="${act}">${label}</button>`;
-const link = (/** @type {string} */ href, /** @type {string} */ label, primary = false) =>
+/**
+ * @param {string} href
+ * @param {string} label
+ */
+const link = (href, label, primary = false) =>
   `<a class="mc-btn${primary ? ' mc-btn-primary' : ''}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${label}</a>`;
 
 /** @param {string} message */

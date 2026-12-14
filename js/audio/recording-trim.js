@@ -18,8 +18,8 @@ let duration   = 0;
 let buffer     = null;   // AudioBuffer — waveform + rendering
 /** @type {string | null} */
 let dragging   = null;   // 'start' | 'end'
-/** @type {HTMLAudioElement} */
-let preview    = /** @type {any} */ (null);   // HTMLAudioElement for preview
+/** @type {HTMLAudioElement | null} */
+let preview = null;   // HTMLAudioElement for preview
 /** @type {number | null} */
 let previewRaf = null;   // rAF handle for playhead animation
 /** @type {string | null} */
@@ -289,7 +289,11 @@ function encodeWav(audioBuffer) {
   const buf  = new ArrayBuffer(44 + dataSize);
   const view = new DataView(buf);
 
-  const str = (/** @type {number} */ off, /** @type {string} */ s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  /**
+   * @param {number} off
+   * @param {string} s
+   */
+  const str = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
 
   str(0,  'RIFF');
   view.setUint32(4,  36 + dataSize, true);

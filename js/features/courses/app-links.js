@@ -26,7 +26,8 @@ export function appLinkChoices() {
   ];
 }
 
-export const isPickedLink = (/** @type {string} */ link) =>
+/** @param {string} link */
+export const isPickedLink = (link) =>
   appLinkChoices().some(group => group.options.some(o => o.value === link));
 
 // A typed link must stay inside Panafide: '#route', '/path', or a panafide.com

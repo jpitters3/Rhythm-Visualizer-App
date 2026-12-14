@@ -1,10 +1,12 @@
 // Calibrate's note strip under the pan: one chip per note in the view, a mic
 // once it plays your own recording, and Next note walking it.
 import { escapeHtml } from '../../core/utils.js';
+/** @typedef {import('../../types/app').Tonefield} Tonefield */
 
 const MIC_ICON = '<svg class="cal-chip-mic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
 // "Ding · top", "Note 4 · bottom"
+/** @param {Tonefield} tf */
 export function noteLabel(tf) {
   const side = tf.side === 'bottom' ? 'bottom' : 'top';
   if (tf.assignedNumber === 'Ding') return `Ding · ${side}`;
@@ -12,16 +14,21 @@ export function noteLabel(tf) {
 }
 
 // The notes in the view: top then bottom (Bottom: bottom only), Ding first, then by number
-/** @param {string} view */
+/**
+ * @param {Tonefield[]} noteMap
+ * @param {string} view
+ */
 export function stripNotes(noteMap, view) {
   const rank = (tf) => (tf.assignedNumber === 'Ding' ? -1 : parseInt(tf.assignedNumber) || Infinity);
-  const sideNotes = (/** @type {string} */ side) => noteMap.filter(tf => (tf.side || 'top') === side).sort((a, b) => rank(a) - rank(b));
+  /** @param {string} side */
+  const sideNotes = (side) => noteMap.filter(tf => (tf.side || 'top') === side).sort((a, b) => rank(a) - rank(b));
   return view === 'bottom' ? sideNotes('bottom') : [...sideNotes('top'), ...sideNotes('bottom')];
 }
 
 // The chips as HTML. `interactive: false` gives a read-only list (the setup wizard's summary).
+/** @param {Tonefield[]} notes */
 export function stripHtml(notes, { view, selectedId = null, interactive = true }) {
-  return notes.map((tf, /** @type {number} */ i) => {
+  return notes.map((tf, i) => {
     const divider = view === 'merged' && tf.side === 'bottom' && notes[i - 1]?.side !== 'bottom'
       ? `<span class="cal-strip-divider cal-wide-only"${interactive ? '' : ' role="listitem"'}>Bottom</span>` : '';
     const pitch = `${tf.note}${tf.octave}`;

@@ -33,10 +33,10 @@ const PROGRESS_STEPS = [
 // same relocate/restore shape js/features/games/chord-wheel-game.js uses for #handpanWrap.
 /** @param {string} elementId */
 function createRelocatableMount(elementId) {
-  /** @type {ParentNode} */
-  let origParent = /** @type {any} */ (null);
-  /** @type {ChildNode} */
-  let origNextSibling = /** @type {any} */ (null);
+  /** @type {ParentNode | null} */
+  let origParent = null;
+  /** @type {ChildNode | null} */
+  let origNextSibling = null;
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);

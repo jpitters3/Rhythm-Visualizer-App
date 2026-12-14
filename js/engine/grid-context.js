@@ -24,6 +24,7 @@ export class GridContext {
     this.subdivision = getSubdivision(); // e.g. 2 → 8th notes
 
     // State
+    /** @type {import('../types/app').StepLabel[]} */
     this.innerLabels = Array(this.stepsPerMeasure).fill('');
     this.innerHands = Array(this.stepsPerMeasure).fill(null);
     this.innerFlams = Array(this.stepsPerMeasure).fill('');

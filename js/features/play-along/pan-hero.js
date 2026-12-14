@@ -30,15 +30,15 @@ let lastVH = 0;
 let lastDrawTs = 0;
 
 /** @type {HTMLDivElement} */
-let overlayEl = /** @type {any} */ (null);
+let overlayEl;
 /** @type {HTMLCanvasElement} */
-let canvas = /** @type {any} */ (null);
+let canvas;
 /** @type {CanvasRenderingContext2D} */
-let cctx = /** @type {any} */ (null);
+let cctx;
 /** @type {HTMLDivElement} */
-let panHost = /** @type {any} */ (null);
+let panHost;
 /** @type {HTMLDivElement} */
-let hintEl = /** @type {any} */ (null);
+let hintEl;
 
 let releasePan = null;
 let startedPlaybackOurselves = false;

@@ -335,11 +335,11 @@ let activeCta = null;
 let activeSteps = [];
 let currentStep = 0;
 /** @type {HTMLDivElement} */
-let overlayEl = /** @type {any} */ (null);
+let overlayEl;
 /** @type {HTMLDivElement} */
-let ringEl = /** @type {any} */ (null);
-/** @type {HTMLDivElement} */
-let tooltipEl = /** @type {any} */ (null);
+let ringEl;
+/** @type {HTMLDivElement | null} */
+let tooltipEl = null;
 let active = false;
 /** @type {number | null} */
 let pendingRingRaf = null;
@@ -369,6 +369,7 @@ function buildDOM() {
 
 /** @param {number} index */
 function showStep(index) {
+  if (!tooltipEl) return;
   currentStep = index;
   const step = activeSteps[index];
   const isFirst = index === 0;
@@ -539,6 +540,7 @@ function positionTooltip(stepTarget, position) {
   const TW  = 320;
 
   pendingTooltipRaf = scheduleRaf(pendingTooltipRaf, () => {
+    if (!tooltipEl) return; // the tour closed first
     const th = tooltipEl.offsetHeight;
     const vw = window.innerWidth;
     const vh = window.innerHeight;

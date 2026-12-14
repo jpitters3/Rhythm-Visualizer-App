@@ -36,6 +36,32 @@ export type PhraseState = GridState & {
   composition_id?: string;
 };
 
+/** One note on a calibrated handpan map */
+export type Tonefield = {
+  id: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  note: string;
+  octave: number;
+  /** 'Ding', '1', '2'… */
+  assignedNumber: string;
+  side?: 'top' | 'bottom';
+  audio_url?: string | null;
+  /** Older maps: a radius instead of width/height */
+  r?: number;
+};
+
+/** A composition section row; the snapshot is a saved phrase */
+export type CompositionSection = Omit<Tables<'composition_sections'>, 'pattern_snapshot'> & {
+  pattern_snapshot: PhraseState | null;
+};
+
+/** A composition with its sections, in order (js/features/composer/song-composer.js) */
+export type Composition = Tables<'compositions'> & { sections: CompositionSection[] };
+
 export type Profile = Tables<'profiles'>;
 
 /** Payload (event.detail) of each Bus event, keyed by event name */

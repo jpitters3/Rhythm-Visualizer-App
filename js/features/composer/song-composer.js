@@ -29,11 +29,14 @@ import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { makeSortable } from '../../ui/sortable.js';
 import { qsa, qs, targetEl, byId, closestEl } from '../../core/dom.js';
+/** @typedef {import('../../types/app').Composition} Composition */
+/** @typedef {import('../../types/app').CompositionSection} CompositionSection */
 
 // ============================================================
 // State
 // ============================================================
-let compositions = [];   // [{ id, title, folder_id, sections: [...] }]
+/** @type {Composition[]} */
+let compositions = [];
 let fetchVersion = 0;     // only the newest fetchCompositions() may replace the list
 let fetchInFlight = false;
 let expandedId   = null; // currently expanded composition id
@@ -468,7 +471,7 @@ function _printLabel(raw) {
 
 function _buildPrintHTML(title, sectionData) {
   let sectionsHTML = '';
-  sectionData.forEach(({ section, state }, /** @type {number} */ si) => {
+  sectionData.forEach(({ section, state }, si) => {
     // Migrate old format
     if (state.subdivision === undefined) migratePatternState(state);
     const sub = state.subdivision || 2;
@@ -677,7 +680,7 @@ async function reorderSections(compositionId, orderedIds) {
   if (!comp) return;
 
   const sectionsById = Object.fromEntries(comp.sections.map(s => [s.id, s]));
-  comp.sections = orderedIds.map((/** @type {string | number} */ id, i) => ({ ...sectionsById[id], position: i }));
+  comp.sections = orderedIds.map((id, i) => ({ ...sectionsById[id], position: i }));
 
   await Promise.all(
     comp.sections.map(s =>
@@ -1123,14 +1126,15 @@ async function startPlayback(compositionId, fromSectionIdx = 0) {
   highlightCurrentSection();
 
   const sectionById = Object.fromEntries((comp.sections || []).map(s => [s.id, s]));
-  const phraseNameForBoundary = (/** @type {number} */ idx) =>
+  /** @param {number} idx */
+  const phraseNameForBoundary = (idx) =>
     sectionById[boundaries[idx]?.sectionId]?.phrase_name ?? null;
 
   updateCurrentPhraseName(phraseNameForBoundary(0));
 
   // ── Tick observer: track section + stop at end ───────────────
   const lastStep = boundaries[boundaries.length - 1].end;
-  playback.loopObserver = (/** @type {import("../../engine/grid-context.js").GridContext} */ ctx) => {
+  playback.loopObserver = (ctx) => {
     if (ctx !== gridA || !playback) return;
     const step = ctx.step;
 
@@ -1316,7 +1320,7 @@ function hexToRgba(hex, alpha) {
 function applyGridSectionColors(boundaries) {
   clearGridSectionColors();
   const cells = gridA.cells;
-  boundaries.forEach(({ start, end, color }, /** @type {number} */ i) => {
+  boundaries.forEach(({ start, end, color }, i) => {
     const hex  = color || PALETTE[i % PALETTE.length];
     const fill = hexToRgba(hex, 0.18);
     const border = hexToRgba(hex, 0.7);
@@ -1469,8 +1473,8 @@ function renderCompositionItem(comp, opts = {}) {
 
 const LABEL_PRESETS = ['Intro', 'Verse A', 'Verse B', 'Verse C', 'Verse 1', 'Verse 2', 'Verse 3', 'Chorus', 'Bridge', 'Outro', 'Part 1', 'Part 2', 'Part 3'];
 
-/** @type {HTMLDivElement} */
-let labelDropdown = /** @type {any} */ (null);
+/** @type {HTMLDivElement | null} */
+let labelDropdown = null;
 
 function removeLabelDropdown() {
   labelDropdown?.remove();
@@ -1706,8 +1710,8 @@ function bindSectionListeners() {
 // ============================================================
 // Context menu
 // ============================================================
-/** @type {HTMLDivElement} */
-let contextMenu = /** @type {any} */ (null);
+/** @type {HTMLDivElement | null} */
+let contextMenu = null;
 let contextMenuTrigger = null;
 
 // Prefer the stored snapshot; fall back to a live name lookup for older sections.
@@ -1883,8 +1887,8 @@ function removeContextMenu() {
 // ============================================================
 // Recording playback
 // ============================================================
-/** @type {HTMLAudioElement} */
-let audioPlayer    = /** @type {any} */ (null);
+/** @type {HTMLAudioElement | null} */
+let audioPlayer = null;
 let audioSectionId = null; // section currently loaded in audioPlayer
 
 /** @param {number} secs */
@@ -1949,7 +1953,8 @@ async function playRecording(sectionId) {
   stopAudioPlayback();
   stopPlayback(); // stop phrase playback if running
 
-  audioPlayer = new Audio(data.signedUrl);
+  const player = new Audio(data.signedUrl);
+  audioPlayer = player;
 
   // Show playbar in audio mode (showPlaybar resets audioSectionId, so set it after)
   const comp = compositions.find(c => c.id === compId);
@@ -1959,30 +1964,30 @@ async function playRecording(sectionId) {
   showSeekBar();
   byId('composerPlayBtn', HTMLButtonElement).innerText = '■';
 
-  audioPlayer.ontimeupdate = updateSeek;
+  player.ontimeupdate = updateSeek;
 
-  audioPlayer.onended = () => {
+  player.onended = () => {
     byId('composerPlayBtn', HTMLButtonElement).innerText = '▶';
-    audioPlayer.ontimeupdate = null;
+    player.ontimeupdate = null;
   };
 
-  audioPlayer.onloadedmetadata = () => {
-    if (!isFinite(audioPlayer.duration)) {
+  player.onloadedmetadata = () => {
+    if (!isFinite(player.duration)) {
       // Seek past the end to force the browser to discover the real duration via range requests.
       // We do NOT call play() yet — we wait for ondurationchange to reset to 0 first.
-      audioPlayer.currentTime = 1e10;
+      player.currentTime = 1e10;
     } else {
       updateSeek();
-      audioPlayer.play();
+      player.play();
     }
   };
 
-  audioPlayer.ondurationchange = () => {
-    if (isFinite(audioPlayer.duration)) {
-      audioPlayer.ondurationchange = null; // only handle once
-      audioPlayer.currentTime = 0;
+  player.ondurationchange = () => {
+    if (isFinite(player.duration)) {
+      player.ondurationchange = null; // only handle once
+      player.currentTime = 0;
       updateSeek();
-      audioPlayer.play();
+      player.play();
     }
   };
 }
@@ -2205,7 +2210,7 @@ composerEl?.addEventListener('click', async (e) => {
         const s = c.sections.find(s => s.id === trimSecId);
         if (s) { trimSection = s; trimComp = c; break; }
       }
-      if (!trimSection?.audio_url) break;
+      if (!trimComp || !trimSection?.audio_url) break;
 
       const { data: trimUrlData, error: trimUrlErr } = await supabase.storage
         .from('composition-audio')

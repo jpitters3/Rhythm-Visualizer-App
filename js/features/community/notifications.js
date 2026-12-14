@@ -15,13 +15,13 @@ import { byId } from '../../core/dom.js';
 
 // ===== STATE =====
 /** @type {HTMLElement} */
-let bellBtn = /** @type {any} */ (null);
+let bellBtn;
 /** @type {HTMLElement} */
-let badgeEl = /** @type {any} */ (null);
+let badgeEl;
 /** @type {HTMLElement} */
-let wrapperEl = /** @type {any} */ (null);
+let wrapperEl;
 /** @type {HTMLElement} */
-let panel = /** @type {any} */ (null);
+let panel;
 let notifications = [];
 let unreadCount = 0;
 let panelOpen = false;

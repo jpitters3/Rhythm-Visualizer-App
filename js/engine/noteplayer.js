@@ -119,7 +119,8 @@ let samplesPreloaded = false;
 let audioHardwareReady = false;
 
 // Volume State (persisted with sanitization)
-const getStoredVol = (/** @type {string} */ key) => {
+/** @param {string} key */
+const getStoredVol = (key) => {
   const val = parseFloat(localStorage.getItem(key));
   return isFinite(val) ? Math.max(0, Math.min(1, val)) : 1.0;
 };
@@ -314,7 +315,11 @@ async function preloadAllScaleSamples() {
 let essentials = null;
 function preloadEssentialSamples() {
   if (!getContext()) return Promise.resolve();
-  const quiet = (/** @type {string} */ key, /** @type {string} */ file) => loadSample(key, `${BASE_PATH}assets/audio/${file}`)
+  /**
+   * @param {string} key
+   * @param {string} file
+   */
+  const quiet = (key, file) => loadSample(key, `${BASE_PATH}assets/audio/${file}`)
     .catch(e => console.warn(`[Audio] Could not load ${file}`, e));
   essentials ??= Promise.all([
     quiet(SOUND_TAK, 'dkurd_tak.wav'),
@@ -1227,7 +1232,7 @@ function stretchGrid(ctx, factor) {
  * @param {number} factor
  */
 function hasNotesAtSubdivisions(ctx, factor) {
-  return ctx.innerLabels.some((l, /** @type {number} */ i) => {
+  return ctx.innerLabels.some((l, i) => {
     if (i % factor === 0) return false;
     if (Array.isArray(l)) return l.some(x => x && x !== '');
     return l && l !== '';
@@ -1268,7 +1273,8 @@ function showSubdivStretchDialog(toSub) {
     const buttons = new AbortController();
     settleStretch = () => { buttons.abort(); settleStretch = null; resolve(choice); };
     stretchModal ??= new Modal(el, { onClose: () => settleStretch?.() });
-    const choose = (/** @type {string} */ val) => { choice = val; stretchModal.close(); };
+    /** @param {string} val */
+    const choose = (val) => { choice = val; stretchModal.close(); };
     document.getElementById('subdivStretchBtn')?.addEventListener('click', () => choose('stretch'), { signal: buttons.signal });
     document.getElementById('subdivKeepBtn')?.addEventListener('click', () => choose('keep'), { signal: buttons.signal });
     stretchModal.open();

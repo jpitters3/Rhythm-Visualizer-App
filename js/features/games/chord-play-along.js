@@ -150,10 +150,10 @@ function playChordIncorrectSound() {
 // js/features/games/create-rhythm-game.js both already use.
 /** @param {string} elementId */
 function createRelocatableMount(elementId) {
-  /** @type {ParentNode} */
-  let origParent = /** @type {any} */ (null);
-  /** @type {ChildNode} */
-  let origNextSibling = /** @type {any} */ (null);
+  /** @type {ParentNode | null} */
+  let origParent = null;
+  /** @type {ChildNode | null} */
+  let origNextSibling = null;
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);
@@ -1048,7 +1048,8 @@ class ChordPlayAlong {
         <div class="cpa-cta-row"><button class="cpa-cta-btn cpa-cta-primary" type="button" data-action="play">▶ Start</button></div>
       `;
       const roundInput = stage.querySelector('#cpaRoundCount');
-      const clampRounds = (/** @type {number} */ n) => Math.max(MIN_ROUNDS, Math.min(MAX_ROUNDS, n));
+      /** @param {number} n */
+      const clampRounds = (n) => Math.max(MIN_ROUNDS, Math.min(MAX_ROUNDS, n));
       roundInput.addEventListener('change', (e) => {
         this.roundCount = clampRounds(parseInt(e.target.value, 10) || DEFAULT_ROUND_COUNT);
         roundInput.value = this.roundCount;
@@ -1163,7 +1164,8 @@ class ChordPlayAlong {
     // A touch swipe has no such click to key off, so the scroll-settle
     // listener below still drives this for that case — updatePageUI() is
     // idempotent either way.
-    const updatePageUI = (/** @type {number} */ index) => {
+    /** @param {number} index */
+    const updatePageUI = (index) => {
       dots.forEach((d, i) => d.classList.toggle('active', i === index));
       arrowLeft.hidden = index === 0;
       arrowRight.hidden = index === dots.length - 1;
@@ -1172,7 +1174,8 @@ class ChordPlayAlong {
         this.loadProgressInto(backdrop.querySelector('.cpa-progress-body'));
       }
     };
-    const goToPage = (/** @type {number} */ index) => {
+    /** @param {number} index */
+    const goToPage = (index) => {
       updatePageUI(index);
       track.scrollTo({ left: track.clientWidth * index, behavior: 'smooth' });
     };

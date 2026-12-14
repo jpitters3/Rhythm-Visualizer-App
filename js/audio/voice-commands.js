@@ -122,7 +122,8 @@ function noteToken(tokens, i, inNoteContext) {
   return { note: { pc: (LETTER_PC[letter] + acc + 12) % 12, octave, acc }, used };
 }
 
-const noteLike = /** @type {string} */ t => !!t && (/^[a-g](#|b|s)?\d?$/.test(t) || !!SAFE_LETTERS[t]);
+/** @param {string} t */
+const noteLike = t => !!t && (/^[a-g](#|b|s)?\d?$/.test(t) || !!SAFE_LETTERS[t]);
 
 /**
  * @param {string[]} tokens
@@ -233,7 +234,7 @@ function clauseToActions(verb, tokens) {
     case 'clear':
       if (notes.length) return [{ type: 'remove', notes, ...target }];
       if (chord && !chord.current) return [{ type: 'deleteChord', chord }];
-      if (chord?.current || tokens.some(/** @type {string} */ t => ['notes', 'this', 'it'].includes(t))) return [{ type: 'clearChord' }];
+      if (chord?.current || tokens.some(t => ['notes', 'this', 'it'].includes(t))) return [{ type: 'clearChord' }];
       return [{ type: 'clearAll' }];
     case 'replace':
     case 'swap':
@@ -254,8 +255,8 @@ function clauseToActions(verb, tokens) {
     case 'set':
       return notes.length ? [{ type: 'set', notes, ...target }] : [];
     case 'shift': {
-      const dir = tokens.some(/** @type {string} */ t => t === 'up' || t === 'higher' || t === 'high') ? 'up'
-        : tokens.some(/** @type {string} */ t => t === 'down' || t === 'lower' || t === 'low') ? 'down' : null;
+      const dir = tokens.some(t => t === 'up' || t === 'higher' || t === 'high') ? 'up'
+        : tokens.some(t => t === 'down' || t === 'lower' || t === 'low') ? 'down' : null;
       return notes.length && dir ? [{ type: 'shift', notes: notes.map(n => ({ ...n, qual: undefined })), dir, ...target }] : [];
     }
     case 'startover': return [{ type: 'clearAll' }];

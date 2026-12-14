@@ -30,11 +30,11 @@ let currentMeasure = 0;
 
 // UI Elements
 /** @type {HTMLElement} */
-let gameHUD = /** @type {any} */ (null);
+let gameHUD;
 /** @type {HTMLElement} */
-let gameLevelEl = /** @type {any} */ (null);
+let gameLevelEl;
 /** @type {HTMLElement} */
-let gameStreakEl = /** @type {any} */ (null);
+let gameStreakEl;
 let gameSelectionModal = null;
 let gameSelectionPanel = null;
 
@@ -49,7 +49,7 @@ let inputTimer = null;
 let timerInterval = null;
 let timeRemaining = 0;
 /** @type {HTMLElement} */
-let turnIndicator = /** @type {any} */ (null);
+let turnIndicator;
 
 // Named handlers for cleanup
 const onNoteDetected = (e) => handleGameNote(e.detail.label, e.detail.step, e.detail.time);
@@ -337,8 +337,8 @@ async function startLevel() {
           }
           return label;
         })
-        .filter(/** @type {string} */ label => label && label.trim() !== '') // Remove empty strings
-        .map(/** @type {string} */ label => {
+        .filter(label => label && label.trim() !== '') // Remove empty strings
+        .map(label => {
           // Normalize labels: 'D' -> 'Ding'
           if (label === 'D') return 'Ding';
           return label;

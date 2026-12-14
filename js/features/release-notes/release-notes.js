@@ -12,7 +12,7 @@ const ROUTE = 'release-notes';
 const DETAILED_KEY = 'panafide_release_notes_detailed';
 
 /** @type {HTMLElement} */
-let view = /** @type {any} */ (null);
+let view;
 
 export function initReleaseNotes() {
   view = byId('view-release-notes');

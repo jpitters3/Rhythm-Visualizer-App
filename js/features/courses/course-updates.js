@@ -14,7 +14,11 @@ let modal = null;
 let finish = null; // resolves the open offer
 let offer = null;  // { courseId, courseTitle }
 
-const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/**
+ * @param {number} n
+ * @param {string} word
+ */
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** @param {boolean} busy */
 function setBusy(busy) {

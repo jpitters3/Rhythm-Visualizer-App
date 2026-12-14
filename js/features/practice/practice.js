@@ -170,8 +170,8 @@ if (container) {
 
 // ── Drag and drop ─────────────────────────────────────────────────────────
 
-/** @type {Element} */
-let dragSrcEl = /** @type {any} */ (null);
+/** @type {Element | null} */
+let dragSrcEl = null;
 
 function setupDragAndDrop() {
   container.querySelectorAll('.practice-item').forEach(item => {

@@ -55,7 +55,7 @@ function timeLabel(hhmm) {
 function summarize(r) {
   const days = r.frequency === 'daily'
     ? 'Every day'
-    : (r.days_of_week || []).slice().sort().map(/** @type {string | number} */ d => DAY_LABELS[d]).join(', ') || 'No days selected';
+    : (r.days_of_week || []).slice().sort().map(d => DAY_LABELS[d]).join(', ') || 'No days selected';
   const channels = [r.notify_email && 'Email', r.notify_push && 'Push'].filter(Boolean).join(' + ') || 'No channel selected';
   return `${days} · ${timeLabel(r.time_of_day.slice(0, 5))} (${LEAD_LABELS[r.lead_minutes] ?? `${r.lead_minutes} min before`}) · ${channels}`;
 }

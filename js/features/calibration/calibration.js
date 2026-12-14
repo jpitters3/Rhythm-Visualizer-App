@@ -28,43 +28,43 @@ let onCalibrationDone = null; // Callback for when "Done" is clicked
 
 // DOM Elements
 /** @type {HTMLElement} */
-let calOverlay = /** @type {any} */ (null);
+let calOverlay;
 /** @type {HTMLElement} */
-let calHandpanName = /** @type {any} */ (null);
+let calHandpanName;
 /** @type {HTMLElement} */
-let calHandpanImage = /** @type {any} */ (null);
+let calHandpanImage;
 /** @type {HTMLElement} */
-let calTonefieldsLayer = /** @type {any} */ (null);
+let calTonefieldsLayer;
 /** @type {HTMLElement} */
-let calPropertiesPanel = /** @type {any} */ (null);
+let calPropertiesPanel;
 /** @type {HTMLElement} */
-let calNumberSelect = /** @type {any} */ (null);
+let calNumberSelect;
 /** @type {HTMLElement} */
-let calSaveStatus = /** @type {any} */ (null);
+let calSaveStatus;
 /** @type {HTMLElement} */
-let calImgRotInput = /** @type {any} */ (null);
+let calImgRotInput;
 /** @type {HTMLElement} */
-let valImgRot = /** @type {any} */ (null);
+let valImgRot;
 /** @type {HTMLElement} */
-let calNoteProps = /** @type {any} */ (null);
+let calNoteProps;
 /** @type {HTMLElement} */
-let calGlobalProps = /** @type {any} */ (null);
+let calGlobalProps;
 /** @type {HTMLElement} */
-let calSizeInput = /** @type {any} */ (null);
+let calSizeInput;
 /** @type {HTMLElement} */
-let valSize = /** @type {any} */ (null);
+let valSize;
 /** @type {HTMLInputElement | null} */
 let calShapeInput = null;
 /** @type {HTMLElement} */
-let valShape = /** @type {any} */ (null);
+let valShape;
 /** @type {HTMLElement} */
-let calRotInput = /** @type {any} */ (null);
+let calRotInput;
 /** @type {HTMLElement} */
-let valRot = /** @type {any} */ (null);
+let valRot;
 /** @type {HTMLElement} */
-let addTonefieldBtn = /** @type {any} */ (null);
+let addTonefieldBtn;
 /** @type {HTMLElement} */
-let autoDetectBtn = /** @type {any} */ (null);
+let autoDetectBtn;
 let deleteTonefieldBtn = null;
 let calDoneBtn = null;
 
@@ -438,7 +438,8 @@ function selectTonefield(id) {
 const LOWEST_OCTAVE = 2;
 const PITCH_RANGE = 4 * CAL_PITCHES.length;
 const pitchIndex = (tf) => (Number(tf.octave) - LOWEST_OCTAVE) * CAL_PITCHES.length + CAL_PITCHES.indexOf(tf.note);
-const pitchAt = (/** @type {number} */ index) => ({ note: CAL_PITCHES[index % CAL_PITCHES.length], octave: LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length) });
+/** @param {number} index */
+const pitchAt = (index) => ({ note: CAL_PITCHES[index % CAL_PITCHES.length], octave: LOWEST_OCTAVE + Math.floor(index / CAL_PITCHES.length) });
 const DING_INDEX = pitchIndex({ note: 'D', octave: 3 });
 
 /** @param {number} semitones */
@@ -760,6 +761,7 @@ async function autoDetectTonefields() {
       throw new Error("AI could not identify any tonefields in this image.");
     }
 
+    /** @type {{ x: number, y: number, r?: number, note?: string, octave?: number }[]} */
     const tfs = data.tonefields;
 
     // 3. Convert to internal format and sort
@@ -775,8 +777,8 @@ async function autoDetectTonefields() {
       id: dId,
       x: ding.x,
       y: ding.y,
-      width: (ding.r * 2) || 12,
-      height: (ding.r * 2) || 12,
+      width: ding.r ? ding.r * 2 : 12,
+      height: ding.r ? ding.r * 2 : 12,
       rotation: 0,
       note: 'D',
       octave: 3,
@@ -785,13 +787,13 @@ async function autoDetectTonefields() {
     });
 
     // Add Others
-    others.forEach((n, /** @type {number} */ i) => {
+    others.forEach((n, i) => {
       newNoteMap.push({
         id: Date.now() + i + 1,
         x: n.x,
         y: n.y,
-        width: (n.r * 2) || 10,
-        height: (n.r * 2) || 10,
+        width: n.r ? n.r * 2 : 10,
+        height: n.r ? n.r * 2 : 10,
         rotation: 0,
         note: n.note !== 'Ding' ? n.note : 'C',
         octave: n.octave || pitchAt(Math.min(PITCH_RANGE - 1, DING_INDEX + (i + 1) * 2)).octave,

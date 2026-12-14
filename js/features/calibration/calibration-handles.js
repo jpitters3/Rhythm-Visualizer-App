@@ -5,8 +5,10 @@ import { trackPointer } from './pointer-drag.js';
 export const SIZE_LIMITS = [5, 50];
 export const RATIO_LIMITS = [0.25, 4]; // height ÷ width, as the Shape slider (log scale)
 
-export const clampSize = (/** @type {number} */ v) => Math.round(Math.max(SIZE_LIMITS[0], Math.min(SIZE_LIMITS[1], v)) * 10) / 10;
-const clampRatio = (/** @type {number} */ r) => Math.max(RATIO_LIMITS[0], Math.min(RATIO_LIMITS[1], r));
+/** @param {number} v */
+export const clampSize = (v) => Math.round(Math.max(SIZE_LIMITS[0], Math.min(SIZE_LIMITS[1], v)) * 10) / 10;
+/** @param {number} r */
+const clampRatio = (r) => Math.max(RATIO_LIMITS[0], Math.min(RATIO_LIMITS[1], r));
 
 // A note's size, including rows from before width/height (radius only)
 export function noteSize(tf) {

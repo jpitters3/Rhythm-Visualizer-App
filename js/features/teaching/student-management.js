@@ -21,9 +21,9 @@ import { qsa, byId, qs } from '../../core/dom.js';
 const APP_URL = 'https://panafide.com';
 
 /** @type {HTMLElement} */
-let sidebarEl = /** @type {any} */ (null);
+let sidebarEl;
 /** @type {HTMLElement} */
-let backdropEl = /** @type {any} */ (null);
+let backdropEl;
 
 let students = [];
 let sortBy = 'name'; // 'name' | 'signed_up' | 'last_seen' | 'assignment_updated'

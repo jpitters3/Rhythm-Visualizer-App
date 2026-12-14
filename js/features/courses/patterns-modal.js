@@ -29,15 +29,15 @@ const STOP_ICON_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" fill="non
 </svg>`;
 
 /** @type {HTMLElement} */
-let patternsModal = /** @type {any} */ (null);
+let patternsModal;
 let patternsPanel = null;
 /** @type {HTMLElement} */
-let gridEl = /** @type {any} */ (null);
+let gridEl;
 /** @type {HTMLElement} */
-let pillsEl = /** @type {any} */ (null);
+let pillsEl;
 let closeBtn = null;
 /** @type {HTMLElement} */
-let scaleSelectEl = /** @type {any} */ (null);
+let scaleSelectEl;
 
 let activeCategory = 'All';
 let activePreviews = []; // controllers to stop on close/re-render
@@ -189,6 +189,7 @@ let currentOwnedIds = new Set();
 let currentArchivedIds = new Set();
 let currentPreviewByCourse = new Map();
 
+/** @param {import('../../types/database').Tables<'courses'>[]} courses */
 function renderPatterns(courses, ownedIds, archivedIds, previewByCourse) {
   currentOwnedIds = ownedIds;
   currentArchivedIds = archivedIds;
@@ -214,7 +215,7 @@ function renderPatterns(courses, ownedIds, archivedIds, previewByCourse) {
 
   // Only the first card animates by default — many cards flashing at once
   // is a real photosensitivity hazard. The rest stay static until played.
-  visible.forEach((course, /** @type {number} */ idx) => {
+  visible.forEach((course, idx) => {
     gridEl.appendChild(buildCard(course, ownedIds, archivedIds, previewByCourse, isAdmin, idx === 0));
   });
 }

@@ -395,7 +395,7 @@ export function updateCurrentPhraseName(name) {
 // consistent across the app.
 
 /** @type {HTMLDivElement} */
-let phraseContextMenuEl = /** @type {any} */ (null);
+let phraseContextMenuEl;
 
 function getOrCreatePhraseContextMenu() {
   if (!phraseContextMenuEl) {

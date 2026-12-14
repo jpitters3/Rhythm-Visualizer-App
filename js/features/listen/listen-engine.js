@@ -51,8 +51,8 @@ const CLEAR_TIE = 0.04; // 'clearest': this close in clarity counts as a tie (th
 /** @type {MediaStream | null} */
 let micStream = null;
 let sourceNode = null;
-/** @type {AnalyserNode} */
-let analyser = /** @type {any} */ (null);
+/** @type {AnalyserNode | null} */
+let analyser = null;
 /** @type {number | null} */
 let rafId = null;
 let handlers = {};
@@ -70,8 +70,8 @@ let multiNote = false;
 let choice = 'strongest'; // 'strongest' (clarity × loudness) or 'clearest'
 let octaveGuard = false; // with multiNote: still ignore other octaves of a held note
 let spectral = false; // with multiNote: find a strike's notes in the spectrum
-/** @type {AnalyserNode} */
-let spectrumAnalyser = /** @type {any} */ (null);
+/** @type {AnalyserNode | null} */
+let spectrumAnalyser = null;
 /** @type {Float32Array<ArrayBuffer> | null} */
 let spectrumBuf = null;
 let spectra = []; // the last few spectra, newest last (spectral mode)

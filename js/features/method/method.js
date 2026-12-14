@@ -40,8 +40,8 @@ let allChords = [];
 let selectedProgression = null;  // { name, mood, resolvedChords }
 
 // Original parent of handpan DOM nodes so we can return them on leave
-/** @type {HTMLElement} */
-let handpanOriginalParent = /** @type {any} */ (null);
+/** @type {HTMLElement | null} */
+let handpanOriginalParent = null;
 let handpanBottomOriginalParent = null;
 
 // Progression preview state

@@ -19,7 +19,7 @@ import { qsa, qs, targetEl, closestEl, byId } from '../../core/dom.js';
 let isAdmin = false;
 let adminInitialized = false;
 /** @type {HTMLElement} */
-let patternOrgModal = /** @type {any} */ (null);
+let patternOrgModal;
 let patternOrgPanel = null;
 
 // Cache for pattern data to avoiding hammering DB during tagging
@@ -210,7 +210,7 @@ function renderPatternList(searchQuery = '') {
     // Filter logic: search by name or tags
     if (searchQuery) {
       const matchesName = item.name.toLowerCase().includes(searchQuery);
-      const matchesTags = tags.some(/** @type {string} */ tag => tag.toLowerCase().includes(searchQuery));
+      const matchesTags = tags.some(tag => tag.toLowerCase().includes(searchQuery));
       if (!matchesName && !matchesTags) return;
     }
 

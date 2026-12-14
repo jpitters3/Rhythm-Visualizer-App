@@ -22,9 +22,9 @@ let exitPresent;
 // View State
 let presentationViewMode = localStorage.getItem(PRESENT_MODE_KEY) || 'measure'; // Default to measure for consistency
 /** @type {HTMLCanvasElement} */
-let streamCanvas = /** @type {any} */ (null);
+let streamCanvas;
 /** @type {CanvasRenderingContext2D} */
-let streamCtx = /** @type {any} */ (null);
+let streamCtx;
 let globalFallbackWarned = false;
 
 // Dashboard State & Aesthetics

@@ -31,10 +31,12 @@ function noteRadius(p) {
 // x mirrored, since the bottom is seen from below. mid is in degrees.
 /** @param {number} R */
 function arcPath({ mid, r }, R) {
-  const toRad = /** @type {number} */ d => d * Math.PI / 180;
+  /** @param {number} d */
+  const toRad = d => d * Math.PI / 180;
   const deg = 2 * Math.asin(Math.min(r / R, 1)) * 180 / Math.PI;
   const [a0, a1] = [mid - deg / 2, mid + deg / 2];
-  const pt = /** @type {number} */ a => `${(50 + R * Math.cos(toRad(a))).toFixed(2)} ${(50 + R * Math.sin(toRad(a))).toFixed(2)}`;
+  /** @param {number} a */
+  const pt = a => `${(50 + R * Math.cos(toRad(a))).toFixed(2)} ${(50 + R * Math.sin(toRad(a))).toFixed(2)}`;
   return `M ${pt(a0)} A ${R} ${R} 0 ${deg > 180 ? 1 : 0} 1 ${pt(a1)}`;
 }
 
@@ -131,7 +133,8 @@ function drawNotes(svg) {
     svg.appendChild(dot);
   }
   if (pucks) {
-    const toRad = /** @type {number} */ d => d * Math.PI / 180;
+    /** @param {number} d */
+    const toRad = d => d * Math.PI / 180;
     for (const { note, mid } of arcs) {
       addLabel(svg, note, 50 + PUCK_R * Math.cos(toRad(mid)), 50 + PUCK_R * Math.sin(toRad(mid)), 3.8, true);
     }

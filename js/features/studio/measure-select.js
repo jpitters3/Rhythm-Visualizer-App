@@ -16,7 +16,7 @@ const NOT_CHROME = '.cell, .grid, button, input, a, .notation-legend';
 const sel = { ctx: null, set: new Set(), anchor: null, touch: false };
 let press = null;
 /** @type {HTMLDivElement} */
-let pop = /** @type {any} */ (null);
+let pop;
 
 function isTouch(ev) {
   return ev.pointerType === 'touch' || ev.pointerType === 'pen';

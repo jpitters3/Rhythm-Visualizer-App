@@ -31,7 +31,7 @@ export class CoachingDiagnostics {
     this.events.push(data);
 
     // Update Note Stats
-    expected.forEach(/** @type {string | number} */ noteLabel => {
+    expected.forEach(noteLabel => {
       if (!this.noteStats[noteLabel]) {
         this.noteStats[noteLabel] = { hits: 0, total: 0, sequentialMisses: 0 };
       }

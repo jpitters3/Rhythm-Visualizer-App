@@ -577,8 +577,8 @@ async function renderArrangeView() {
   const timelineContainer = byId('cw-arrange-timeline');
   const trackColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#3498DB'];
 
-  /** @type {HTMLElement} */
-  let draggingClip = /** @type {any} */ (null);
+  /** @type {HTMLElement | null} */
+  let draggingClip = null;
   let startX = 0;
   let initialLeft = 0;
 
@@ -763,7 +763,8 @@ async function renderArrangeView() {
 
   let lastTime = 0;
 
-  const playLoop = (/** @type {number} */ timestamp) => {
+  /** @param {number} timestamp */
+  const playLoop = (timestamp) => {
     if (!lastTime) lastTime = timestamp;
     const delta = (timestamp - lastTime) / 1000; // seconds
     lastTime = timestamp;
@@ -1025,7 +1026,7 @@ async function toggleRawAudioRecording(btnId) {
 
     const stepNum = wizardState.currentStep;
 
-    const success = await startRawAudioRecording(async (/** @type {Blob} */ audioBlob) => {
+    const success = await startRawAudioRecording(async (audioBlob) => {
       // Called when stopped
       if (audioBlob) {
         // Auto-save the audio blob and link it to the dynamic step in the active composition

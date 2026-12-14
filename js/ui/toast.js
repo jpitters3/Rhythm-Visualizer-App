@@ -7,7 +7,7 @@
 import { keepAboveDialogs } from './top-layer.js';
 
 /** @type {HTMLDivElement} */
-let container = /** @type {any} */ (null);
+let container;
 
 function ensureContainer() {
   if (container) return container;

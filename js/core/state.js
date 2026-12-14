@@ -16,11 +16,11 @@ export function setMeasures(v) { measures = v; }
 // before anything reads them, so they're typed as always present.
 /** @typedef {import('../engine/grid-context.js').GridContext} GridContext */
 /** @type {GridContext} */
-export let gridA = /** @type {any} */ (null);
+export let gridA;
 /** @type {GridContext} */
-export let gridB = /** @type {any} */ (null);
+export let gridB;
 /** @type {GridContext} */
-export let activeGrid = /** @type {any} */ (null);
+export let activeGrid;
 
 /** @param {GridContext} g */
 export const setGridA = (g) => { gridA = g; };

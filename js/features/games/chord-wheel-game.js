@@ -95,10 +95,10 @@ function buildWheelSVG(pool, colors) {
 // the same handpan element.
 /** @param {string} elementId */
 function createRelocatableMount(elementId) {
-  /** @type {ParentNode} */
-  let origParent = /** @type {any} */ (null);
-  /** @type {ChildNode} */
-  let origNextSibling = /** @type {any} */ (null);
+  /** @type {ParentNode | null} */
+  let origParent = null;
+  /** @type {ChildNode | null} */
+  let origNextSibling = null;
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);

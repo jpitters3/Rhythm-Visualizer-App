@@ -14,7 +14,7 @@
 /** @type {string | null} */
 let chimeUrl = null;
 /** @type {HTMLAudioElement} */
-let primedElement = /** @type {any} */ (null);
+let primedElement;
 
 function buildChimeWavUrl() {
   const sampleRate = 44100;
@@ -48,7 +48,11 @@ function buildChimeWavUrl() {
 
   const buffer = new ArrayBuffer(44 + pcm.length * 2);
   const view = new DataView(buffer);
-  const writeStr = (/** @type {number} */ offset, /** @type {string} */ str) => {
+  /**
+   * @param {number} offset
+   * @param {string} str
+   */
+  const writeStr = (offset, str) => {
     for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
   };
 

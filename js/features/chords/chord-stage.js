@@ -16,9 +16,9 @@ const THEMES = { tron: { next: 'zen', icon: '🌿', label: 'Zen theme' }, zen: {
 const THEME_KEY = 'chord_stage_theme';
 
 /** @type {HTMLDivElement} */
-let stageEl = /** @type {any} */ (null);
+let stageEl;
 /** @type {Element} */
-let rowEl = /** @type {any} */ (null);
+let rowEl;
 let seq = [];
 let groups = []; // [{ el, first, last }] — seq index range per section group
 let index = 0;
@@ -141,7 +141,7 @@ function renderRow() {
   rowEl.replaceChildren();
   groups = [];
   /** @type {HTMLDivElement} */
-  let groupEl = /** @type {any} */ (null);
+  let groupEl;
   let lastSectionIndex = -1;
 
   seq.forEach(({ chord, section, sectionIndex }, i) => {

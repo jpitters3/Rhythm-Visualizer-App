@@ -35,8 +35,8 @@ const SNAP_HIGH_BAND_FLOOR = 25; // absolute floor (0-255 scale) in case the cli
 
 /** @type {MediaStream | null} */
 let micStream = null;
-/** @type {AnalyserNode} */
-let analyser = /** @type {any} */ (null);
+/** @type {AnalyserNode | null} */
+let analyser = null;
 /** @type {Uint8Array<ArrayBuffer> | null} */
 let freqBuf = null;
 let isMobile = false;
@@ -72,7 +72,7 @@ async function openMic(audioCtx) {
 // is in this frame" without needing a true spectral-centroid calculation.
 /** @param {AudioContext} audioCtx */
 function highBandEnergy(audioCtx) {
-  if (!freqBuf) return 0;
+  if (!freqBuf || !analyser) return 0;
   analyser.getByteFrequencyData(freqBuf);
   const nyquist = audioCtx.sampleRate / 2;
   const loBin = Math.max(0, Math.round((HIGH_BAND_MIN_HZ / nyquist) * freqBuf.length));

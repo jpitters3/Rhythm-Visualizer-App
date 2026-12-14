@@ -8,15 +8,15 @@ import { openAuthModal } from '../../core/auth.js';
 import { targetEl, closestEl, byId } from '../../core/dom.js';
 
 /** @type {HTMLElement} */
-let marketplaceModal = /** @type {any} */ (null);
+let marketplaceModal;
 let closeMarketBtn = null;
 /** @type {HTMLElement} */
-let marketGrid = /** @type {any} */ (null);
+let marketGrid;
 let marketPanel = null;
 /** @type {HTMLElement} */
-let marketSearchInput = /** @type {any} */ (null);
+let marketSearchInput;
 /** @type {HTMLElement} */
-let marketFilterPillsEl = /** @type {any} */ (null);
+let marketFilterPillsEl;
 
 // Raw fetch results, cached so search/filter re-renders don't re-hit the DB.
 let cachedCourses = [];

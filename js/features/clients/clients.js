@@ -111,7 +111,11 @@ function sorted(list) {
 
 function render(view) {
   const visible = clients ? sorted(clients.filter(c => program === 'all' || c.programs.includes(program))) : [];
-  const chip = (/** @type {string} */ value, /** @type {string} */ label) =>
+  /**
+   * @param {string} value
+   * @param {string} label
+   */
+  const chip = (value, label) =>
     `<button type="button" class="cl-chip${program === value ? ' active' : ''}" data-program="${value}">${label}</button>`;
 
   // The page re-renders into .cl-page; the Sync dialog beside it is built once.
@@ -195,7 +199,7 @@ function card(c) {
   const photo = c.photo
     ? `<img class="cl-photo" src="${escapeAttr(c.photo)}" alt="" loading="lazy">`
     : `<div class="cl-photo cl-photo-initials" aria-hidden="true">${escapeHtml(initials)}</div>`;
-  const badges = c.programs.map(/** @type {string | number} */ p => `<span class="cl-badge" data-program="${p}">${PROGRAM_LABELS[p]}</span>`).join('');
+  const badges = c.programs.map(p => `<span class="cl-badge" data-program="${p}">${PROGRAM_LABELS[p]}</span>`).join('');
   const preview = c.summary?.text?.trim();
 
   return `
@@ -408,7 +412,8 @@ function apptLabel(appt) {
 
 /** @param {Date} date */
 function relativeDays(date) {
-  const startOfDay = (/** @type {Date} */ d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  /** @param {Date} d */
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOfDay(date) - startOfDay(new Date())) / 86400000);
   return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(days, 'day');
 }
@@ -427,7 +432,11 @@ const DROPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'TEMPLATE',
 function sanitizeNote(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const out = document.createDocumentFragment();
-  const copy = (/** @type {HTMLElement} */ node, /** @type {DocumentFragment} */ parent) => {
+  /**
+   * @param {HTMLElement} node
+   * @param {DocumentFragment} parent
+   */
+  const copy = (node, parent) => {
     for (const child of node.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         parent.append(child.textContent);

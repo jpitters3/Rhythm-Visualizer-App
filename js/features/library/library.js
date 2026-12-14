@@ -25,10 +25,10 @@ let renderSeq = 0;
 
 // Shared floating context menu
 /** @type {HTMLDivElement} */
-let contextMenuEl = /** @type {any} */ (null);
+let contextMenuEl;
 // Shared folder picker modal
 /** @type {HTMLDivElement} */
-let folderPickerEl = /** @type {any} */ (null);
+let folderPickerEl;
 
 // Clips recording state
 let clipIsRecording = false;
@@ -36,7 +36,7 @@ let clipIsRecording = false;
 let clipRecordTimer = null;
 let clipRecordStart = 0;
 /** @type {HTMLAudioElement} */
-let clipAudio = /** @type {any} */ (null);
+let clipAudio;
 let clipPlayingId = null;
 
 // ===== INIT =====

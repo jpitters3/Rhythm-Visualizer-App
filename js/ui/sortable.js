@@ -41,7 +41,7 @@ export function makeSortableGroup({
 } = {}) {
   const containers = new Map(); // containerEl → { event handlers }
   /** @type {HTMLDivElement} */
-  let indicator = /** @type {any} */ (null);
+  let indicator;
   let activeDragId = null;
   let sourceContainer = null;
 

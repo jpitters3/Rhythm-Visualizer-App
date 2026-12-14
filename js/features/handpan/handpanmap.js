@@ -95,8 +95,8 @@ const HANDPAN_IMG_BRONZE = 'handpan-for-groovepan.png';
 
 
 const handpanDots = new Map();
-/** @type {SVGSVGElement} */
-let perimSvgEl = /** @type {any} */ (null); // reference to the active perimeter SVG for arc calibration
+/** @type {SVGSVGElement | null} */
+let perimSvgEl = null; // reference to the active perimeter SVG for arc calibration
 
 // Bottom notes rendered as perimeter arcs (currentHandpanSide === 'perimeter')
 // sit at a computed point on the rim, not at their raw HANDPAN_MAP x/y — see
@@ -151,7 +151,7 @@ let mountedHandpanData = null; // Store current handpan data for flipping
 let customHandpansCache = [];
 
 /** @type {HTMLElement} */
-let handpanLoadingOverlay = /** @type {any} */ (null);
+let handpanLoadingOverlay;
 
 function setHandpanLoading(on) {
   if (!handpanLoadingOverlay) handpanLoadingOverlay = byId('handpanLoading');
@@ -1370,7 +1370,7 @@ let selectedHpNote = null;
 // A bar over the pan while adjusting: the drawer with the toggle is closed
 // by then, and phones have no Escape key.
 /** @type {HTMLDivElement} */
-let adjustBar = /** @type {any} */ (null);
+let adjustBar;
 
 function showAdjustBar(on) {
   if (on && !adjustBar) {

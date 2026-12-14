@@ -71,23 +71,23 @@ let tempoTimer = null;
 let resumeAfterTempo = false;
 
 /** @type {HTMLDivElement} */
-let overlayEl = /** @type {any} */ (null);
+let overlayEl;
 /** @type {HTMLCanvasElement | null} */
 let stripCanvas = null;
 /** @type {CanvasRenderingContext2D} */
-let stripCtx = /** @type {any} */ (null);
+let stripCtx;
 /** @type {HTMLCanvasElement | null} */
 let panCanvas = null;
 /** @type {CanvasRenderingContext2D} */
-let panCtx = /** @type {any} */ (null);
+let panCtx;
 /** @type {Element} */
-let panHost = /** @type {any} */ (null);
+let panHost;
 /** @type {HTMLButtonElement} */
-let playBtn = /** @type {any} */ (null);
+let playBtn;
 /** @type {Element} */
-let barEl = /** @type {any} */ (null);
+let barEl;
 /** @type {HTMLInputElement} */
-let tempoEl = /** @type {any} */ (null);
+let tempoEl;
 
 const chordNames = new Map();
 

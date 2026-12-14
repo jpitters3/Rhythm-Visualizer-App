@@ -38,34 +38,34 @@ export function updateAdminUI() {
 
 // Elements (Globals previously, now local resolution if possible, or assume global ID access)
 /** @type {HTMLDialogElement} */
-let authModal = /** @type {any} */ (null);
+let authModal;
 let authPanel = null;
 /** @type {HTMLElement} */
-let authEmail = /** @type {any} */ (null);
+let authEmail;
 /** @type {HTMLElement} */
-let authPass = /** @type {any} */ (null);
+let authPass;
 /** @type {HTMLElement} */
-let authHint = /** @type {any} */ (null);
+let authHint;
 /** @type {HTMLElement} */
-let accountStatus = /** @type {any} */ (null);
+let accountStatus;
 /** @type {HTMLElement} */
-let accountBtn = /** @type {any} */ (null);
+let accountBtn;
 /** @type {HTMLElement} */
-let authLogin = /** @type {any} */ (null);
+let authLogin;
 /** @type {HTMLElement} */
-let authRegister = /** @type {any} */ (null);
+let authRegister;
 /** @type {HTMLElement} */
-let authLogout = /** @type {any} */ (null);
+let authLogout;
 /** @type {HTMLElement} */
-let authOtp = /** @type {any} */ (null);
+let authOtp;
 /** @type {HTMLElement} */
-let authOtpRow = /** @type {any} */ (null);
+let authOtpRow;
 
 /** @type {HTMLElement} */
-let accountDropdownMenu = /** @type {any} */ (null);
+let accountDropdownMenu;
 let authLogoutDropdown = null;
 /** @type {HTMLElement} */
-let authVerifyOtp = /** @type {any} */ (null);
+let authVerifyOtp;
 
 // Stores the email confirmed at step 1 — not re-read from the DOM to prevent autofill corruption
 let confirmedEmail = '';

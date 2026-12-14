@@ -231,6 +231,7 @@ export async function refreshPatternSelect(selectedName = '') {
   if (!patternSelect) return;
 
   try {
+    /** @type {string[]} */
     let names = [];
     let loadLocal = true;
 
@@ -261,7 +262,7 @@ export async function refreshPatternSelect(selectedName = '') {
     if (loadLocal) {
       names = Object.keys(getSavedPatterns());
     }
-    names.sort((/** @type {string} */ a, b) => a.localeCompare(b));
+    names.sort((a, b) => a.localeCompare(b));
 
     patternSelect.innerHTML = '';
 

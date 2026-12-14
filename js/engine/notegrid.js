@@ -572,7 +572,7 @@ function nextTapCycleLabel(cycle, current) {
 
 /**
  * @param {number} i
- * @param {string} value
+ * @param {import('../types/app').StepLabel} value
  */
 export function setInnerLabel(i, value, ctx = activeGrid) {
   const cell = cells(ctx)[i];
@@ -627,11 +627,11 @@ export function setInnerLabel(i, value, ctx = activeGrid) {
     }
 
     const pref = localStorage.getItem('handpanLabelPref') || 'Numbers';
-    const labels = ctx.innerLabels[i].filter(/** @type {string} */ l => l !== '');
+    const labels = ctx.innerLabels[i].filter(l => l !== '');
     cell.classList.toggle('has-label', labels.length > 0);
 
     const subs = Array.from(cell.querySelectorAll('.sub-dot'));
-    ctx.innerLabels[i].forEach((/** @type {string} */ label, idx) => {
+    ctx.innerLabels[i].forEach((label, idx) => {
       subs[idx].textContent = resolveLabelText(ctx.innerLabels[i], pref, true, idx);
       const isSubDing = label === '0' || label === 'Ding';
       subs[idx].classList.toggle('visual-ding', isSubDing && pref === 'Pitches');
@@ -999,7 +999,7 @@ export function assignChordToSelectedCell(labels, ctx = activeGrid) {
   const numericLabels = [];
   const otherLabels = [];
 
-  labels.forEach(/** @type {string} */ l => {
+  labels.forEach(l => {
     const n = parseInt(l);
     if (!isNaN(n)) numericLabels.push(n);
     else otherLabels.push(l);

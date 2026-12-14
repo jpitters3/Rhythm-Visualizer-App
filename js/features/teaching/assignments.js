@@ -17,7 +17,7 @@ import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
 
 // ===== DOM REFS =====
 /** @type {HTMLElement} */
-let modal = /** @type {any} */ (null);
+let modal;
 let asgnPanel = null;
 
 // ===== MODULE STATE =====

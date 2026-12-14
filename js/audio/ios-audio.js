@@ -9,7 +9,7 @@
 const session = typeof navigator !== 'undefined' ? navigator.audioSession : undefined;
 const liveMicTracks = new Set();
 /** @type {HTMLAudioElement} */
-let silentLoop = /** @type {any} */ (null);
+let silentLoop;
 
 /** @param {string} type */
 function setSessionType(type) {
@@ -31,7 +31,11 @@ function silentWavUrl() {
   const samples = rate / 4;
   const buf = new ArrayBuffer(44 + samples);
   const v = new DataView(buf);
-  const text = (/** @type {number} */ at, /** @type {string} */ s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  /**
+   * @param {number} at
+   * @param {string} s
+   */
+  const text = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF'); v.setUint32(4, 36 + samples, true); text(8, 'WAVE');
   text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);

@@ -38,37 +38,37 @@ let skipCalibrationCheck = {}; // scaleId -> true
 
 // UI elements
 /** @type {HTMLElement} */
-let coachingSidebar = /** @type {any} */ (null);
+let coachingSidebar;
 const coachingSidePanel = new Sidepanel(document.getElementById('coachingSidebar'), { onClose: updateBodySidebarClass });
 /** @type {HTMLElement} */
-let hudAccuracy = /** @type {any} */ (null);
+let hudAccuracy;
 /** @type {HTMLElement} */
-let hudCorrect = /** @type {any} */ (null);
+let hudCorrect;
 /** @type {HTMLElement} */
-let hudTotal = /** @type {any} */ (null);
+let hudTotal;
 /** @type {HTMLElement} */
-let stopCoachingBtn = /** @type {any} */ (null);
+let stopCoachingBtn;
 /** @type {HTMLElement} */
-let loopToggleBtn = /** @type {any} */ (null);
+let loopToggleBtn;
 let resultsModal = null;
 
 // Results Sidebar elements
 /** @type {HTMLElement} */
-let coachResultsSidebar = /** @type {any} */ (null);
+let coachResultsSidebar;
 const coachResultsSidePanel = new Sidepanel(document.getElementById('coachResultsSidebar'), { onClose: updateBodySidebarClass });
 /** @type {HTMLElement} */
-let sidebarOverallScore = /** @type {any} */ (null);
+let sidebarOverallScore;
 /** @type {HTMLElement} */
-let sidebarNoteAccuracy = /** @type {any} */ (null);
+let sidebarNoteAccuracy;
 /** @type {HTMLElement} */
-let sidebarTimingAccuracy = /** @type {any} */ (null);
+let sidebarTimingAccuracy;
 /** @type {HTMLElement} */
-let sidebarProblemMeasuresList = /** @type {any} */ (null);
+let sidebarProblemMeasuresList;
 /** @type {HTMLElement} */
-let sidebarCoachingTipsContainer = /** @type {any} */ (null);
+let sidebarCoachingTipsContainer;
 let closeResultsSidebarBtn = null;
 /** @type {HTMLElement} */
-let sidebarPlayReviewBtn = /** @type {any} */ (null);
+let sidebarPlayReviewBtn;
 let sidebarPracticeAgainBtn = null;
 let sidebarSaveSessionBtn = null;
 
@@ -1777,7 +1777,7 @@ export function mapCalibrationResultsToGrid(calibrationResults, ctx) {
     const measureStart = (i + 1) * 8;
 
     // Find feedback for this note in the summary
-    const feedbackLine = lines.find(/** @type {string} */ line => line.startsWith(`${note}:`));
+    const feedbackLine = lines.find(line => line.startsWith(`${note}:`));
 
     let feedback = 'Correct';
     let correct = true;

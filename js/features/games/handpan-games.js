@@ -54,7 +54,8 @@ export function openGame(gameId) {
   }
 }
 
-export const findGame = (/** @type {string} */ gameId) => Object.values(DOMAIN_GAMES).flat().find(g => g.id === gameId) ?? null;
+/** @param {string} gameId */
+export const findGame = (gameId) => Object.values(DOMAIN_GAMES).flat().find(g => g.id === gameId) ?? null;
 
 /** @param {HTMLElement} view */
 function render(view) {

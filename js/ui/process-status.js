@@ -21,9 +21,9 @@ import { keepAboveDialogs } from './top-layer.js';
 const HOLD_MS = 1800;
 
 /** @type {HTMLDivElement} */
-let stripEl = /** @type {any} */ (null);
+let stripEl;
 /** @type {HTMLSpanElement} */
-let messageEl = /** @type {any} */ (null);
+let messageEl;
 let activeToken = 0;
 /** @type {number | null} */
 let hideTimer = null;

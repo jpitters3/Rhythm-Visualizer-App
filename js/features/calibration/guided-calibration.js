@@ -42,8 +42,8 @@ let pendingClip   = null;     // trimmed WAV Blob awaiting confirm, for the note
 let micStream     = null;
 /** @type {AudioContext | null} */
 let audioCtx      = null;
-/** @type {AnalyserNode} */
-let analyser      = /** @type {any} */ (null);
+/** @type {AnalyserNode | null} */
+let analyser = null;
 /** @type {number | null} */
 let rafId         = null;
 
@@ -584,7 +584,7 @@ function buildNoteMap(ding, rest) {
     });
   }
 
-  rest.forEach((n, /** @type {number} */ i) => {
+  rest.forEach((n, i) => {
     noteMap.push({
       id:             n.id,
       x:              n.x,
@@ -894,13 +894,14 @@ function startDetection(onConfirmed) {
   stableStart = null;
   lastSeenAt  = null;
 
-  if (!audioCtx) return;
+  if (!audioCtx || !analyser) return;
   const sampleRate = audioCtx.sampleRate;
-  const freqBuf = new Float32Array(analyser.frequencyBinCount);
+  const node = analyser;
+  const freqBuf = new Float32Array(node.frequencyBinCount);
 
   function frame() {
-    analyser.getFloatFrequencyData(freqBuf);
-    const freq = detectDominantFreq(freqBuf, sampleRate, analyser.fftSize);
+    node.getFloatFrequencyData(freqBuf);
+    const freq = detectDominantFreq(freqBuf, sampleRate, node.fftSize);
     const now = Date.now();
     const withinGrace = stableKey && lastSeenAt && (now - lastSeenAt) <= GRACE_MS;
 

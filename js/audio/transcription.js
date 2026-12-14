@@ -325,7 +325,8 @@ function transcriptionLoop() {
             // DYNAMIC CLARITY ADJUSTMENT based on calibration
             // If we have calibrated 'Tak' or 'Slap' clarity, we use it to nudge the threshold.
             // This prevents "dirty" notes (like Dings) from being seen as accents if they are clearer than actual accents.
-            const getClarityAvg = (/** @type {string} */ label) => {
+            /** @param {string} label */
+            const getClarityAvg = (label) => {
                 const val = noteClarityAverages[label];
                 if (Array.isArray(val) && val.length > 0) {
                     return val.reduce((a, b) => a + b, 0) / val.length;

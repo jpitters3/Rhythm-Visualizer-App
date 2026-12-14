@@ -71,7 +71,8 @@ async function check(dialog) {
   draw(dialog);
   try {
     report = await call({ action: 'check' });
-    const ids = (list, /** @type {string} */ key) => new Set(list.map(x => x[key]));
+    /** @param {string} key */
+    const ids = (list, key) => new Set(list.map(x => x[key]));
     const missingIds = ids(report.missing, 'userId');
     const inviteIds = ids(report.tekmatixOnly, 'contactId');
     chosen.missing = new Set([...chosen.missing].filter(id => missingIds.has(id)));
@@ -83,8 +84,13 @@ async function check(dialog) {
   draw(dialog);
 }
 
-const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const shortDate = (/** @type {string | number | Date} */ iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+/**
+ * @param {number} n
+ * @param {string} word
+ */
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/** @param {string | number | Date} iso */
+const shortDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
 // What Tekmatix calls them now, for the "missing names" list.
 const currentName = (u) => [u.tekmatixFirstName, u.tekmatixLastName].filter(Boolean).join(' ') || '';
@@ -135,7 +141,7 @@ function draw(dialog) {
   const lists = [...dialog.querySelectorAll('.cl-sync-list')].map(l => l.scrollTop);
   const top = dialog.scrollTop;
   drawBody(dialog);
-  dialog.querySelectorAll('.cl-sync-list').forEach((l, /** @type {string | number} */ i) => { l.scrollTop = lists[i] ?? 0; });
+  dialog.querySelectorAll('.cl-sync-list').forEach((l, i) => { l.scrollTop = lists[i] ?? 0; });
   dialog.scrollTop = top;
 }
 

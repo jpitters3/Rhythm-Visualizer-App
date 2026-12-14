@@ -38,8 +38,8 @@ const NOTE_FREQS = {
 // --- State ---
 /** @type {MediaStream | null} */
 let frStream = null;
-/** @type {AnalyserNode} */
-let frAnalyser = /** @type {any} */ (null);
+/** @type {AnalyserNode | null} */
+let frAnalyser = null;
 /** @type {AudioBuffer | null} */
 let frAudioBuffer = null;   // decoded AudioBuffer when a file is loaded
 let isRecording = false;
@@ -54,8 +54,8 @@ let lastDetectedLabel = null;
 // Per-note sustain gate: label -> { time: audioElapsedMs, rms: frameRms }
 const noteGate = new Map();
 let isPlaying = false;
-/** @type {HTMLButtonElement} */
-let activePlayBtn = /** @type {any} */ (null);
+/** @type {HTMLButtonElement | null} */
+let activePlayBtn = null;
 /** @type {number | null} */
 let playheadRAF = null;
 let playbackTimers = [];
@@ -76,17 +76,17 @@ let activeDragPointerId = null;
 
 // Placeholder state
 let placeholderTime = null;
-/** @type {HTMLDivElement} */
-let placeholderEl = /** @type {any} */ (null);
+/** @type {HTMLDivElement | null} */
+let placeholderEl = null;
 
 // Snap state
 let snapActive = false;
 
 // Handpan move state
-/** @type {ParentNode} */
-let handpanWrapOrigParent = /** @type {any} */ (null);
-/** @type {ChildNode} */
-let handpanWrapOrigNextSibling = /** @type {any} */ (null);
+/** @type {ParentNode | null} */
+let handpanWrapOrigParent = null;
+/** @type {ChildNode | null} */
+let handpanWrapOrigNextSibling = null;
 
 // --- Standalone Metronome ---
 let frMetroPlaying = false;
@@ -254,7 +254,7 @@ function findClosestNote(freq) {
 // --- Detection Loop ---
 
 function detectionLoop() {
-  if (!isRecording) return;
+  if (!isRecording || !frAnalyser) return;
 
   const audioCtx = requireAudioCtx();
   frAnalyser.getFloatTimeDomainData(buf);
