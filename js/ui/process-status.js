@@ -17,6 +17,7 @@
  * become no-ops (guarded by token) so it can't clobber the newer state.
  */
 
+import { keepAboveDialogs } from './top-layer.js';
 const HOLD_MS = 1800;
 
 let stripEl = null;
@@ -54,6 +55,7 @@ export function showProcess(message) {
   clearTimeout(hideTimer);
   el.classList.remove('success', 'fail');
   el.classList.add('busy', 'visible');
+  keepAboveDialogs(el);
   messageEl.textContent = message;
 
   const settle = (state, finalMessage) => {

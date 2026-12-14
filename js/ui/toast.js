@@ -4,6 +4,8 @@
  * Unlike alert.js's modal alert(), these don't block interaction.
  */
 
+import { keepAboveDialogs } from './top-layer.js';
+
 let container = null;
 
 function ensureContainer() {
@@ -26,6 +28,7 @@ export function showToast(message, opts = {}) {
   toast.className = `toast toast-${type}`;
   toast.textContent = message;
   el.appendChild(toast);
+  keepAboveDialogs(el);
 
   // Force reflow so the enter transition plays
   void toast.offsetWidth;

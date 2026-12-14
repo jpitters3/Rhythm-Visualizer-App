@@ -54,10 +54,8 @@
   "js/features/studio/presentation-mode.js": 4,
   "js/features/studio/share-patterns.js": 3,
   "js/features/teaching/assignments.js": 4,
-  "js/ui/alert.js": 10,
   "js/ui/drawer-drag.js": 5,
   "js/ui/mobile-menu.js": 1,
-  "js/ui/modal.js": 1,
   "js/ui/panel-resize.js": 2,
   "js/ui/sidepanel.js": 1,
   "js/ui/sortable.js": 2

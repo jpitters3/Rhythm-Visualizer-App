@@ -19,7 +19,8 @@ export function initShortcuts() {
 
     // Esc
     if (e.key === 'Escape') {
-      if (Modal.closeTopmost() || Sidepanel.closeTopmost()) return;
+      // preventDefault: or the browser's own Esc closes the next <dialog> down too
+      if (Modal.closeTopmost() || Sidepanel.closeTopmost()) { e.preventDefault(); return; }
 
       // Presentation Mode
       if (document.body.classList.contains('present')) {

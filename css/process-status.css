@@ -22,6 +22,17 @@
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
+/* Popover while a <dialog> is open (js/ui/top-layer.js) */
+.process-strip[popover] {
+  bottom: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--panel-border);
+  overflow: visible;
+}
+
 .process-strip.visible {
   transform: translateY(0);
   opacity: 1;

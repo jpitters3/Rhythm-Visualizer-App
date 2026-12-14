@@ -23,6 +23,22 @@
   transition: visibility 0s linear 0.18s;
 }
 
+/* <dialog> overlays (js/ui/modal.js): the dialog is the full-screen backdrop, so
+   drop the browser's dialog box. display:flex above keeps a closed one drawn while
+   its card fades out; visibility hides it after. */
+dialog.modal-overlay {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overflow: visible;
+}
+dialog.modal-overlay::backdrop { background: transparent; }
+dialog.modal-overlay:focus { outline: none; }
+
 .modal-overlay.dark-bg {
   background: rgba(0, 0, 0, 0.65);
 }

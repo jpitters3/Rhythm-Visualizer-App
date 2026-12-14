@@ -39,10 +39,6 @@ export async function showCustomModal({ title, message, mode = 'confirm', defaul
   return await confirm(message, title);
 }
 
-function closeConfirmModal() {
-  // Obsolete but kept for potential legacy references during transition
-}
-
 /**
  * Dropdown toggle helper
  */
@@ -459,12 +455,21 @@ function showPhraseContextMenu(anchorEl) {
   menu.style.left = `${left}px`;
 }
 
+let openPhraseModal = null;
+let openPhraseListeners = null; // aborted on the next open, so search listeners don't pile up
+
 async function showOpenPhraseModal() {
   const overlayEl = document.getElementById('openPhraseModal');
   if (!overlayEl) return;
 
-  const modal = new Modal(overlayEl);
-  overlayEl.querySelector('.close-modal-btn')?.addEventListener('click', () => modal.close(), { once: true });
+  if (!openPhraseModal) {
+    openPhraseModal = new Modal(overlayEl);
+    overlayEl.querySelector('.close-modal-btn')?.addEventListener('click', () => openPhraseModal.close());
+  }
+  const modal = openPhraseModal;
+  openPhraseListeners?.abort();
+  openPhraseListeners = new AbortController();
+  const { signal } = openPhraseListeners;
 
   const listEl = document.getElementById('phraseList');
   const searchInput = byId('phraseSearchInput', HTMLInputElement);
@@ -544,10 +549,10 @@ async function showOpenPhraseModal() {
     renderList();
 
     if (searchInput) {
-      searchInput.addEventListener('input', () => renderList(searchInput.value), { signal: modal.el._abortController?.signal });
+      searchInput.addEventListener('input', () => renderList(searchInput.value), { signal });
       searchInput.addEventListener('keydown', e => {
         if (e.key === 'Escape') modal.close();
-      });
+      }, { signal });
     }
 
   } catch (err) {
@@ -652,11 +657,6 @@ export function initControls() {
       if (wantsToSignIn) openAuthModal();
     });
   }
-
-  const confirmModal = document.getElementById('confirmModal');
-  confirmModal?.addEventListener('click', (e) => {
-    if (e.target === confirmModal) closeConfirmModal();
-  });
 
   // 2. Dropdown Setup
   const micDropdownMenu = document.getElementById('micDropdownMenu');

@@ -1,94 +1,82 @@
 /**
  * CustomAlert - Direct replacement for native browser alert(), confirm(), and prompt().
- * Uses the #confirmModal DOM structure from index.html.
+ * Uses the #confirmModal <dialog> (js/ui/confirm.html), opened last so it sits above
+ * any other modal.
  */
+import { Modal } from './modal.js';
+import { byId } from '../core/dom.js';
+
 class CustomAlert {
     constructor(id = 'confirmModal') {
-        this.modal = document.getElementById(id);
-        if (!this.modal) {
+        const modal = byId(id, HTMLDialogElement);
+        if (!modal) {
             console.error(`CustomAlert: Modal with ID "${id}" not found.`);
             return;
         }
-        this.title = this.modal.querySelector('#confirmTitle');
-        this.message = this.modal.querySelector('#confirmMessage');
-        this.inputWrapper = this.modal.querySelector('#confirmInputWrapper');
-        this.input = this.modal.querySelector('#confirmInput');
-        this.okBtn = this.modal.querySelector('#confirmOkBtn');
-        this.cancelBtn = this.modal.querySelector('#confirmCancelBtn');
-        this.form = this.modal.querySelector('#confirmForm');
+        this.title = byId('confirmTitle');
+        this.message = byId('confirmMessage');
+        this.inputWrapper = byId('confirmInputWrapper');
+        this.input = byId('confirmInput', HTMLInputElement);
+        this.okBtn = byId('confirmOkBtn', HTMLButtonElement);
+        this.cancelBtn = byId('confirmCancelBtn', HTMLButtonElement);
+        this.form = byId('confirmForm', HTMLFormElement);
+        this.type = 'alert';
+        /** @type {((value: any) => void) | null} */
         this.resolve = null;
+        // Esc and backdrop clicks close it as Cancel
+        this.panel = new Modal(modal, { onClose: () => this.settle(this.cancelValue()) });
 
-        this.init();
-    }
-
-    init() {
         this.form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const value = this.inputWrapper.style.display === 'block' ? this.input.value : true;
-            this.hide(value);
+            this.hide(this.type === 'prompt' ? this.input.value : true);
         });
+        this.cancelBtn.addEventListener('click', () => this.hide(this.cancelValue()));
+    }
 
-        // Handle Cancel button
-        this.cancelBtn.addEventListener('click', () => {
-            const value = this.inputWrapper.style.display === 'block' ? null : false;
-            this.hide(value);
-        });
-
-        // Close on Escape or click outside
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && this.modal.classList.contains('open')) {
-                this.cancelBtn.click();
-            }
-        });
-
-        this.modal.addEventListener('click', (e) => {
-            if (e.target === this.modal) {
-                this.cancelBtn.click();
-            }
-        });
+    cancelValue() {
+        return this.type === 'prompt' ? null : false;
     }
 
     /**
      * Show the alert/confirm/prompt.
-     * @param {Object} options 
+     * @param {{ type?: 'alert'|'confirm'|'prompt', title?: string, message?: string, placeholder?: string,
+     *   defaultValue?: string, confirmText?: string, cancelText?: string }} [options]
      * @returns {Promise<any>}
      */
     show({ type = 'alert', title = 'Alert', message = '', placeholder = 'Enter value...', defaultValue = '', confirmText = 'OK', cancelText = 'Cancel' } = {}) {
         return new Promise((resolve) => {
             this.resolve = resolve;
-            
+            this.type = type;
+
             this.title.textContent = title;
             this.message.textContent = message;
             this.okBtn.textContent = confirmText;
             this.cancelBtn.textContent = cancelText;
 
-            // Reset Input
             this.inputWrapper.style.display = type === 'prompt' ? 'block' : 'none';
             if (type === 'prompt') {
                 this.input.placeholder = placeholder;
                 this.input.value = defaultValue;
                 setTimeout(() => this.input.focus(), 100);
             }
-
-            // Toggle Cancel Button
             this.cancelBtn.style.display = type === 'alert' ? 'none' : 'inline-block';
 
-            // Show Modal
-            this.modal.classList.add('open');
-            this.modal.setAttribute('aria-hidden', 'false');
+            this.panel.open();
         });
     }
 
+    /** @param {any} value */
     hide(value) {
-        if (!this.modal.classList.contains('open')) return;
-        
-        this.modal.classList.remove('open');
-        this.modal.setAttribute('aria-hidden', 'true');
-        
-        if (this.resolve) {
-            this.resolve(value);
-            this.resolve = null;
-        }
+        if (!this.panel.isOpen) return;
+        this.settle(value);
+        this.panel.close();
+    }
+
+    /** @param {any} value */
+    settle(value) {
+        const resolve = this.resolve;
+        this.resolve = null;
+        resolve?.(value);
     }
 }
 
@@ -96,6 +84,7 @@ class CustomAlert {
 const alertInstance = new CustomAlert();
 
 // Export as async functions to mimic native behavior (requiring await)
+/** @param {string} message @param {string} [title] */
 export const alert = (message, title = 'Panafide') => alertInstance.show({ type: 'alert', title, message });
 export const confirm = (message, title = 'Panafide') => alertInstance.show({ type: 'confirm', title, message });
 export const prompt = (message, defaultValue = '', title = 'Panafide') => alertInstance.show({ type: 'prompt', title, message, defaultValue });

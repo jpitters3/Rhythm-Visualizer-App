@@ -13,6 +13,18 @@
   pointer-events: none;
 }
 
+/* Popover while a <dialog> is open (js/ui/top-layer.js): undo the browser's popover box */
+.toast-container[popover] {
+  top: auto;
+  right: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  overflow: visible;
+  color: inherit;
+}
+
 .toast {
   pointer-events: auto;
   cursor: pointer;
