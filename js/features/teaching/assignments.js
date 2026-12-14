@@ -14,32 +14,45 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { copyCompositionAsSnapshot } from '../composer/song-composer.js';
 import { makeSortableGroup } from '../../ui/sortable.js';
 import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
+/** @import { Assignment, AssignmentItemDraft } from '../../types/app' */
+/** @import { Tables } from '../../types/database' */
 
 // ===== DOM REFS =====
 /** @type {HTMLElement} */
 let modal;
-let asgnPanel = null;
+/** @type {Modal} */
+let asgnPanel;
 
 // ===== MODULE STATE =====
 let activeTab = 'assignments';
 let submissionsLoaded = false;
 
+/** @type {Assignment[]} */
 let assignmentsList = [];   // active (non-archived)
-let archivedList = [];      // archived assignments
+/** @type {Assignment[]} */
+let archivedList = [];
+/** @type {Pick<Tables<'assignment_folders'>, 'id' | 'name'>[]} */
 let foldersList = [];
+/** @type {Pick<Tables<'courses'>, 'id' | 'title'>[]} */
 let coursesList = [];
+/** @type {Pick<Tables<'profiles'>, 'user_id' | 'first_name' | 'last_name' | 'username'>[]} */
 let studentsList = [];
+/** @type {Pick<Tables<'compositions'>, 'id' | 'title'>[]} */
 let compositionsList = [];
+/** @type {Pick<Tables<'patterns'>, 'name' | 'data'>[]} */
 let phrasesList = [];
-let cachedAssigneeMap = null; // Map<student_id, status> — cleared when editor opens
+/** @type {Map<string, string> | null} student_id → status; cleared when the editor opens */
+let cachedAssigneeMap = null;
 
 let selectedIds = new Set(); // currently checked assignment IDs
 let archivedLoaded = false;  // lazy-load archive tab
 
 let sortableGroup = null; // makeSortableGroup instance, recreated on each render
 
-let currentAssignment = null;   // null = new; object with .id = editing existing
-let currentItems = [];          // ItemDraft[] — working copy before save
+/** @type {Assignment | null} null = new */
+let currentAssignment = null;
+/** @type {AssignmentItemDraft[]} working copy before save */
+let currentItems = [];
 let savedItemIds = [];          // uuids loaded from DB (for delete-orphan diff on save)
 
 let submissionsList = [];
@@ -1272,31 +1285,33 @@ function expandItem(idx) {
 
 // ===== QUIZ HELPERS =====
 
+/**
+ * A quiz item's questions, created on first edit
+ * @param {AssignmentItemDraft} item
+ */
+const quizQuestions = (item) => ((item.config ??= {}).questions ??= []);
+
 function addQuizQuestion(itemIdx) {
-  const item = currentItems[itemIdx];
-  if (!item.config) item.config = { questions: [] };
-  if (!item.config.questions) item.config.questions = [];
-  item.config.questions.push({ id: `q${Date.now()}`, text: '', options: [] });
+  quizQuestions(currentItems[itemIdx]).push({ id: `q${Date.now()}`, text: '', options: [] });
   renderItemsList();
   expandItem(itemIdx);
 }
 
 function removeQuizQuestion(itemIdx, qIdx) {
-  currentItems[itemIdx].config.questions.splice(qIdx, 1);
+  quizQuestions(currentItems[itemIdx]).splice(qIdx, 1);
   renderItemsList();
   expandItem(itemIdx);
 }
 
 function addQuizOption(itemIdx, qIdx) {
-  const q = currentItems[itemIdx].config.questions[qIdx];
-  if (!q.options) q.options = [];
-  q.options.push({ id: `o${Date.now()}`, label: '', correct: false });
+  const q = quizQuestions(currentItems[itemIdx])[qIdx];
+  (q.options ??= []).push({ id: `o${Date.now()}`, label: '', correct: false });
   renderItemsList();
   expandItem(itemIdx);
 }
 
 function removeQuizOption(itemIdx, qIdx, oIdx) {
-  currentItems[itemIdx].config.questions[qIdx].options.splice(oIdx, 1);
+  quizQuestions(currentItems[itemIdx])[qIdx].options?.splice(oIdx, 1);
   renderItemsList();
   expandItem(itemIdx);
 }
@@ -1409,20 +1424,21 @@ async function handleItemsListChange(e) {
     }
     case 'quiz-question-text': {
       const qIdx = parseInt(e.target.dataset.qidx, 10);
-      item.config.questions[qIdx].text = e.target.value;
+      quizQuestions(item)[qIdx].text = e.target.value;
       break;
     }
     case 'quiz-option-text': {
       const qIdx = parseInt(e.target.dataset.qidx, 10);
       const oIdx = parseInt(e.target.dataset.oidx, 10);
-      item.config.questions[qIdx].options[oIdx].label = e.target.value;
+      const opt = quizQuestions(item)[qIdx].options?.[oIdx];
+      if (opt) opt.label = e.target.value;
       break;
     }
     case 'quiz-option-correct': {
       const qIdx = parseInt(e.target.dataset.qidx, 10);
       const oIdx = parseInt(e.target.dataset.oidx, 10);
       // Only one option can be correct per question
-      item.config.questions[qIdx].options.forEach((o, i) => {
+      quizQuestions(item)[qIdx].options?.forEach((o, i) => {
         o.correct = i === oIdx;
       });
       break;
@@ -1596,14 +1612,15 @@ async function handleSave() {
 // ===== DELETE =====
 
 async function handleDelete() {
-  if (!currentAssignment?.id) return;
-  const confirmed = await confirm(`Delete assignment "${currentAssignment.title}"? This cannot be undone.`);
+  const assignment = currentAssignment;
+  if (!assignment?.id) return;
+  const confirmed = await confirm(`Delete assignment "${assignment.title}"? This cannot be undone.`);
   if (!confirmed) return;
 
   const { error } = await supabase
     .from('assignments')
     .delete()
-    .eq('id', currentAssignment.id);
+    .eq('id', assignment.id);
 
   if (error) {
     console.error('[Assignments] delete error:', error);
@@ -1611,7 +1628,7 @@ async function handleDelete() {
     return;
   }
 
-  assignmentsList = assignmentsList.filter(a => a.id !== currentAssignment.id);
+  assignmentsList = assignmentsList.filter(a => a.id !== assignment.id);
   renderAssignmentsList();
   resetEditor();
 }
@@ -1619,7 +1636,8 @@ async function handleDelete() {
 // ===== ASSIGN TO STUDENTS =====
 
 async function handleAssign() {
-  if (!currentAssignment?.id) return;
+  const assignment = currentAssignment;
+  if (!assignment?.id) return;
 
   const checked = [...qsa('#asgnStudentList [data-student-id]:checked:not(:disabled)')];
   if (checked.length === 0) {
@@ -1628,10 +1646,10 @@ async function handleAssign() {
   }
 
   const rows = checked.map(cb => ({
-    assignment_id: currentAssignment.id,
+    assignment_id: assignment.id,
     student_id: cb.dataset.studentId,
     assigned_by: requireUser().id,
-    due_date: currentAssignment.default_due_date || null,
+    due_date: assignment.default_due_date || null,
     status: 'pending',
   }));
 
@@ -1674,21 +1692,21 @@ async function handleAssign() {
   }
 
   // Update the cache locally — no need to re-query the DB
-  if (!cachedAssigneeMap) cachedAssigneeMap = new Map();
-  rows.forEach(row => cachedAssigneeMap.set(row.student_id, 'pending'));
-  renderStudentSection(currentAssignment.id);
+  const assignees = (cachedAssigneeMap ??= new Map());
+  rows.forEach(row => assignees.set(row.student_id, 'pending'));
+  renderStudentSection(assignment.id);
 
   // If the assignment is already published, notify the newly-assigned students immediately
-  if (currentAssignment.is_published) {
+  if (assignment.is_published) {
     const teacherName = buildName(currentProfile);
     const newStudentIds = rows.map(r => r.student_id);
-    const notifBody = `${teacherName} assigned you "${currentAssignment.title}".`;
+    const notifBody = `${teacherName} assigned you "${assignment.title}".`;
     await insertNotifications(
       newStudentIds,
       'new_assignment',
       'New assignment',
       notifBody,
-      { assignment_id: currentAssignment.id }
+      { assignment_id: assignment.id }
     );
     sendNotificationEmails(newStudentIds, 'new_assignment', 'New assignment', notifBody);
   }

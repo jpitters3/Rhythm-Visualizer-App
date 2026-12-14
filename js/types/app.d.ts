@@ -62,6 +62,33 @@ export type CompositionSection = Omit<Tables<'composition_sections'>, 'pattern_s
 /** A composition with its sections, in order (js/features/composer/song-composer.js) */
 export type Composition = Tables<'compositions'> & { sections: CompositionSection[] };
 
+/** An assignment, with its item count from the list query */
+export type Assignment = Tables<'assignments'> & { item_count?: number };
+
+export type QuizOption = { id: string; label: string; correct: boolean };
+export type QuizQuestion = { id: string; text: string; options?: QuizOption[] };
+
+/** assignment_items.config; which fields are set depends on item_type */
+export type AssignmentItemConfig = {
+  /** quiz */
+  questions?: QuizQuestion[];
+  /** phrase */
+  pattern_name?: string;
+  pattern_json?: PhraseState;
+  /** composition: a snapshot copy of the teacher's original */
+  composition_id?: string;
+  original_composition_id?: string;
+  sections?: Pick<CompositionSection, 'id' | 'type' | 'title' | 'phrase_name' | 'color' | 'position'>[];
+};
+
+export type AssignmentItem = Omit<Tables<'assignment_items'>, 'config'> & { config: AssignmentItemConfig | null };
+
+/** An item in the editor; id is null until saved */
+export type AssignmentItemDraft = Omit<AssignmentItem, 'id' | 'assignment_id' | 'created_at' | 'config'> & {
+  id: string | null;
+  config: AssignmentItemConfig;
+};
+
 export type Profile = Tables<'profiles'>;
 
 /** Payload (event.detail) of each Bus event, keyed by event name */

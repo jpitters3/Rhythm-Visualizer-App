@@ -146,7 +146,7 @@
   "js/features/studio/save-status.js": 2,
   "js/features/studio/share-patterns.js": 15,
   "js/features/studio/song-library.js": 6,
-  "js/features/teaching/assignments.js": 177,
+  "js/features/teaching/assignments.js": 90,
   "js/features/teaching/student-assignments.js": 57,
   "js/features/teaching/student-management.js": 32,
   "js/ui/alert.js": 3,
