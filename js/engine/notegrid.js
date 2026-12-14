@@ -259,7 +259,7 @@ export function renderAllMeasures(ctx = activeGrid) {
   const totalSteps = targetLength;
 
   measuresEl.innerHTML = '<div class="measures-scroller"></div>';
-  const scroller = measuresEl.firstChild;
+  const scroller = /** @type {HTMLElement} */ (measuresEl.firstChild);
 
   const pref = localStorage.getItem('handpanLabelPref') || 'Numbers';
 
@@ -548,9 +548,9 @@ export function deleteSelection(ctx = activeGrid) {
   renderAllMeasures(ctx);
 }
 
-function nextTapCycleLabel(current) {
-  const idx = tapCycle.indexOf(current === '0' ? 'Ding' : current);
-  return idx === -1 ? tapCycle[0] : (tapCycle[idx + 1] ?? '');
+function nextTapCycleLabel(cycle, current) {
+  const idx = cycle.indexOf(current === '0' ? 'Ding' : current);
+  return idx === -1 ? cycle[0] : (cycle[idx + 1] ?? '');
 }
 
 export function setInnerLabel(i, value, ctx = activeGrid) {
@@ -810,7 +810,7 @@ function attachCellListeners(cell, ctx = activeGrid) {
     // Rhythm by Ear: each tap steps the beat to the next label in tapCycle.
     if (tapCycle) {
       if (HistoryManager) HistoryManager.pushState();
-      setInnerLabel(i, nextTapCycleLabel(ctx.innerLabels[i]), ctx);
+      setInnerLabel(i, nextTapCycleLabel(tapCycle, ctx.innerLabels[i]), ctx);
       return;
     }
 

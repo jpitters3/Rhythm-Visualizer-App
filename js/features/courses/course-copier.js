@@ -287,7 +287,7 @@ function renderSide(side) {
   });
 
   // Make the body itself a drop target (for dropping into empty space at end)
-  container.ondragover = e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; };
+  container.ondragover = e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'; };
   container.ondrop = e => {
     // Only handle if dropped directly on the container, not on a child section
     if (e.target === container) {

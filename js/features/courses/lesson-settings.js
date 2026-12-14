@@ -25,6 +25,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert, confirm, prompt } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { escapeHtml } from '../../core/utils.js';
+import { byId } from '../../core/dom.js';
 import { autoSaveHandles, flushAutoSave } from '../../engine/autosave.js';
 
 // ── Diffing ─────────────────────────────────────────────────────────────
@@ -204,13 +205,13 @@ let resolveModal = null;
 
 function getModalEls() {
   return {
-    overlay: document.getElementById('lessonSaveChangesModal'),
-    subtitle: document.getElementById('lessonSaveModalSubtitle'),
-    diffList: document.getElementById('lessonSaveDiffList'),
-    saveBtn: document.getElementById('lessonSaveConfirmBtn'),
-    discardBtn: document.getElementById('lessonSaveDiscardBtn'),
-    cancelBtn: document.getElementById('lessonSaveCancelBtn'),
-    closeBtn: document.getElementById('closeLessonSaveModal'),
+    overlay: byId('lessonSaveChangesModal'),
+    subtitle: byId('lessonSaveModalSubtitle'),
+    diffList: byId('lessonSaveDiffList'),
+    saveBtn: byId('lessonSaveConfirmBtn'),
+    discardBtn: byId('lessonSaveDiscardBtn'),
+    cancelBtn: byId('lessonSaveCancelBtn'),
+    closeBtn: byId('closeLessonSaveModal'),
   };
 }
 

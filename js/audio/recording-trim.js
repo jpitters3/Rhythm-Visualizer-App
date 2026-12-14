@@ -22,7 +22,7 @@ let closeCallback    = null;
 let applyCallback    = null;
 
 // ── DOM refs ───────────────────────────────────────────────────────────────
-const panel    = () => document.getElementById('composerTrimPanel');
+const panel    = () => byId('composerTrimPanel');
 const canvas   = () => byId('composerWaveform', HTMLCanvasElement);
 const seekRow  = () => document.getElementById('composerSeekRow');
 const controls = () => qs('.playbar-controls');

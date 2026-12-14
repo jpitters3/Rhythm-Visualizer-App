@@ -89,7 +89,7 @@ function onTeachSound(sound) {
     return;
   }
   const sorted = [...task.freqs].sort((a, b) => a - b);
-  if (sorted.at(-1) / sorted[0] > TEACH_MAX_SPREAD) {
+  if (sorted[sorted.length - 1] / sorted[0] > TEACH_MAX_SPREAD) {
     task.freqs = [];
     reply(`Those strikes didn't sound alike. Strike ${labelName(task.label)} ${TEACH_STRIKES} more times, letting each ring.`, { tone: 'warn' });
     renderMode();

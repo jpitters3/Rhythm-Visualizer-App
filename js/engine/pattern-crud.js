@@ -370,6 +370,7 @@ export async function applyPattern(state, ctx = gridA) {
   // cached lesson.pattern_json, reused across every visit to that lesson)
   // doesn't get permanently corrupted by the first load's mobile BPM
   // doubling and subdivision collapse.
+  const labels = state.labels;
   state = { ...state };
 
   // Migrate old format ({ mode, timeSignature }) to new ({ beats, subdivision })
@@ -409,7 +410,7 @@ export async function applyPattern(state, ctx = gridA) {
 
   // Apply labels across all steps
   // Migration: Convert legacy 'D' labels to 'Ding'
-  ctx.innerLabels = state.labels.map(lbl => {
+  ctx.innerLabels = labels.map(lbl => {
     if (Array.isArray(lbl)) {
       return lbl.map(sub => sub === 'D' ? 'Ding' : sub);
     }

@@ -43,7 +43,7 @@ export function setSoundsOn(on) {
 
 // The note being recorded lives on the sounds task, so it can't outlast it
 function setTake(take) {
-  if (soundsOpen()) state.task.take = take;
+  if (state.task?.kind === 'sounds') state.task.take = take;
 }
 
 // Dashed outline on notes with no recording yet; the note being recorded pulses

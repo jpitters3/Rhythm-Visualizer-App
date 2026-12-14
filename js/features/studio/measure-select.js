@@ -337,7 +337,7 @@ export function initMeasureSelect() {
     const count = sel.ctx.measures;
     sel.set = new Set([...sel.set].filter(m => m < count));
     if (!sel.set.size) return clearMeasureSelection();
-    if (sel.anchor >= count) sel.anchor = Math.max(...sel.set);
+    if (sel.anchor != null && sel.anchor >= count) sel.anchor = Math.max(...sel.set);
     paintSelection();
     if (pop && !isHidden(pop)) refreshPopover();
   });

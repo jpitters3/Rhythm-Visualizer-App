@@ -381,7 +381,7 @@ export function initPatternsModal() {
     activePreviews = [];
     activeCards = [];
   }});
-  gridEl = document.getElementById('patternsGrid');
+  gridEl = byId('patternsGrid');
   pillsEl = document.getElementById('patternsCategoryPills');
   closeBtn = document.getElementById('closePatternsBtn');
   scaleSelectEl = document.getElementById('patternsScaleSelect');

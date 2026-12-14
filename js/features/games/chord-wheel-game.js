@@ -129,6 +129,8 @@ class ChordWheelGame {
     this.spinAllActive = false;
     this.activeSpinAbort = null; // cancels the in-flight spin's pending transitionend
     this.activePool = [];
+    /** @type {string[]} */
+    this.wheelColors = [];
     this.disabledChords = new Set(); // signatures, e.g. "9-Minor-0" — off the wheel
     this.selectedSlotIndex = null; // a card awaiting a direct chord pick from the wheel
 

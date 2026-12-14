@@ -389,7 +389,7 @@ export const beatLength = () => beatMs();
 
 // When a step of the t-grid is played (ms, on the notes' clock)
 export function stepTime(step) {
-  const r = tx.result;
+  const r = /** @type {NonNullable<typeof tx.result>} */ (tx.result); // the t-grid is showing
   return placedDownbeat() + (step / r.subdivision + r.offset) * beatMs();
 }
 
@@ -447,6 +447,7 @@ const stepLabels = s => (Array.isArray(s) ? s : s ? [s] : []);
 function playTick() {
   play.raf = requestAnimationFrame(playTick);
   const r = tx.result;
+  if (!r) { stopPlayback(); return; }
   const stepMs = beatMs() / r.subdivision;
   const now = audioNow();
   while (play.next < r.steps.length && play.start + play.next * stepMs < now + LOOKAHEAD_MS) {

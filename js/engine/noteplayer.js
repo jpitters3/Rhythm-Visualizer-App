@@ -84,7 +84,7 @@ const _audioFilePaths = Object.keys(import.meta.glob('../public/assets/audio/*.w
 const NOTE_FILE_MAP = {};
 for (const path of _audioFilePaths) {
   const filename = path.split('/').pop();
-  const stem = filename.replace(/\.wav$/, '');
+  const stem = (filename ?? '').replace(/\.wav$/, '');
   const noteKey = stem.split('-')[0];
   NOTE_FILE_MAP[noteKey] = filename;
 }
@@ -994,7 +994,7 @@ export async function start(ctx, isSync = true, skipCountdown = false, fromStep 
   c.playing = true;
   c.loopCount = 0; // Reset visual loop counter
   const caret = (c.caretIndex !== null && c.caretIndex >= 0) ? c.caretIndex : 0;
-  const targetStart = Number.isInteger(fromStep) && fromStep >= 0 ? fromStep % c.cells.length : caret;
+  const targetStart = fromStep != null && Number.isInteger(fromStep) && fromStep >= 0 ? fromStep % c.cells.length : caret;
 
   // COUNTDOWN SETUP
   const isGravity = document.body.classList.contains('mode-gravity') && document.body.classList.contains('present');

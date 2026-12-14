@@ -3,6 +3,7 @@
 // previews (`<name>_thumb.webp`).
 
 import { supabase } from '../../core/supabase-client.js';
+import { context2d } from '../../core/dom.js';
 
 const THUMB_SIDE = 320;
 
@@ -17,7 +18,7 @@ async function reencode(blob, maxSide, type, quality) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    context2d(canvas).drawImage(img, 0, 0, canvas.width, canvas.height);
     return await new Promise(resolve => canvas.toBlob(resolve, type, quality));
   } catch {
     return null;

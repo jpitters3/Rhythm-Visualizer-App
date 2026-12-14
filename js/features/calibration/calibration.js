@@ -641,11 +641,11 @@ export function initCalibration() {
     updateSelectedShape(tf);
   });
 
-  calShapeInput?.addEventListener('input', () => {
+  calShapeInput?.addEventListener('input', (e) => {
     const tf = currentNoteMap.find(t => t.id === selectedTonefieldId);
     if (!tf) return;
     tf.width = noteSize(tf).width;
-    tf.height = clampSize(tf.width * 2 ** parseFloat(calShapeInput.value));
+    tf.height = clampSize(tf.width * 2 ** parseFloat(targetEl(e, HTMLInputElement).value));
     updateSelectedShape(tf);
   });
 

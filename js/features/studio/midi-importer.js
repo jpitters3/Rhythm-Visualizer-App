@@ -36,7 +36,7 @@ function handleMidiFileSelect(e) {
   reader.onload = async function (e) {
     try {
       console.log("FileReader loaded.");
-      const dataUrl = e.target.result;
+      const dataUrl = String(reader.result);
       // dataUrl is like "data:audio/midi;base64,TVRoD..."
       const base64 = dataUrl.split(',')[1];
 

@@ -702,7 +702,7 @@ async function triggerCourseThumbnailUpload() {
   }
 
   fileInput.onchange = async (e) => {
-    const file = targetEl(e, HTMLInputElement).files[0];
+    const file = targetEl(e, HTMLInputElement).files?.[0];
     fileInput.value = ''; // allow re-selecting the same file later
     if (!file) return;
 
@@ -759,7 +759,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
   }
 
   fileInput.onchange = async (e) => {
-    const file = targetEl(e, HTMLInputElement).files[0];
+    const file = targetEl(e, HTMLInputElement).files?.[0];
     if (!file) return;
 
     // Size limit check (e.g. 50MB)

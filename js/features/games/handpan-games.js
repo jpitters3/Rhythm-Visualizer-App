@@ -122,6 +122,7 @@ async function openDomainGame(view, domainId) {
 
 function renderDomainChoice(view, domainId, games) {
   const domain = DOMAINS.find(d => d.id === domainId);
+  if (!domain) return;
   const cards = games.map(g => `
     <button class="hg-tile" data-game="${g.id}" type="button">
       <span class="hg-tile-icon" aria-hidden="true">${g.icon}</span>

@@ -174,7 +174,7 @@ function panPitches() {
       const p = parseNoteName(name);
       return p && { label, pc: p.pc, freq: 440 * 2 ** ((p.midi - 69) / 12) };
     })
-    .filter(Boolean);
+    .filter(n => n != null);
 }
 
 function readSpectrum() {

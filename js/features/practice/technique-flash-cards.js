@@ -554,7 +554,7 @@ async function saveTech() {
   const enabled  = byId('fcTechEnabled', HTMLInputElement).checked;
 
   if (!category || !name) {
-    document.getElementById(category ? 'fcTechName' : 'fcTechCategory').focus();
+    byId(category ? 'fcTechName' : 'fcTechCategory').focus();
     return;
   }
 

@@ -249,6 +249,10 @@ class RhythmEarGame {
     this.view = view;
     this.onBack = onBack;
     this.step = 'answering';
+    /** @type {number | null} */
+    this.clockStart = null;
+    this.pausedMs = 0;
+    this.pauseStartedAt = 0;
     this.stepBeforeLevels = null;
     this.hintOn = false;
     this.run = null;

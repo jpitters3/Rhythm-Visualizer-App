@@ -37,11 +37,13 @@ export function updateAdminUI() {
 }
 
 // Elements (Globals previously, now local resolution if possible, or assume global ID access)
-let authModal = null;
+/** @type {HTMLDialogElement} */
+let authModal = /** @type {any} */ (null);
 let authPanel = null;
 let authEmail = null;
 let authPass = null;
-let authHint = null;
+/** @type {HTMLElement} */
+let authHint = /** @type {any} */ (null);
 let accountStatus = null;
 let accountBtn = null;
 let authLogin = null;
@@ -166,7 +168,7 @@ export function updateAccountUI() {
 
     if (accountStatus) accountStatus.textContent = ''; // Clear "Not signed in"
     // Set button text to first letter of email
-    if (accountBtn) accountBtn.textContent = currentUser.email.charAt(0).toUpperCase();
+    if (accountBtn) accountBtn.textContent = currentUser.email?.charAt(0).toUpperCase() || '?';
     const accountMenuEmail = document.getElementById('accountMenuEmail');
     if (accountMenuEmail) accountMenuEmail.textContent = currentUser.email;
 
@@ -408,7 +410,7 @@ export async function initAuth() {
   authModal.querySelectorAll('.auth-eye-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       setPasswordShown(btn, btn.getAttribute('aria-pressed') !== 'true');
-      btn.parentElement.querySelector('input')?.focus();
+      btn.parentElement?.querySelector('input')?.focus();
     });
   });
 

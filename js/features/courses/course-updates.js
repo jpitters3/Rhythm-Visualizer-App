@@ -42,7 +42,7 @@ async function announce(notify) {
     return;
   }
   const ids = data?.student_ids ?? [];
-  if (notify && ids.length) {
+  if (notify && data && ids.length) {
     // The bell notifications are already in; an email failure only loses the email
     supabase.functions.invoke('send-notification-email', {
       body: {
@@ -77,7 +77,7 @@ export async function offerCourseUpdate(courseId, courseTitle) {
     return;
   }
   const lessons = data?.lessons ?? [];
-  if (!lessons.length || !data.students) return;
+  if (!data || !lessons.length || !data.students) return;
 
   if (!modal) init();
   offer = { courseId, courseTitle };

@@ -125,10 +125,11 @@ export async function turnOnMic() {
 
         // 4. Connect Stream to Analyser
         const source = audioCtx.createMediaStreamSource(stream);
-        audioAnalyser = audioCtx.createAnalyser();
+        const analyser = audioCtx.createAnalyser();
         // Use a power of 2 for FFT size (e.g., 2048)
-        audioAnalyser.fftSize = BUFSIZE;
-        source.connect(audioAnalyser);
+        analyser.fftSize = BUFSIZE;
+        source.connect(analyser);
+        audioAnalyser = analyser;
 
         setIsListening(true);
         micBtn.textContent = "🎤";
@@ -1644,6 +1645,7 @@ export function openAdvancedCalibrationModal() {
     listContainer.querySelectorAll('input[type="range"]').forEach(input => {
         input.addEventListener('input', (e) => {
             const valDisplay = targetEl(e).nextElementSibling;
+            if (!valDisplay) return;
             if (targetEl(e).classList.contains('adv-mult-input')) {
                 valDisplay.textContent = parseFloat(targetEl(e, HTMLInputElement).value).toFixed(2) + 'x';
             } else if (targetEl(e).classList.contains('adv-blossom-input')) {

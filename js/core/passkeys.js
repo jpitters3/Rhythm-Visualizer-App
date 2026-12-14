@@ -49,7 +49,7 @@ export async function signInWithPasskey({ autofill = false } = {}) {
     return { error: passkeyErrorText(error) };
   }
   markPasskeyUsed();
-  return { user: data.user };
+  return { user: data?.user };
 }
 
 export function stopPasskeyAutofill() {

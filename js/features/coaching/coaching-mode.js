@@ -787,7 +787,7 @@ export function openCoachResultsSidebar() {
     };
 
     // Tab Logic for sidebar
-    const tabs = coachResultsSidebar.querySelector('.sidebar-tabs');
+    const tabs = coachResultsSidebar?.querySelector('.sidebar-tabs');
     if (tabs) {
       qsa('.sidebar-tab', tabs).forEach(tab => {
         tab.onclick = () => {

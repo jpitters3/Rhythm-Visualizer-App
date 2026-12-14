@@ -400,7 +400,8 @@ function wireSections() {
 
   root.addEventListener('dragstart', (e) => {
     const ref = slotRef(e.target);
-    if (!slotChord(ref)) return;
+    if (!ref || !slotChord(ref)) return;
+    if (!e.dataTransfer) return;
     e.dataTransfer.setData(SLOT_DRAG_TYPE, JSON.stringify({ sectionId: ref.sectionId, index: ref.index }));
     e.dataTransfer.effectAllowed = 'move';
     ref.slotEl.classList.add('dragging');

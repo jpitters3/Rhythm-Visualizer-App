@@ -346,7 +346,7 @@ async function triggerVideoUpload() {
   fileInput.type = 'file';
   fileInput.accept = 'video/*';
   fileInput.onchange = async (e) => {
-    const file = targetEl(e, HTMLInputElement).files[0];
+    const file = targetEl(e, HTMLInputElement).files?.[0];
     if (!file) return;
     if (file.size > 50 * 1024 * 1024) return await alert("Video file is too large. Max 50MB.");
 

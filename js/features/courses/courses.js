@@ -407,7 +407,7 @@ export async function setActiveCourse(courseId) {
 // Keeps the shared profile in step with what's saved, since fetchCourses()
 // reads the active course from it rather than re-querying.
 function rememberCurrentCourse(courseId) {
-  if (currentProfile?.user_id === currentUser?.id) currentProfile.current_course_id = courseId;
+  if (currentProfile && currentProfile.user_id === currentUser?.id) currentProfile.current_course_id = courseId;
 }
 
 function applyLessonExpandedState() {
@@ -572,7 +572,7 @@ export async function loadLesson(lessonId) {
         editArea.style.fontFamily = 'inherit';
         editArea.style.fontSize = '15px';
         editArea.style.resize = 'vertical';
-        descEl.parentNode.insertBefore(editArea, descEl.nextSibling);
+        descEl.parentNode?.insertBefore(editArea, descEl.nextSibling);
 
         // Appears only once the description differs from what's saved
         const saveDesc = document.createElement('button');

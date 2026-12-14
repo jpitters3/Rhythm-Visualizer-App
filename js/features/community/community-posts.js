@@ -193,7 +193,7 @@ function setupCommunityEventListeners() {
 function renderCreatePostArea() {
   if (!createPostContainer) return;
 
-  const userInitial = currentUser ? currentUser.email.charAt(0).toUpperCase() : '?';
+  const userInitial = currentUser?.email?.charAt(0).toUpperCase() || '?';
   const isLoggedIn = !!currentUser;
 
   createPostContainer.innerHTML = `
@@ -256,15 +256,15 @@ async function triggerMediaUpload(type) {
   if (type === 'audio') fileInput.accept = 'audio/*';
 
   fileInput.onchange = async (e) => {
-    const file = targetEl(e, HTMLInputElement).files[0];
+    const file = targetEl(e, HTMLInputElement).files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = () => {
       setDraftAttachment({
         type: type,
         file: file, // Keep raw file for upload
-        previewUrl: ev.target.result
+        previewUrl: reader.result
       });
     };
     reader.readAsDataURL(file);
@@ -511,7 +511,7 @@ function createPendingPostCard(tempId, content, attachment) {
   card.className = 'post-card post-pending';
   card.id = tempId;
 
-  const userInitial = currentUser ? currentUser.email.charAt(0).toUpperCase() : '?';
+  const userInitial = currentUser?.email?.charAt(0).toUpperCase() || '?';
 
   let mediaHtml = '';
   if (attachment && attachment.previewUrl) {
@@ -782,6 +782,7 @@ export function focusPost(postId, attemptsLeft = 8) {
 
 async function toggleComments(postId) {
   const sec = document.getElementById(`comments-${postId}`);
+  if (!sec) return;
   const isHidden = sec.style.display === 'none';
   sec.style.display = isHidden ? 'block' : 'none';
 

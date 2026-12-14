@@ -194,7 +194,7 @@ export async function showSharedHandpanPreview(token, { onAdd, onUseOwn } = {}) 
   // Open now, pulse until the photo arrives, then fade it in
   const photo = qs('.hp-card-photo img', body, HTMLImageElement);
   if (hp.top_image_url) {
-    const frame = photo.parentElement;
+    const frame = /** @type {HTMLElement} */ (photo.parentElement); // .hp-card-photo
     frame.classList.add('is-loading');
     const done = () => frame.classList.remove('is-loading');
     photo.addEventListener('load', done, { once: true });

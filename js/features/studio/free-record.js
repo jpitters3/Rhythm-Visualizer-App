@@ -757,8 +757,9 @@ function loadRecording(rec) {
 }
 
 savedList?.addEventListener('click', e => {
-  if (targetEl(e).closest('[data-action="delete"]')) {
-    const id = closestEl(targetEl(e), '[data-action="delete"]').dataset.id;
+  const del = closestEl(targetEl(e), '[data-action="delete"]');
+  if (del) {
+    const id = del.dataset.id;
     const updated = getSaved().filter(r => r.id !== id);
     localStorage.setItem('freeRecordings', JSON.stringify(updated));
     renderSavedList();
@@ -1203,7 +1204,7 @@ sendToStudioBtn?.addEventListener('click', sendToStudio);
 
 frUploadBtn?.addEventListener('click', () => frFileInput?.click());
 frFileInput?.addEventListener('change', e => {
-  const file = targetEl(e, HTMLInputElement).files[0];
+  const file = targetEl(e, HTMLInputElement).files?.[0];
   if (file) loadAudioFile(file);
   targetEl(e, HTMLInputElement).value = '';
 });

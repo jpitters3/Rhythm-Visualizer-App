@@ -185,6 +185,7 @@ const ChordUI = (function () {
       });
 
       item.addEventListener('dragstart', (e) => {
+        if (!e.dataTransfer) return;
         e.dataTransfer.setData(CHORD_DRAG_TYPE, cId);
         e.dataTransfer.effectAllowed = 'copy';
         deactivate();

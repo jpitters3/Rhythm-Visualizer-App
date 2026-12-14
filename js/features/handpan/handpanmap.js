@@ -23,7 +23,7 @@ import { importHandpanFromLink } from './handpan-import.js';
 import { updateNoteMap, withPositions } from './note-map.js';
 import { perimeterArc, perimeterArcRadius, dragAroundPerimeter } from '../calibration/perimeter-arc.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
-import { byId, targetEl, qs, qsa, closestEl } from '../../core/dom.js';
+import { byId, targetEl, qs, qsa, closestEl, context2d } from '../../core/dom.js';
 
 // DOM Elements (previously globals)
 let handpanImg, scaleSelect, scaleStatus, handpanColorSelect, showOctaveCheck, showOctaveRow, ghostBtn, ghostBackBtn, ghostFwdBtn, handpanSection, handpanOverlay;
@@ -1661,7 +1661,7 @@ const formPhotos = { top: null, bottom: null };
 function setFormPhoto(side, blob) {
   formPhotos[side] = blob;
   const name = side === 'top' ? 'hpTopFileName' : 'hpBottomFileName';
-  document.getElementById(name).textContent = blob ? 'Cropped to a circle' : 'No file chosen';
+  byId(name).textContent = blob ? 'Cropped to a circle' : 'No file chosen';
 }
 
 function resetFormPhotos() {
@@ -2412,7 +2412,7 @@ function initCameraUI() {
   for (const side of ['top', 'bottom']) {
     const input = byId(side === 'top' ? 'hpTopImage' : 'hpBottomImage', HTMLInputElement);
     input?.addEventListener('change', async () => {
-      const file = input.files[0];
+      const file = input.files?.[0];
       if (!file) return;
       // Read now: mobile browsers can invalidate the File after an await
       let blob;
@@ -2481,7 +2481,7 @@ function initCameraUI() {
     const canvas = document.createElement('canvas');
     canvas.width = videoWidth;
     canvas.height = videoHeight;
-    canvas.getContext('2d').drawImage(video, 0, 0);
+    context2d(canvas).drawImage(video, 0, 0);
     stopCamera();
 
     const shot = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));

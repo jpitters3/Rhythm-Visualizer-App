@@ -10,7 +10,9 @@
 //          (record: mic only; transcribe can be set up with the mic off)
 //   task:  null | { kind: 'teach', label, freqs } | { kind: 'sounds', take }
 //          a side job, one at a time, carrying its own data
-/** @type {{ input: string, mode: string, task: { kind: string, label?: string, freqs?: number[], take?: any } | null }} */
+/** @typedef {{ kind: 'teach', label: string | null, freqs: number[] }} TeachTask */
+/** @typedef {{ kind: 'sounds', take: any }} SoundsTask */
+/** @type {{ input: string, mode: string, task: TeachTask | SoundsTask | null }} */
 export const state = { input: 'off', mode: 'capture', task: null };
 
 // What's been played and heard, shared by every part of Listen

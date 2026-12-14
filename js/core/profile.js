@@ -194,7 +194,7 @@ async function createDefaultProfile() {
   const [googleFirst, ...googleRest] = String(meta.full_name || meta.name || '').trim().split(/\s+/);
   const defaultUser = {
     user_id: currentUser.id,
-    username: currentUser.email.split('@')[0], // heuristic
+    username: (currentUser.email ?? '').split('@')[0], // heuristic
     first_name: meta.first_name || googleFirst || null,
     last_name: meta.last_name || googleRest.join(' ') || null,
     bio: '',
@@ -283,7 +283,7 @@ function updateProfileUI() {
       // Use first char of username
       btn.textContent = currentProfile.username.substring(0, 1).toUpperCase();
     } else {
-      btn.textContent = currentUser.email.charAt(0).toUpperCase();
+      btn.textContent = currentUser.email?.charAt(0).toUpperCase() || '?';
     }
   }
 }

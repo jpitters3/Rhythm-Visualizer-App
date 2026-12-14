@@ -713,7 +713,7 @@ function buildFolderCard(folder, itemCount, tab) {
     e.preventDefault();
     card.classList.remove('drag-over');
     try {
-      const payload = JSON.parse(e.dataTransfer.getData('application/json'));
+      const payload = JSON.parse(e.dataTransfer?.getData('application/json') ?? '');
       await moveItemToFolder(payload, folder.id);
     } catch { }
   });
@@ -775,6 +775,7 @@ function buildCard({ title, date, patternData, onClick, dragPayload, menuItems =
   if (dragPayload) {
     card.draggable = true;
     card.addEventListener('dragstart', (e) => {
+      if (!e.dataTransfer) return;
       e.dataTransfer.setData('application/json', JSON.stringify(dragPayload));
       e.dataTransfer.effectAllowed = 'move';
       card.classList.add('dragging');

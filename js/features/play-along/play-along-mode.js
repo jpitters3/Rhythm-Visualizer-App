@@ -137,9 +137,9 @@ function ensureDom() {
   panCanvas = qs('#playAlongPanCanvas', overlayEl, HTMLCanvasElement);
   panCtx = panCanvas.getContext('2d');
   panHost = overlayEl.querySelector('#playAlongPanHost');
-  playBtn = overlayEl.querySelector('#playAlongPlay');
+  playBtn = qs('#playAlongPlay', overlayEl, HTMLButtonElement);
   barEl = overlayEl.querySelector('#playAlongBar');
-  tempoEl = overlayEl.querySelector('#playAlongTempo');
+  tempoEl = qs('#playAlongTempo', overlayEl, HTMLInputElement);
 
   qs('#playAlongExit', overlayEl, HTMLButtonElement).addEventListener('click', closePlayAlong);
   playBtn.addEventListener('click', togglePlayback);
@@ -338,7 +338,7 @@ function clampStep(t) {
 function onStripPointerDown(e) {
   if (e.button > 0) return;
   scrub = { y: e.clientY, t0: lastT, moved: false, resume: false };
-  stripCanvas.setPointerCapture(e.pointerId);
+  stripCanvas?.setPointerCapture(e.pointerId);
 }
 
 function onStripPointerMove(e) {
