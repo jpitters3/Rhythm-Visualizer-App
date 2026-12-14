@@ -38,7 +38,7 @@ let currentResponses = new Map(); // item_id → response_data object
 // ===== INIT =====
 
 export function initStudentAssignments() {
-  modal = document.getElementById('studentAssignmentsModal');
+  modal = byId('studentAssignmentsModal', HTMLDialogElement);
   if (!modal) return;
 
   inboxPanel = new Modal(modal, { onClose: resetState });

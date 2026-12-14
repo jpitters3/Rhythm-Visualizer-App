@@ -8,7 +8,7 @@ import { setChordHighlight, getPitchPositionMap } from '../handpan/handpanmap.js
 import { annotatePlayability } from '../../engine/chord-playability.js';
 import { getAllCurrentNotes, highlightChordNotes, playChordNotes, notesToLabels } from './chord-playback.js';
 import { createChordShapeDiagramEl, updateChordShapeDiagram } from './chord-shape-diagram.js';
-import { qs } from '../../core/dom.js';
+import { qs, byId } from '../../core/dom.js';
 
 export const CHORD_DRAG_TYPE = 'application/x-panafide-chord';
 
@@ -24,8 +24,8 @@ const ChordUI = (function () {
   let addHandler = null;
 
   function init() {
-    list = document.getElementById('chordList');
-    countLabel = document.getElementById('chordCount');
+    list = byId('chordList');
+    countLabel = byId('chordCount');
 
     if (!list) return;
 

@@ -612,12 +612,12 @@ async function exportAudio() {
  */
 export function initControls() {
   // 1. Get Elements
-  patternSelect = document.getElementById('patternSelect');
+  patternSelect = byId('patternSelect', HTMLSelectElement);
 
-  handBtn = document.getElementById('handBtn');
+  handBtn = byId('handBtn', HTMLButtonElement);
   presentBtn = document.getElementById('presentBtn');
   exitPresent = document.getElementById('exitPresent');
-  micBtn = document.getElementById('micBtn');
+  micBtn = byId('micBtn', HTMLButtonElement);
   saveBtn = document.getElementById('saveBtn');
   renameBtn = document.getElementById('renameBtn');
   deleteBtn = document.getElementById('deleteBtn');

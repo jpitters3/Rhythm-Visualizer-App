@@ -5,7 +5,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentProfile } from '../../core/profile.js';
 import { activeTierRank, requiredTier } from '../../core/gated-feature.js';
-import { show, hide } from '../../core/dom.js';
+import { show, hide, byId } from '../../core/dom.js';
 import { initPlans } from './plans.js';
 import { hasStripeSubscription, openManageSubscription } from './manage-subscription.js';
 
@@ -20,10 +20,10 @@ let upgradeTitleText;
 
 export function initMonetization() {
     // Late-bound DOM references
-    upgradeModal = document.getElementById('upgradeModal');
+    upgradeModal = byId('upgradeModal', HTMLDialogElement);
     const closeUpgradeBtn = document.getElementById('closeUpgradeBtn');
     const checkoutBtn = document.getElementById('checkoutBtn');
-    congratsModal = document.getElementById('congratsModal');
+    congratsModal = byId('congratsModal', HTMLDialogElement);
     const closeCongratsBtn = document.getElementById('closeCongratsBtn');
     const startGroovingBtn = document.getElementById('startGroovingBtn');
     upgradePanel = new Modal(upgradeModal);

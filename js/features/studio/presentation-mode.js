@@ -242,8 +242,8 @@ export function resetPresentationView() {
 
 // Initialize Presentation Mode
 export function initPresentation() {
-  presentBtn = document.getElementById('presentBtn');
-  exitPresent = document.getElementById('exitPresent');
+  presentBtn = byId('presentBtn', HTMLButtonElement);
+  exitPresent = byId('exitPresent', HTMLButtonElement);
 
   // Mode Selector
   const modeSelect = byId('presentModeSelect', HTMLSelectElement);

@@ -1461,14 +1461,14 @@ export function startCountdown(callback) {
 export function initTranscription() {
     const ctx = activeGrid;
 
-    micBtn = document.getElementById('micBtn');
-    micCalBtn = document.getElementById('micCalBtn');
-    guidedCalBtn = document.getElementById('guidedCalBtn');
-    targetNoteDisplay = document.getElementById('targetNoteName');
-    micCalOverlay = document.getElementById('calibrationStatus');
+    micBtn = byId('micBtn', HTMLButtonElement);
+    micCalBtn = byId('micCalBtn', HTMLButtonElement);
+    guidedCalBtn = byId('guidedCalBtn', HTMLButtonElement);
+    targetNoteDisplay = byId('targetNoteName');
+    micCalOverlay = byId('calibrationStatus');
     sensValDisplay = document.getElementById('sensVal');
-    meter = document.getElementById('micVisualizer');
-    calProgressCircle = document.getElementById('calProgressCircle');
+    meter = byId('micVisualizer');
+    calProgressCircle = byId('calProgressCircle');
 
     if (!micBtn) return;
 

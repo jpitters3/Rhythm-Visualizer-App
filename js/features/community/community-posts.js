@@ -27,8 +27,8 @@ let listenersInitialized = false;
 
 // Initialize
 export async function initCommunityPosts() {
-  postsFeed = document.getElementById('postsFeed');
-  createPostContainer = document.getElementById('createPostContainer');
+  postsFeed = byId('postsFeed');
+  createPostContainer = byId('createPostContainer');
 
   if (!listenersInitialized) {
     setupCommunityEventListeners();

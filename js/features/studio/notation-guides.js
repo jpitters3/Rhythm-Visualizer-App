@@ -3,6 +3,7 @@
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { gridA } from '../../engine/grid-context.js';
 import { markStepNotes } from '../handpan/handpanmap.js';
+import { byId } from '../../core/dom.js';
 
 const LEGEND_KEY = 'gp_notationLegendDismissed';
 const PAD = 4; // highlight reaches this far past the label and cell
@@ -94,7 +95,7 @@ function renderLegend() {
 }
 
 export function initNotationGuides() {
-  measuresEl = document.getElementById('measures');
+  measuresEl = byId('measures');
   if (!measuresEl) return;
   Bus.on(BUS_EVENT.CARET_CHANGED, queueUpdate);
   Bus.on(BUS_EVENT.CELL_CLICKED, queueUpdate);

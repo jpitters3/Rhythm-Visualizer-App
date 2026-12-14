@@ -383,7 +383,7 @@ function closePatternsModal() {
 }
 
 export function initPatternsModal() {
-  patternsModal = document.getElementById('patternsModal');
+  patternsModal = byId('patternsModal', HTMLDialogElement);
   if (!patternsModal) return;
 
   patternsPanel = new Modal(patternsModal, { onClose: () => {
@@ -392,9 +392,9 @@ export function initPatternsModal() {
     activeCards = [];
   }});
   gridEl = byId('patternsGrid');
-  pillsEl = document.getElementById('patternsCategoryPills');
+  pillsEl = byId('patternsCategoryPills');
   closeBtn = document.getElementById('closePatternsBtn');
-  scaleSelectEl = document.getElementById('patternsScaleSelect');
+  scaleSelectEl = byId('patternsScaleSelect', HTMLSelectElement);
 
   closeBtn?.addEventListener('click', closePatternsModal);
 

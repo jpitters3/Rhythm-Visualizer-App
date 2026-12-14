@@ -109,7 +109,7 @@ function injectAdminButton() {
 
 function setupModals() {
   // Pattern Org Modal
-  patternOrgModal = document.getElementById('patternOrgModal');
+  patternOrgModal = byId('patternOrgModal', HTMLDialogElement);
   if (patternOrgModal) {
     patternOrgPanel = new Modal(patternOrgModal, { onClose: stopPatternPreview });
     qs('.close-modal-btn', patternOrgModal).onclick = () => patternOrgPanel.close();

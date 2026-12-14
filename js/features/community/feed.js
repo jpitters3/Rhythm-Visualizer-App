@@ -6,7 +6,7 @@ import { applyPattern, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { releaseOpenPhrase } from '../studio/controls.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { navigate } from '../../core/router.js';
-import { qsa, qs } from '../../core/dom.js';
+import { qsa, qs, byId } from '../../core/dom.js';
 
 // Community Feed Logic
 
@@ -38,12 +38,12 @@ let discussionView;
 let communityInitialized = false;
 
 export function initFeed() {
-  feedGrid = document.getElementById('feedGrid');
+  feedGrid = byId('feedGrid');
   feedFilterTabs = qsa('.feed-filter-tab');
-  navCompositionsBtn = document.getElementById('navCompositionsBtn');
-  navDiscussionBtn = document.getElementById('navDiscussionBtn');
-  compositionsView = document.getElementById('compositionsView');
-  discussionView = document.getElementById('discussionView');
+  navCompositionsBtn = byId('navCompositionsBtn', HTMLButtonElement);
+  navDiscussionBtn = byId('navDiscussionBtn', HTMLButtonElement);
+  compositionsView = byId('compositionsView');
+  discussionView = byId('discussionView');
 
   // Any element with data-action="open-community" navigates to the community route
   qsa('[data-action="open-community"]').forEach(btn => {

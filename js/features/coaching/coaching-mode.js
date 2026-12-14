@@ -148,7 +148,7 @@ export function openCoachingSidebar() {
   closeSidebar({ reason: 'coaching', source: 'coaching' });
 
   if (!coachingSidebar) {
-    coachingSidebar = document.getElementById('coachingSidebar');
+    coachingSidebar = byId('coachingSidebar');
     const closeBtn = document.getElementById('closeCoachingSidebar');
     if (closeBtn) closeBtn.onclick = exitCoachingMode;
   }
@@ -442,7 +442,7 @@ function injectLoopToggle() {
 
     // Add listener
     setTimeout(() => {
-      loopToggleBtn = document.getElementById('loopToggleBtn');
+      loopToggleBtn = byId('loopToggleBtn', HTMLButtonElement);
       if (loopToggleBtn) {
         loopToggleBtn.addEventListener('click', () => {
           isLoopingEnabled = !isLoopingEnabled;
@@ -500,11 +500,11 @@ function injectCoachMixControls() {
 
 function showCoachingSidebar(isReady = false) {
   if (!coachingSidebar) {
-    coachingSidebar = document.getElementById('coachingSidebar');
-    hudAccuracy = document.getElementById('hudAccuracy');
-    hudCorrect = document.getElementById('hudCorrect');
-    hudTotal = document.getElementById('hudTotal');
-    stopCoachingBtn = document.getElementById('stopCoachingBtn');
+    coachingSidebar = byId('coachingSidebar');
+    hudAccuracy = byId('hudAccuracy');
+    hudCorrect = byId('hudCorrect');
+    hudTotal = byId('hudTotal');
+    stopCoachingBtn = byId('stopCoachingBtn', HTMLButtonElement);
   }
 
   // Ensure sidebar is open
@@ -789,14 +789,14 @@ export function openCoachResultsSidebar() {
   closeSidebar({ reason: 'coaching-results', source: 'coaching' }); // Mutual exclusivity with other sidebars
 
   if (!coachResultsSidebar) {
-    coachResultsSidebar = document.getElementById('coachResultsSidebar');
-    sidebarOverallScore = document.getElementById('sidebar-overallScore');
-    sidebarNoteAccuracy = document.getElementById('sidebar-noteAccuracy');
-    sidebarTimingAccuracy = document.getElementById('sidebar-timingAccuracy');
-    sidebarProblemMeasuresList = document.getElementById('sidebar-problemMeasuresList');
-    sidebarCoachingTipsContainer = document.getElementById('sidebar-coachingTipsContainer');
+    coachResultsSidebar = byId('coachResultsSidebar');
+    sidebarOverallScore = byId('sidebar-overallScore');
+    sidebarNoteAccuracy = byId('sidebar-noteAccuracy');
+    sidebarTimingAccuracy = byId('sidebar-timingAccuracy');
+    sidebarProblemMeasuresList = byId('sidebar-problemMeasuresList');
+    sidebarCoachingTipsContainer = byId('sidebar-coachingTipsContainer');
     closeResultsSidebarBtn = document.getElementById('closeResultsSidebar');
-    sidebarPlayReviewBtn = document.getElementById('sidebar-playReviewBtn');
+    sidebarPlayReviewBtn = byId('sidebar-playReviewBtn', HTMLButtonElement);
     sidebarPracticeAgainBtn = document.getElementById('sidebar-practiceAgainBtn');
     sidebarSaveSessionBtn = document.getElementById('sidebar-saveSessionBtn');
 

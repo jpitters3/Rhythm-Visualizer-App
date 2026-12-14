@@ -31,8 +31,8 @@ let sortBy = 'name'; // 'name' | 'signed_up' | 'last_seen' | 'assignment_updated
 // ===== INIT =====
 
 export function initStudentManagement() {
-  sidebarEl = document.getElementById('studentMgmtSidebar');
-  backdropEl = document.getElementById('studentMgmtBackdrop');
+  sidebarEl = byId('studentMgmtSidebar');
+  backdropEl = byId('studentMgmtBackdrop');
   if (!sidebarEl) return;
 
   document.getElementById('closeStudentMgmtSidebar')

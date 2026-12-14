@@ -15,6 +15,7 @@ import { navigate } from '../../core/router.js';
 import { loadDashboard } from '../dashboard/dashboard.js';
 import { isAutoSaveOn, setAutoSaveOn } from '../../engine/autosave.js';
 import { renderPasskeySection } from '../../core/passkeys.js';
+import { byId } from '../../core/dom.js';
 
 const ACCENT_CHOICES = [
   { id: 'blue',   label: 'Blue' },
@@ -29,8 +30,8 @@ let backdropEl = /** @type {any} */ (null);
 // ===== INIT =====
 
 export function initAccountSettings() {
-  sidebarEl = document.getElementById('accountSettingsSidebar');
-  backdropEl = document.getElementById('accountSettingsBackdrop');
+  sidebarEl = byId('accountSettingsSidebar');
+  backdropEl = byId('accountSettingsBackdrop');
   if (!sidebarEl) return;
 
   document.getElementById('closeAccountSettingsSidebar')

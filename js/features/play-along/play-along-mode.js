@@ -148,9 +148,9 @@ function ensureDom() {
   stripCtx = context2d(stripCanvas);
   panCanvas = qs('#playAlongPanCanvas', overlayEl, HTMLCanvasElement);
   panCtx = context2d(panCanvas);
-  panHost = overlayEl.querySelector('#playAlongPanHost');
+  panHost = qs('#playAlongPanHost', overlayEl);
   playBtn = qs('#playAlongPlay', overlayEl, HTMLButtonElement);
-  barEl = overlayEl.querySelector('#playAlongBar');
+  barEl = qs('#playAlongBar', overlayEl);
   tempoEl = qs('#playAlongTempo', overlayEl, HTMLInputElement);
 
   qs('#playAlongExit', overlayEl, HTMLButtonElement).addEventListener('click', closePlayAlong);

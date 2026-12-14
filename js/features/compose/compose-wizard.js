@@ -44,13 +44,13 @@ export function initComposeWizard() {
   if (isInitialized) return;
   isInitialized = true;
 
-  viewCompose = document.getElementById('view-compose');
+  viewCompose = byId('view-compose');
   if (!viewCompose) return;
 
   // Old dot queries removed, progress UI handled dynamically inside renderStep
-  contentArea = document.getElementById('cw-content-area');
+  contentArea = byId('cw-content-area');
   nextBtn = byId('cw-next-btn', HTMLButtonElement);
-  subtitle = document.getElementById('cw-subtitle');
+  subtitle = byId('cw-subtitle');
 
   // Listen for route changes to '#compose'
   window.addEventListener('routeChanged', (e) => {
@@ -311,7 +311,7 @@ function updateOverlay() {
   const nextStepNum = stepNum + 1;
 
   // Create overlay header in freeplay
-  overlay = document.getElementById('cwFreeplayOverlay');
+  overlay = byId('cwFreeplayOverlay');
   if (!overlay) {
     overlay = document.createElement('div');
     overlay.id = 'cwFreeplayOverlay';

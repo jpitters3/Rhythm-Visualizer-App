@@ -34,14 +34,14 @@ export function initPOTW() {
   modal = document.getElementById('potwModal');
   potwPanel = new Modal(modal, { onClose: resetForm });
   const closeBtn = document.getElementById('closePotwBtn');
-  scheduleBtn = document.getElementById('potwScheduleBtn');
+  scheduleBtn = byId('potwScheduleBtn', HTMLButtonElement);
 
   // Form Elements
-  patternSelect = document.getElementById('potwPatternSelect');
-  dateInput = document.getElementById('potwLaunchDate');
-  diffInput = document.getElementById('potwDifficulty');
-  descInput = document.getElementById('potwDesc');
-  statusMsg = document.getElementById('potwStatus');
+  patternSelect = byId('potwPatternSelect', HTMLSelectElement);
+  dateInput = byId('potwLaunchDate', HTMLInputElement);
+  diffInput = byId('potwDifficulty', HTMLInputElement);
+  descInput = byId('potwDesc', HTMLTextAreaElement);
+  statusMsg = byId('potwStatus');
 
   // Tabs
   tabs = document.querySelectorAll('.potw-tab');

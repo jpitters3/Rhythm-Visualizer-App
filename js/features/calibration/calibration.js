@@ -555,7 +555,7 @@ let isInitialized = false;
 export function initCalibration() {
   if (isInitialized) return;
 
-  calOverlay = document.getElementById('calibrationOverlay');
+  calOverlay = byId('calibrationOverlay');
   if (!calOverlay) return; // Guard if DOM not ready
 
   isInitialized = true;
@@ -566,31 +566,31 @@ export function initCalibration() {
     renderPerimeter();
   }).observe(byId('calStage'));
 
-  calHandpanName = document.getElementById('calHandpanName');
-  calHandpanImage = document.getElementById('calHandpanImage');
-  calTonefieldsLayer = document.getElementById('calTonefieldsLayer');
-  calPropertiesPanel = document.getElementById('calPropertiesPanel');
-  calNumberSelect = document.getElementById('calNumberSelect');
-  calSaveStatus = document.getElementById('calSaveStatus');
-  calImgRotInput = document.getElementById('calImgRotInput');
-  valImgRot = document.getElementById('valImgRot');
-  calNoteProps = document.getElementById('calNoteProps');
-  calGlobalProps = document.getElementById('calGlobalProps');
-  calSizeInput = document.getElementById('calSizeInput');
-  valSize = document.getElementById('valSize');
+  calHandpanName = byId('calHandpanName');
+  calHandpanImage = byId('calHandpanImage', HTMLImageElement);
+  calTonefieldsLayer = byId('calTonefieldsLayer');
+  calPropertiesPanel = byId('calPropertiesPanel');
+  calNumberSelect = byId('calNumberSelect', HTMLSelectElement);
+  calSaveStatus = byId('calSaveStatus');
+  calImgRotInput = byId('calImgRotInput', HTMLInputElement);
+  valImgRot = byId('valImgRot');
+  calNoteProps = byId('calNoteProps');
+  calGlobalProps = byId('calGlobalProps');
+  calSizeInput = byId('calSizeInput', HTMLInputElement);
+  valSize = byId('valSize');
   calShapeInput = byId('calShapeInput', HTMLInputElement);
   // log2 of height ÷ width, so 1:1 sits in the middle (the limits handles and pinch keep)
   calShapeInput.min = String(Math.log2(RATIO_LIMITS[0]));
   calShapeInput.max = String(Math.log2(RATIO_LIMITS[1]));
-  valShape = document.getElementById('valShape');
-  calRotInput = document.getElementById('calRotInput');
-  valRot = document.getElementById('valRot');
-  addTonefieldBtn = document.getElementById('headerAddTonefieldBtn');
+  valShape = byId('valShape');
+  calRotInput = byId('calRotInput', HTMLInputElement);
+  valRot = byId('valRot');
+  addTonefieldBtn = byId('headerAddTonefieldBtn', HTMLButtonElement);
   const addMenu = document.getElementById('calAddMenu');
   const moreBtn = document.getElementById('calMoreBtn');
   const moreMenu = document.getElementById('calMoreMenu');
   popovers = [[addTonefieldBtn, addMenu], [moreBtn, moreMenu]];
-  autoDetectBtn = document.getElementById('autoDetectBtn');
+  autoDetectBtn = byId('autoDetectBtn', HTMLButtonElement);
   deleteTonefieldBtn = document.getElementById('deleteTonefieldBtn');
   calDoneBtn = document.getElementById('calDoneBtn');
   document.getElementById('calSoundRow')?.addEventListener('click', onSoundAction);

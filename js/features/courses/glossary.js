@@ -89,19 +89,19 @@ export async function initGlossary() {
   adminModal = document.getElementById('glossaryAdminModal');
   adminPanel = new Modal(adminModal);
   openAdminBtn = document.getElementById('openGlossaryModalBtn');
-  closeAdminBtn = document.getElementById('closeGlossaryAdminBtn');
-  newTermBtn = document.getElementById('newGlossaryTermBtn');
-  saveTermBtn = document.getElementById('saveGlossaryTermBtn');
-  deleteTermBtn = document.getElementById('deleteGlossaryTermBtn');
-  termListEl = document.getElementById('glossaryTermList');
-  searchInput = document.getElementById('glossarySearchInput');
-  saveStatus = document.getElementById('glossarySaveStatus');
+  closeAdminBtn = byId('closeGlossaryAdminBtn', HTMLButtonElement);
+  newTermBtn = byId('newGlossaryTermBtn', HTMLButtonElement);
+  saveTermBtn = byId('saveGlossaryTermBtn', HTMLButtonElement);
+  deleteTermBtn = byId('deleteGlossaryTermBtn', HTMLButtonElement);
+  termListEl = byId('glossaryTermList');
+  searchInput = byId('glossarySearchInput', HTMLInputElement);
+  saveStatus = byId('glossarySaveStatus');
 
-  idInput = document.getElementById('glossaryId');
-  termInput = document.getElementById('glossaryTermInput');
-  defInput = document.getElementById('glossaryDefinitionInput');
-  videoInput = document.getElementById('glossaryVideoInput');
-  courseSelector = document.getElementById('glossaryCourseSelector');
+  idInput = byId('glossaryId', HTMLInputElement);
+  termInput = byId('glossaryTermInput', HTMLInputElement);
+  defInput = byId('glossaryDefinitionInput', HTMLTextAreaElement);
+  videoInput = byId('glossaryVideoInput', HTMLInputElement);
+  courseSelector = byId('glossaryCourseSelector');
 
   viewerModal = document.getElementById('glossaryViewerModal');
   viewerPanel = new Modal(viewerModal, { onClose: () => {
@@ -109,14 +109,14 @@ export async function initGlossary() {
     gvVideoFrame.src = '';
     gvVideoPlayer.pause();
   }});
-  closeViewerBtn = document.getElementById('closeGlossaryViewerBtn');
-  gvTitle = document.getElementById('gvTitle');
-  gvDefinition = document.getElementById('gvDefinition');
-  gvVideoContainer = document.getElementById('gvVideoContainer');
-  gvVideoFrame = document.getElementById('gvVideoFrame');
-  gvVideoPlayer = document.getElementById('gvVideoPlayer');
-  gvRelatedCoursesSection = document.getElementById('gvRelatedCoursesSection');
-  gvRelatedCoursesList = document.getElementById('gvRelatedCoursesList');
+  closeViewerBtn = byId('closeGlossaryViewerBtn', HTMLButtonElement);
+  gvTitle = byId('gvTitle');
+  gvDefinition = byId('gvDefinition');
+  gvVideoContainer = byId('gvVideoContainer');
+  gvVideoFrame = byId('gvVideoFrame', HTMLIFrameElement);
+  gvVideoPlayer = byId('gvVideoPlayer', HTMLVideoElement);
+  gvRelatedCoursesSection = byId('gvRelatedCoursesSection');
+  gvRelatedCoursesList = byId('gvRelatedCoursesList');
 
   await fetchGlossaryTerms();
   setupAdminEventListeners();

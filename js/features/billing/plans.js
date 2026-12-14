@@ -2,7 +2,7 @@
 import { Modal } from '../../ui/modal.js';
 import { FREE_LIMIT, activeTierRank } from '../../core/gated-feature.js';
 import { hasStripeSubscription } from './manage-subscription.js';
-import { qsa } from '../../core/dom.js';
+import { qsa, byId } from '../../core/dom.js';
 
 const YES = true;
 const NO = false;
@@ -42,7 +42,7 @@ let plansModal;
 let plansPanel;
 
 export function initPlans({ onUpgrade }) {
-  plansModal = document.getElementById('plansModal');
+  plansModal = byId('plansModal', HTMLDialogElement);
   if (!plansModal) return;
   plansPanel = new Modal(plansModal);
 

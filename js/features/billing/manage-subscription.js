@@ -22,7 +22,7 @@ export function hasStripeSubscription(profile = currentProfile) {
 }
 
 export function initManageSubscription() {
-  modalEl = document.getElementById('manageSubModal');
+  modalEl = byId('manageSubModal', HTMLDialogElement);
   if (!modalEl) return;
   panel = new Modal(modalEl);
 

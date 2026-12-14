@@ -13,7 +13,7 @@ import { confirm } from '../ui/alert.js';
 import { getNoteX } from '../features/handpan/handpanmap.js';
 import { getCurrentZoomLevel } from '../features/studio/grid-zoom-controls.js';
 import { createChordShapeDiagramEl, updateChordShapeDiagram } from '../features/chords/chord-shape-diagram.js';
-import { byId, targetEl } from '../core/dom.js';
+import { byId, targetEl, qs } from '../core/dom.js';
 /** @typedef {import('./grid-context.js').GridContext} GridContext */
 
 export const cells = (ctx) => (ctx || activeGrid).cells;
@@ -223,7 +223,7 @@ export function updateGridLabels(ctx = activeGrid) {
         const isSubDing = lbl[sIdx] === '0' || lbl[sIdx] === 'Ding';
         sub.classList.toggle('visual-ding', isSubDing && pref === 'Pitches');
       });
-      updateChordShapeDiagram(cell.querySelector('.chord-shape-diagram'), lbl);
+      updateChordShapeDiagram(qs('.chord-shape-diagram', cell), lbl);
     }
   });
 }
@@ -410,7 +410,7 @@ export function renderAllMeasures(ctx = activeGrid) {
             const isSubDing = lbl[idx] === '0' || lbl[idx] === 'Ding';
             allSubs[idx].classList.toggle('visual-ding', isSubDing && pref === 'Pitches');
           };
-          updateChordShapeDiagram(cell.querySelector('.chord-shape-diagram'), lbl);
+          updateChordShapeDiagram(qs('.chord-shape-diagram', cell), lbl);
         }
 
         cell.dataset.index = g;

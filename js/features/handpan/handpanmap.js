@@ -154,7 +154,7 @@ let customHandpansCache = [];
 let handpanLoadingOverlay = /** @type {any} */ (null);
 
 function setHandpanLoading(on) {
-  if (!handpanLoadingOverlay) handpanLoadingOverlay = document.getElementById('handpanLoading');
+  if (!handpanLoadingOverlay) handpanLoadingOverlay = byId('handpanLoading');
   if (handpanLoadingOverlay) {
     if (on) {
       handpanLoadingOverlay.classList.add('active');
@@ -1838,39 +1838,39 @@ let lastStandardModel = 'Bronze';
 
 export function initHandpanMap() {
   scaleSelect = byId('scaleSelect', HTMLSelectElement);
-  handpanImg = document.getElementById('handpanImg');
-  scaleStatus = document.getElementById('scaleStatus');
-  handpanColorSelect = document.getElementById('handpanColorSelect');
-  showOctaveCheck = document.getElementById('showOctaveCheck');
-  showOctaveRow = document.getElementById('showOctaveRow');
-  ghostBtn = document.getElementById('ghostBtn');
-  ghostBackBtn = document.getElementById('ghostBackBtn');
-  ghostFwdBtn = document.getElementById('ghostFwdBtn');
+  handpanImg = byId('handpanImg', HTMLImageElement);
+  scaleStatus = byId('scaleStatus');
+  handpanColorSelect = byId('handpanColorSelect', HTMLSelectElement);
+  showOctaveCheck = byId('showOctaveCheck', HTMLInputElement);
+  showOctaveRow = byId('showOctaveRow');
+  ghostBtn = byId('ghostBtn', HTMLButtonElement);
+  ghostBackBtn = byId('ghostBackBtn', HTMLButtonElement);
+  ghostFwdBtn = byId('ghostFwdBtn', HTMLButtonElement);
   handpanSection = document.getElementById('handpanSection');
-  handpanOverlay = document.getElementById('handpanOverlay');
+  handpanOverlay = byId('handpanOverlay');
   myScalesBtn = document.getElementById('myScalesBtn');
-  myScalesModal = document.getElementById('myScalesModal');
+  myScalesModal = byId('myScalesModal');
   // My Handpans: a left sidepanel, like Courses (one sidepanel open at a time)
   myScalesPanel = new Sidepanel(myScalesModal, { onClose: updateBodySidebarClass });
   registerPanelOpener('handpans', () => openMyScalesModal('list'));
   Bus.on(BUS_EVENT.OPEN_HANDPAN_SHARE, (e) => openShareFromNotification(e.detail));
   Bus.on(BUS_EVENT.PROFILE_LOADED, resumePendingSharedHandpan);
   closeMyScalesBtn = document.getElementById('closeMyScalesBtn');
-  myScalesList = document.getElementById('myScalesList');
-  calBtn = document.getElementById('calBtn');
+  myScalesList = byId('myScalesList');
+  calBtn = byId('calBtn', HTMLButtonElement);
   calibrateHandpanBtn = document.getElementById('calibrateHandpanBtn');
   hpSettingsToggle = document.getElementById('hpSettingsToggle');
   hpSettingsPanel = document.getElementById('hpSettingsPanel');
   hpSettingsInitial = document.getElementById('hpSettingsInitial') || document.getElementById('hpCustomizeControls');
-  hpCreationForm = document.getElementById('hpCreationForm');
+  hpCreationForm = byId('hpCreationForm');
   buildScaleBtn = document.getElementById('buildScaleBtn');
   cancelBuildBtn = document.getElementById('cancelBuildBtn');
-  saveNewHandpanBtn = document.getElementById('saveNewHandpanBtn');
+  saveNewHandpanBtn = byId('saveNewHandpanBtn', HTMLButtonElement);
 
   // Dual View Elements
-  handpanWrapBottom = document.getElementById('handpanWrapBottom');
-  handpanImgBottom = document.getElementById('handpanImgBottom');
-  handpanOverlayBottom = document.getElementById('handpanOverlayBottom');
+  handpanWrapBottom = byId('handpanWrapBottom');
+  handpanImgBottom = byId('handpanImgBottom', HTMLImageElement);
+  handpanOverlayBottom = byId('handpanOverlayBottom');
 
   if (!handpanOverlay) return;
 

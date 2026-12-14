@@ -6,7 +6,7 @@ import { RELEASES } from './release-notes-data.js';
 import { BASE_PATH } from '../../core/config.js';
 import { navigate } from '../../core/router.js';
 import { escapeHtml } from '../../core/utils.js';
-import { qs } from '../../core/dom.js';
+import { qs, byId } from '../../core/dom.js';
 
 const ROUTE = 'release-notes';
 const DETAILED_KEY = 'panafide_release_notes_detailed';
@@ -15,7 +15,7 @@ const DETAILED_KEY = 'panafide_release_notes_detailed';
 let view = /** @type {any} */ (null);
 
 export function initReleaseNotes() {
-  view = document.getElementById('view-release-notes');
+  view = byId('view-release-notes');
   if (!view) return;
 
   document.getElementById('releaseNotesBtn')?.addEventListener('click', () => {

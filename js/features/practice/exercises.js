@@ -84,10 +84,10 @@ function canEdit(ex) {
 export function initExercises() {
   // Detail modal
   modal           = document.getElementById('exerciseModal');
-  modalTitle      = document.getElementById('exerciseModalTitle');
-  modalVideo      = document.getElementById('exerciseModalVideo');
-  modalDesc       = document.getElementById('exerciseModalDesc');
-  modalStudioBtn  = document.getElementById('exerciseModalStudioBtn');
+  modalTitle      = byId('exerciseModalTitle');
+  modalVideo      = byId('exerciseModalVideo');
+  modalDesc       = byId('exerciseModalDesc');
+  modalStudioBtn  = byId('exerciseModalStudioBtn', HTMLButtonElement);
   modalStatusBtns = qsa('.exercise-modal-status-btn');
 
   if (modal) detailPanel = new Modal(modal, { onClose: resetDetail });
@@ -96,28 +96,28 @@ export function initExercises() {
   modalStudioBtn?.addEventListener('click', openInStudio);
 
   // BPM controls
-  bpmValueEl  = document.getElementById('exBpmValue');
+  bpmValueEl  = byId('exBpmValue');
   bpmMinusBtn = document.getElementById('exBpmMinus');
   bpmPlusBtn  = document.getElementById('exBpmPlus');
-  bpmCheckBtn = document.getElementById('exBpmCheck');
+  bpmCheckBtn = byId('exBpmCheck', HTMLButtonElement);
   bpmMinusBtn?.addEventListener('click', () => adjustBpm(-5));
   bpmPlusBtn?.addEventListener('click',  () => adjustBpm(+5));
   bpmCheckBtn?.addEventListener('click', handleBpmCheck);
 
   // Editor modal
   editorModal           = document.getElementById('exerciseEditorModal');
-  editorTitle           = document.getElementById('exerciseEditorTitle');
-  editorCategory        = document.getElementById('exEdCategory');
-  editorName            = document.getElementById('exEdName');
-  editorDesc            = document.getElementById('exEdDesc');
-  editorVideo           = document.getElementById('exEdVideo');
-  editorPhraseInput     = document.getElementById('exEdPhraseInput');
-  editorPhraseDropdown  = document.getElementById('exEdPhraseDropdown');
-  editorPhraseClearX    = document.getElementById('exEdPhraseClear');
-  editorPatternStatus   = document.getElementById('exEdPatternStatus');
-  editorClearPatternBtn = document.getElementById('exEdClearPatternBtn');
-  editorDeleteBtn       = document.getElementById('exEdDeleteBtn');
-  editorCategoryList    = document.getElementById('exEdCategoryList');
+  editorTitle           = byId('exerciseEditorTitle');
+  editorCategory        = byId('exEdCategory', HTMLInputElement);
+  editorName            = byId('exEdName', HTMLInputElement);
+  editorDesc            = byId('exEdDesc', HTMLTextAreaElement);
+  editorVideo           = byId('exEdVideo', HTMLInputElement);
+  editorPhraseInput     = byId('exEdPhraseInput', HTMLInputElement);
+  editorPhraseDropdown  = byId('exEdPhraseDropdown');
+  editorPhraseClearX    = byId('exEdPhraseClear', HTMLButtonElement);
+  editorPatternStatus   = byId('exEdPatternStatus');
+  editorClearPatternBtn = byId('exEdClearPatternBtn', HTMLButtonElement);
+  editorDeleteBtn       = byId('exEdDeleteBtn', HTMLButtonElement);
+  editorCategoryList    = byId('exEdCategoryList');
 
   document.getElementById('exerciseEditorClose')?.addEventListener('click', closeEditor);
   document.getElementById('exEdCancelBtn')?.addEventListener('click', closeEditor);
@@ -763,7 +763,7 @@ function clearPhraseSearch() {
 function onPhraseKeydown(e) {
   if (isHidden(editorPhraseDropdown)) return;
   const options = [...editorPhraseDropdown.querySelectorAll('.ex-ed-phrase-option')];
-  const focused = editorPhraseDropdown.querySelector('.focused');
+  const focused = qs('.focused', editorPhraseDropdown);
   let idx = options.indexOf(focused);
 
   if (e.key === 'ArrowDown') {

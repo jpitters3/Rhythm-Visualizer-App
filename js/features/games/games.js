@@ -59,12 +59,12 @@ const onAccentDetected = (e) => handleGameNote('ACCENT', e.detail.step, e.detail
  * Initialize Games Mode
  */
 export function initGames() {
-  gameHUD = document.getElementById('gameHUD');
-  gameLevelEl = document.getElementById('gameLevel');
-  gameStreakEl = document.getElementById('gameStreak');
+  gameHUD = byId('gameHUD');
+  gameLevelEl = byId('gameLevel');
+  gameStreakEl = byId('gameStreak');
   gameSelectionModal = document.getElementById('gameSelectionModal');
   gameSelectionPanel = new Modal(gameSelectionModal);
-  turnIndicator = document.getElementById('simonTurnIndicator');
+  turnIndicator = byId('simonTurnIndicator');
 
   // Button Listeners
   const gamesModeBtn = document.getElementById('gamesModeBtn');
@@ -246,7 +246,7 @@ async function startGameLoop() {
   if (hudNotes) {
     hudNotes.innerHTML = `<span class="hud-label" style="font-size: 0.8em; opacity: 0.7; margin-bottom: 2px;">Streak</span>
                               <span id="gameStreak" class="hud-value" style="color: var(--primary);">0</span>`;
-    gameStreakEl = document.getElementById('gameStreak');
+    gameStreakEl = byId('gameStreak');
   }
 
   // Make sure app is listening
@@ -271,7 +271,7 @@ async function startGameLoop() {
  * Begin a specific level
  */
 import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-crud.js';
-import { qs } from '../../core/dom.js';
+import { qs, byId } from '../../core/dom.js';
 
 /**
  * Fetch all patterns with a specific tag

@@ -694,7 +694,7 @@ function renderCourseStructure() {
     `;
 
     if (isExpanded) {
-      renderLessonsForSection(sIdx, sectionEl.querySelector('.lessons-container'));
+      renderLessonsForSection(sIdx, qs('.lessons-container', sectionEl));
     }
 
     container.appendChild(sectionEl);

@@ -4,6 +4,7 @@
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { hasUnsavedChanges, getSelectedPatternName } from '../../engine/pattern-crud.js';
 import { autoSaveHandles } from '../../engine/autosave.js';
+import { byId } from '../../core/dom.js';
 
 const SAVED_SHOW_MS = 2500;
 const FADE_MS = 600; // matches .phrase-save-status transition (css/layout.css)
@@ -56,7 +57,7 @@ function update({ justSaved = false } = {}) {
 }
 
 export function initSaveStatus() {
-  statusEl = document.getElementById('phraseSaveStatus');
+  statusEl = byId('phraseSaveStatus');
   if (!statusEl) return;
   // Next frame: let the save/load that fired these finish updating its snapshot first
   Bus.on(BUS_EVENT.GRID_CHANGED, () => requestAnimationFrame(() => update()));

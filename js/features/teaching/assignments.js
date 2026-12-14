@@ -77,7 +77,7 @@ export function prefetchAssignmentsData() {
 }
 
 export function initAssignments() {
-  modal = document.getElementById('assignmentsModal');
+  modal = byId('assignmentsModal', HTMLDialogElement);
   asgnPanel = new Modal(modal, { onClose: () => { resetEditor(); submissionsLoaded = false; } });
   if (!modal) return;
 

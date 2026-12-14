@@ -69,7 +69,7 @@ function buildStage() {
     <div class="cs-stage-help">← → step · Space play/pause · M metronome · click a chord to jump · Esc exit</div>
   `;
   document.body.appendChild(stageEl);
-  rowEl = stageEl.querySelector('.cs-stage-row');
+  rowEl = qs('.cs-stage-row', stageEl);
 
   stageEl.addEventListener('click', (e) => {
     const card = closestEl(targetEl(e), '.cs-stage-card');

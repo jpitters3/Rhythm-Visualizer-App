@@ -161,15 +161,15 @@ export function startGuidedCalibration(data, onCompleteCallback, onCancelCallbac
 // ── DOM ────────────────────────────────────────────────────────────────────────
 
 function grabDOM() {
-  overlay         = document.getElementById('guidedCalOverlay');
-  imageEl         = document.getElementById('guidedCalImage');
-  dotsLayer       = document.getElementById('guidedCalDotsLayer');
-  statusEl        = document.getElementById('guidedCalStatus');
-  pitchEl         = document.getElementById('guidedCalPitchDisplay');
-  actionsEl       = document.getElementById('guidedCalActions');
-  canvasContainer = document.getElementById('guidedCalCanvasContainer');
-  closeBtn        = document.getElementById('guidedCalCloseBtn');
-  flipBtn         = document.getElementById('guidedCalFlipBtn');
+  overlay         = byId('guidedCalOverlay');
+  imageEl         = byId('guidedCalImage', HTMLImageElement);
+  dotsLayer       = byId('guidedCalDotsLayer');
+  statusEl        = byId('guidedCalStatus');
+  pitchEl         = byId('guidedCalPitchDisplay');
+  actionsEl       = byId('guidedCalActions');
+  canvasContainer = byId('guidedCalCanvasContainer');
+  closeBtn        = byId('guidedCalCloseBtn', HTMLButtonElement);
+  flipBtn         = byId('guidedCalFlipBtn', HTMLButtonElement);
 
 }
 

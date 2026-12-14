@@ -375,7 +375,7 @@ export async function initAuthSession() {
 
 export async function initAuth() {
   // Elements
-  authModal = document.getElementById('authModal');
+  authModal = byId('authModal', HTMLDialogElement);
   authPanel = new Modal(authModal, {
     onClose: () => {
       stopPasskeyAutofill();
@@ -386,17 +386,17 @@ export async function initAuth() {
       });
     }
   });
-  authEmail = document.getElementById('authEmail');
-  authPass = document.getElementById('authPass');
-  authHint = document.getElementById('authHint');
-  accountStatus = document.getElementById('accountStatus');
-  accountBtn = document.getElementById('accountBtn');
-  authLogin = document.getElementById('authLogin');
-  authRegister = document.getElementById('authRegister');
-  authLogout = document.getElementById('authLogout');
-  authOtp = document.getElementById('authOtp');
+  authEmail = byId('authEmail', HTMLInputElement);
+  authPass = byId('authPass', HTMLInputElement);
+  authHint = byId('authHint');
+  accountStatus = byId('accountStatus');
+  accountBtn = byId('accountBtn', HTMLButtonElement);
+  authLogin = byId('authLogin', HTMLButtonElement);
+  authRegister = byId('authRegister', HTMLButtonElement);
+  authLogout = byId('authLogout', HTMLButtonElement);
+  authOtp = byId('authOtp', HTMLInputElement);
 
-  accountDropdownMenu = document.getElementById('accountDropdownMenu');
+  accountDropdownMenu = byId('accountDropdownMenu');
   authLogoutDropdown = document.getElementById('authLogoutDropdown');
 
   const authCancel = document.getElementById('authCancel');
@@ -408,8 +408,8 @@ export async function initAuth() {
   const authTogglePasswordBtn = document.getElementById('authTogglePasswordBtn');
   const authUpdateEmailBtn = document.getElementById('authUpdateEmail');
   const authCurrentPass = byId('authCurrentPass', HTMLInputElement);
-  authOtpRow = document.getElementById('authOtpRow');
-  authVerifyOtp = document.getElementById('authVerifyOtp');
+  authOtpRow = byId('authOtpRow');
+  authVerifyOtp = byId('authVerifyOtp', HTMLButtonElement);
   const authContinueBtn = byId('authContinueBtn', HTMLButtonElement);
   const authBackBtn = document.getElementById('authBackBtn');
   const authEmailCodeBtn = document.getElementById('authEmailCodeBtn');

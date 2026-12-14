@@ -77,16 +77,16 @@ let techPanel = null;
 let editingTechId = null;
 
 export function initFlashCards() {
-  overlay        = document.getElementById('flashCardOverlay');
-  cardInner      = document.getElementById('fcCardInner');
-  cardCategory   = document.getElementById('fcCardCategory');
-  cardName       = document.getElementById('fcCardName');
-  cardFace       = document.getElementById('fcCardFace');
-  deckCountEl    = document.getElementById('fcDeckCount');
-  progressBar    = document.getElementById('fcProgressBar');
-  toggleBtn      = document.getElementById('fcToggleBtn');
-  settingsPanel  = document.getElementById('fcSettingsPanel');
-  settingsBody   = document.getElementById('fcSettingsBody');
+  overlay        = byId('flashCardOverlay');
+  cardInner      = byId('fcCardInner');
+  cardCategory   = byId('fcCardCategory');
+  cardName       = byId('fcCardName');
+  cardFace       = byId('fcCardFace');
+  deckCountEl    = byId('fcDeckCount');
+  progressBar    = byId('fcProgressBar');
+  toggleBtn      = byId('fcToggleBtn', HTMLButtonElement);
+  settingsPanel  = byId('fcSettingsPanel');
+  settingsBody   = byId('fcSettingsBody');
 
   document.getElementById('fcCloseBtn')?.addEventListener('click', closeFlashCards);
   document.getElementById('fcNextBtn')?.addEventListener('click', () => advance(1));
@@ -96,10 +96,10 @@ export function initFlashCards() {
   document.getElementById('fcSettingsCloseBtn')?.addEventListener('click', closeSettings);
 
   // Metronome
-  metroBtn      = document.getElementById('fcMetroBtn');
-  metroLabel    = document.getElementById('fcMetroLabel');
-  fcBpmControls = document.getElementById('fcBpmControls');
-  fcBpmValue    = document.getElementById('fcBpmValue');
+  metroBtn      = byId('fcMetroBtn', HTMLButtonElement);
+  metroLabel    = byId('fcMetroLabel');
+  fcBpmControls = byId('fcBpmControls');
+  fcBpmValue    = byId('fcBpmValue');
   metroBtn?.addEventListener('click', cycleMetronome);
   document.getElementById('fcBpmDown')?.addEventListener('click', () => adjustBpm(-5));
   document.getElementById('fcBpmUp')?.addEventListener('click',   () => adjustBpm(5));
@@ -109,7 +109,7 @@ export function initFlashCards() {
 
   // Admin
   adminModal     = document.getElementById('fcAdminModal');
-  adminBody      = document.getElementById('fcAdminBody');
+  adminBody      = byId('fcAdminBody');
   techEditorModal = document.getElementById('fcTechEditorModal');
   techPanel = new Modal(techEditorModal, { onClose: () => { editingTechId = null; } });
   adminPanel = new Modal(adminModal, { onClose: closeTechEditor });

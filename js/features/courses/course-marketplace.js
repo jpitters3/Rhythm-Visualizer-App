@@ -5,7 +5,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { fetchCourses, setActiveCourse, openSidebar } from './courses.js';
 import { openAuthModal } from '../../core/auth.js';
-import { targetEl, closestEl } from '../../core/dom.js';
+import { targetEl, closestEl, byId } from '../../core/dom.js';
 
 /** @type {HTMLElement} */
 let marketplaceModal = /** @type {any} */ (null);
@@ -356,12 +356,12 @@ export function closeMarketplace() {
 }
 
 export function initCourseMarketplace() {
-  marketplaceModal = document.getElementById('marketplaceModal');
+  marketplaceModal = byId('marketplaceModal', HTMLDialogElement);
   marketPanel = new Modal(marketplaceModal);
   closeMarketBtn = document.getElementById('closeMarketBtn');
-  marketGrid = document.getElementById('marketGrid');
-  marketSearchInput = document.getElementById('marketSearch');
-  marketFilterPillsEl = document.getElementById('marketFilterPills');
+  marketGrid = byId('marketGrid');
+  marketSearchInput = byId('marketSearch', HTMLInputElement);
+  marketFilterPillsEl = byId('marketFilterPills');
 
   marketSearchInput?.addEventListener('input', (e) => {
     clearTimeout(searchDebounce);

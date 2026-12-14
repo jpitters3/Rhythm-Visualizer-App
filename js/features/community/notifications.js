@@ -11,6 +11,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { escapeHtml } from '../../core/utils.js';
 import { isInAppEnabled } from '../account/notification-settings.js';
 import { navigate } from '../../core/router.js';
+import { byId } from '../../core/dom.js';
 
 // ===== STATE =====
 /** @type {HTMLElement} */
@@ -28,10 +29,10 @@ let panelOpen = false;
 // ===== INIT =====
 
 export function initNotifications() {
-  bellBtn = document.getElementById('notifBell');
-  badgeEl = document.getElementById('notifBadge');
-  wrapperEl = document.getElementById('notifBellWrapper');
-  panel = document.getElementById('notifPanel');
+  bellBtn = byId('notifBell', HTMLButtonElement);
+  badgeEl = byId('notifBadge');
+  wrapperEl = byId('notifBellWrapper');
+  panel = byId('notifPanel');
 
   if (!bellBtn || !panel) return;
 
