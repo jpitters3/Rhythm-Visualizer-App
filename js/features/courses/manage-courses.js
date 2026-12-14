@@ -24,7 +24,8 @@ const FILTERS = [
   ['test', 'Test courses'],
 ];
 
-let view = null;
+/** @type {HTMLElement} */
+let view = /** @type {any} */ (null);
 let tab = 'courses';
 let courses = null; // compareCourses rows (see course-sync/plan.ts)
 let loading = false;
@@ -36,8 +37,9 @@ let selected = new Set();
 let copierOpened = false;
 
 export function initManageCourses() {
-  view = document.getElementById('view-manage-courses');
-  if (!view) return;
+  const el = document.getElementById('view-manage-courses');
+  if (!el) return;
+  view = el;
 
   document.getElementById('openCourseCopierAdminBtn')?.addEventListener('click', () => {
     document.getElementById('accountDropdownMenu')?.classList.remove('show');
@@ -69,13 +71,13 @@ function enter() {
   if (!courses && !loading) load();
 }
 
-const panel = () => view.querySelector('[data-mc-panel="courses"]');
+const panel = () => qs('[data-mc-panel="courses"]', view);
 
 function showTab(name) {
   tab = name;
-  view.querySelectorAll('[data-mc-tab]').forEach(btn =>
+  qsa('[data-mc-tab]', view).forEach(btn =>
     btn.setAttribute('aria-selected', String(btn.dataset.mcTab === name)));
-  view.querySelectorAll('[data-mc-panel]').forEach(p => { p.hidden = p.dataset.mcPanel !== name; });
+  qsa('[data-mc-panel]', view).forEach(p => { p.hidden = p.dataset.mcPanel !== name; });
   if (name === 'copy' && !copierOpened) {
     copierOpened = true;
     openCourseCopier();
@@ -247,7 +249,7 @@ function onListInput(e) {
   search = e.target.value;
   const at = e.target.selectionStart;
   render();
-  const input = panel().querySelector('.mc-search');
+  const input = qs('.mc-search', panel(), HTMLInputElement);
   input.focus();
   input.setSelectionRange(at, at);
 }

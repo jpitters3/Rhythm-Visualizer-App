@@ -48,34 +48,46 @@ const MAX_BPM = 240;
 const BPM_STEP = 2;
 
 let active = false;
+/** @type {number | null} */
 let rafId = null;
 let lastDrawTs = 0;
 let frameCount = 0;
 let startedPlaybackOurselves = false;
 let releasePan = null;
+/** @type {ResizeObserver | null} */
 let resizeObserver = null;
 let panBoxes = null;
 let lastBarText = '';
 let viewT = 0;          // playhead while paused, always on a beat
 let lastT = 0;          // playhead of the last drawn frame
 let scrub = null;       // pointer drag in progress
+/** @type {number | null} */
 let scrubT = null;      // playhead while dragging or scrolling
+/** @type {number | null} */
 let wheelTimer = null;
 let wheelResume = false;
+/** @type {number | null} */
 let tempoTimer = null;
 let resumeAfterTempo = false;
 
-let overlayEl = null;
+/** @type {HTMLDivElement} */
+let overlayEl = /** @type {any} */ (null);
 /** @type {HTMLCanvasElement | null} */
 let stripCanvas = null;
+/** @type {CanvasRenderingContext2D | null} */
 let stripCtx = null;
 /** @type {HTMLCanvasElement | null} */
 let panCanvas = null;
+/** @type {CanvasRenderingContext2D | null} */
 let panCtx = null;
-let panHost = null;
-let playBtn = null;
-let barEl = null;
-let tempoEl = null;
+/** @type {Element} */
+let panHost = /** @type {any} */ (null);
+/** @type {HTMLButtonElement} */
+let playBtn = /** @type {any} */ (null);
+/** @type {Element} */
+let barEl = /** @type {any} */ (null);
+/** @type {HTMLInputElement} */
+let tempoEl = /** @type {any} */ (null);
 
 const chordNames = new Map();
 

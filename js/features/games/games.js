@@ -29,9 +29,12 @@ let lastProcessedStep = -1;
 let currentMeasure = 0;
 
 // UI Elements
-let gameHUD = null;
-let gameLevelEl = null;
-let gameStreakEl = null;
+/** @type {HTMLElement} */
+let gameHUD = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let gameLevelEl = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let gameStreakEl = /** @type {any} */ (null);
 let gameSelectionModal = null;
 let gameSelectionPanel = null;
 
@@ -40,10 +43,13 @@ let simonPatterns = [];
 let selectedPattern = null;
 
 // Timer and turn indicator
+/** @type {number | null} */
 let inputTimer = null;
+/** @type {number | null} */
 let timerInterval = null;
 let timeRemaining = 0;
-let turnIndicator = null;
+/** @type {HTMLElement} */
+let turnIndicator = /** @type {any} */ (null);
 
 // Named handlers for cleanup
 const onNoteDetected = (e) => handleGameNote(e.detail.label, e.detail.step, e.detail.time);

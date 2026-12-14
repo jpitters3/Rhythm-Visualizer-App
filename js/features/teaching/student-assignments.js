@@ -26,7 +26,8 @@ const ITEM_TYPE_ICONS = {
 
 // ===== STATE =====
 
-let modal = null;
+/** @type {HTMLElement} */
+let modal = /** @type {any} */ (null);
 let inboxPanel = null;
 let myAssignments = [];
 let currentSA = null;         // active student_assignment row

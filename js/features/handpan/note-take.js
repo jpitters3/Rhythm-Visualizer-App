@@ -24,6 +24,7 @@ export function startNoteTake(stream, { audioCtx, onChange = () => {}, waitMs = 
   const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: BITS_PER_SECOND });
   const chunks = [];
   const startedAt = performance.now();
+  /** @type {number | null} */
   let timer = null;
 
   const take = {

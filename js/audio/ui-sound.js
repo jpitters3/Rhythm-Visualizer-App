@@ -11,8 +11,10 @@
  * to get silently blocked by autoplay policies (Safari especially).
  */
 
+/** @type {string | null} */
 let chimeUrl = null;
-let primedElement = null;
+/** @type {HTMLAudioElement} */
+let primedElement = /** @type {any} */ (null);
 
 function buildChimeWavUrl() {
   const sampleRate = 44100;

@@ -23,6 +23,7 @@ const CATEGORY_ACCENTS = {
 let allCards = [];
 let deck = [];
 let deckIndex = 0;
+/** @type {number | null} */
 let timer = null;
 let progressAnimation = null;
 let isPaused = false;
@@ -31,6 +32,7 @@ let settings = loadSettings();
 // Metronome state
 let metroBpm = 90;
 let metroSoundIdx = 0;   // 0=Off, 1=Click, 2=Shaker
+/** @type {number | null} */
 let metroTimer = null;
 let metroBeat = 0;
 

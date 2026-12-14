@@ -139,6 +139,7 @@ export function updateRangeUI(ctx) {
 }
 
 // ===== MOBILE LONG-PRESS RANGE SELECTION =====
+/** @type {number | null} */
 let longPressTimer = null;
 
 function indexFromCellEl(cellEl) {

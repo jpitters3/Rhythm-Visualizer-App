@@ -18,7 +18,9 @@ let presentBtn, exitPresent;
 
 // View State
 let presentationViewMode = localStorage.getItem(PRESENT_MODE_KEY) || 'measure'; // Default to measure for consistency
-let streamCanvas = null;
+/** @type {HTMLCanvasElement} */
+let streamCanvas = /** @type {any} */ (null);
+/** @type {CanvasRenderingContext2D | null} */
 let streamCtx = null;
 let globalFallbackWarned = false;
 
@@ -86,7 +88,9 @@ async function exitFullscreenIfPossible() {
   }
 }
 
+/** @type {number | undefined} */
 let animationFrameId;
+/** @type {number | null} */
 let measureSwitchTimeout = null;
 
 function animatePresentation() {

@@ -13,10 +13,14 @@ import { isInAppEnabled } from '../account/notification-settings.js';
 import { navigate } from '../../core/router.js';
 
 // ===== STATE =====
-let bellBtn = null;
-let badgeEl = null;
-let wrapperEl = null;
-let panel = null;
+/** @type {HTMLElement} */
+let bellBtn = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let badgeEl = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let wrapperEl = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let panel = /** @type {any} */ (null);
 let notifications = [];
 let unreadCount = 0;
 let panelOpen = false;

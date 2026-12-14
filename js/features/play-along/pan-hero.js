@@ -19,6 +19,7 @@ import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 
 let active = false;
+/** @type {number | null} */
 let rafId = null;
 let frameCount = 0;
 let boxes = null;   // cached element rects (see refreshBoxes)
@@ -28,11 +29,16 @@ let lastVW = 0;
 let lastVH = 0;
 let lastDrawTs = 0;
 
-let overlayEl = null;
-let canvas = null;
+/** @type {HTMLDivElement} */
+let overlayEl = /** @type {any} */ (null);
+/** @type {HTMLCanvasElement} */
+let canvas = /** @type {any} */ (null);
+/** @type {CanvasRenderingContext2D | null} */
 let cctx = null;
-let panHost = null;
-let hintEl = null;
+/** @type {HTMLDivElement} */
+let panHost = /** @type {any} */ (null);
+/** @type {HTMLDivElement} */
+let hintEl = /** @type {any} */ (null);
 
 let releasePan = null;
 let startedPlaybackOurselves = false;

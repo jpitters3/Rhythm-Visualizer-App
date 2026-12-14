@@ -28,12 +28,16 @@ const STOP_ICON_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" fill="non
   <rect x="8.5" y="8.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
 </svg>`;
 
-let patternsModal = null;
+/** @type {HTMLElement} */
+let patternsModal = /** @type {any} */ (null);
 let patternsPanel = null;
-let gridEl = null;
-let pillsEl = null;
+/** @type {HTMLElement} */
+let gridEl = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let pillsEl = /** @type {any} */ (null);
 let closeBtn = null;
-let scaleSelectEl = null;
+/** @type {HTMLElement} */
+let scaleSelectEl = /** @type {any} */ (null);
 
 let activeCategory = 'All';
 let activePreviews = []; // controllers to stop on close/re-render

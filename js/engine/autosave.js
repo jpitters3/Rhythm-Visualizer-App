@@ -17,6 +17,7 @@ import { getCurrentRoute } from '../core/router.js';
 
 const IDLE_MS = 2000;
 
+/** @type {number | undefined} */
 let timer;
 let pendingName = '';
 let pendingState = null; // the grid as last edited in the Studio

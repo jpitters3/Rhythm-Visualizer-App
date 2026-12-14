@@ -44,8 +44,10 @@ const SUSTAIN_FLUX_THRESHOLD = 1.35;
 // treat this as a starting point to tune further against real playing.
 const DETECTION_LATENCY_MS = 32;
 
+/** @type {MediaStream | null} */
 let micStream = null;
 let analyser = null;
+/** @type {number | null} */
 let rafId = null;
 let onNote = null;
 let confirmedLabels = new Set();

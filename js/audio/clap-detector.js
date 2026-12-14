@@ -33,10 +33,12 @@ const SNAP_MIN_HIT_RMS = 0.015; // a snap's overall level floor — well below a
 const SNAP_HIGH_BAND_MULTIPLIER = 1.6; // how much louder than the click's own high-band energy a snap's spike must be
 const SNAP_HIGH_BAND_FLOOR = 25; // absolute floor (0-255 scale) in case the click registered ~0 up there
 
+/** @type {MediaStream | null} */
 let micStream = null;
 let analyser = null;
 let freqBuf = null;
 let isMobile = false;
+/** @type {number | null} */
 let rafId = null;
 let prevRMS = 0;
 let lastHitAt = 0;

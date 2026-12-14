@@ -18,7 +18,8 @@ import { qsa, qs, targetEl, closestEl, byId } from '../../core/dom.js';
 
 let isAdmin = false;
 let adminInitialized = false;
-let patternOrgModal = null;
+/** @type {HTMLElement} */
+let patternOrgModal = /** @type {any} */ (null);
 let patternOrgPanel = null;
 
 // Cache for pattern data to avoiding hammering DB during tagging

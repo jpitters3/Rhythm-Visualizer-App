@@ -70,7 +70,8 @@ const HANDPAN_IMG_BRONZE = 'handpan-for-groovepan.png';
 
 
 const handpanDots = new Map();
-let perimSvgEl = null; // reference to the active perimeter SVG for arc calibration
+/** @type {SVGSVGElement} */
+let perimSvgEl = /** @type {any} */ (null); // reference to the active perimeter SVG for arc calibration
 
 // Bottom notes rendered as perimeter arcs (currentHandpanSide === 'perimeter')
 // sit at a computed point on the rim, not at their raw HANDPAN_MAP x/y — see
@@ -116,6 +117,7 @@ export function isChordTestMode() { return chordTestMode; }
 
 let overlayPitches = false;
 let overlayNumbers = false;
+/** @type {number | null} */
 let hpMapSaveTimeout = null;
 let currentHandpanSide = 'top'; // 'top' or 'bottom'
 let mountedHandpanData = null; // Store current handpan data for flipping
@@ -123,7 +125,8 @@ let mountedHandpanData = null; // Store current handpan data for flipping
 // Custom Handpan Cache
 let customHandpansCache = [];
 
-let handpanLoadingOverlay = null;
+/** @type {HTMLElement} */
+let handpanLoadingOverlay = /** @type {any} */ (null);
 
 function setHandpanLoading(on) {
   if (!handpanLoadingOverlay) handpanLoadingOverlay = document.getElementById('handpanLoading');
@@ -1085,6 +1088,7 @@ export function buildHandpanOverlay() {
 // width/height are set as percentages) while the text stayed put. Ratio
 // calibrated from the previous fixed-size look: 24px on a ~90.8px dot.
 const DOT_FONT_RATIO = 24 / 90.8;
+/** @type {ResizeObserver | null} */
 let dotSizeObserver = null;
 
 function updateDotFontSizes() {
@@ -1326,6 +1330,7 @@ export function highlightHandpan(note, stepIndex, forceHand = null, latency = 0)
 }
 
 /* Calibration */
+/** @type {HTMLElement} */
 let calBtn;
 let calibrateHandpanBtn;
 let calibrating = false;
@@ -1333,7 +1338,8 @@ let selectedHpNote = null;
 
 // A bar over the pan while adjusting: the drawer with the toggle is closed
 // by then, and phones have no Escape key.
-let adjustBar = null;
+/** @type {HTMLDivElement} */
+let adjustBar = /** @type {any} */ (null);
 
 function showAdjustBar(on) {
   if (on && !adjustBar) {
@@ -1651,7 +1657,9 @@ const originalBuild = buildHandpanOverlay;
 let hpSettingsToggle, hpSettingsPanel, hpSettingsInitial, hpCreationForm, buildScaleBtn, cancelBuildBtn, saveNewHandpanBtn;
 
 // Camera & AI State
+/** @type {MediaStream | null} */
 let cameraStream = null;
+/** @type {string | null | undefined} */
 let currentCaptureType = null; // 'top' or 'bottom'
 let isFrontCamera = false;
 
@@ -1878,6 +1886,7 @@ export function initHandpanMap() {
   // otherwise it falls back to the normal single-note write + advance.
   const CHORD_TAP_WINDOW_MS = 70;
   let chordTapBuffer = [];
+  /** @type {number | null} */
   let chordTapTimer = null;
 
   function flushChordTapBuffer() {
@@ -2181,6 +2190,7 @@ export function initHandpanMap() {
     updateLabelStyles();
   });
 
+  /** @type {number | null} */
   let numberPitchTimer = null;
   const applyLabelPref = (val, fromUser) => {
     localStorage.setItem('handpanLabelPref', val);

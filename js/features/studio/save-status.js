@@ -8,7 +8,9 @@ import { autoSaveHandles } from '../../engine/autosave.js';
 const SAVED_SHOW_MS = 2500;
 const FADE_MS = 600; // matches .phrase-save-status transition (css/layout.css)
 
+/** @type {HTMLElement} */
 let statusEl;
+/** @type {number | undefined} */
 let hideTimer;
 
 function show(state, text) {

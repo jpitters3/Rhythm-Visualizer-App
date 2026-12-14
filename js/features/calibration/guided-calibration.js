@@ -38,17 +38,24 @@ let tipsShown     = false;
 let pendingClip   = null;     // trimmed WAV Blob awaiting confirm, for the note currently in flight
 
 // Audio
+/** @type {MediaStream | null} */
 let micStream     = null;
+/** @type {AudioContext | null} */
 let audioCtx      = null;
-let analyser      = null;
+/** @type {AnalyserNode} */
+let analyser      = /** @type {any} */ (null);
+/** @type {number | null} */
 let rafId         = null;
 
 // Recording (record mode only): js/features/handpan/note-take.js
 let take = null;
 
 // Detection stability
+/** @type {string | null} */
 let stableKey   = null;
+/** @type {number | null} */
 let stableStart = null;
+/** @type {number | null} */
 let lastSeenAt  = null; // last frame stableKey was actually read (even a frame late)
 const STABLE_MS = 700;  // total ms of (mostly) the same note before confirming
 const GRACE_MS  = 220;  // brief dropouts/blips shorter than this don't reset the streak —

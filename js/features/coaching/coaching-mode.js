@@ -37,25 +37,38 @@ let gridLabels;
 let skipCalibrationCheck = {}; // scaleId -> true
 
 // UI elements
-let coachingSidebar = null;
+/** @type {HTMLElement} */
+let coachingSidebar = /** @type {any} */ (null);
 const coachingSidePanel = new Sidepanel(document.getElementById('coachingSidebar'), { onClose: updateBodySidebarClass });
-let hudAccuracy = null;
-let hudCorrect = null;
-let hudTotal = null;
-let stopCoachingBtn = null;
-let loopToggleBtn = null;
+/** @type {HTMLElement} */
+let hudAccuracy = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let hudCorrect = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let hudTotal = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let stopCoachingBtn = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let loopToggleBtn = /** @type {any} */ (null);
 let resultsModal = null;
 
 // Results Sidebar elements
-let coachResultsSidebar = null;
+/** @type {HTMLElement} */
+let coachResultsSidebar = /** @type {any} */ (null);
 const coachResultsSidePanel = new Sidepanel(document.getElementById('coachResultsSidebar'), { onClose: updateBodySidebarClass });
-let sidebarOverallScore = null;
-let sidebarNoteAccuracy = null;
-let sidebarTimingAccuracy = null;
-let sidebarProblemMeasuresList = null;
-let sidebarCoachingTipsContainer = null;
+/** @type {HTMLElement} */
+let sidebarOverallScore = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let sidebarNoteAccuracy = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let sidebarTimingAccuracy = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let sidebarProblemMeasuresList = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let sidebarCoachingTipsContainer = /** @type {any} */ (null);
 let closeResultsSidebarBtn = null;
-let sidebarPlayReviewBtn = null;
+/** @type {HTMLElement} */
+let sidebarPlayReviewBtn = /** @type {any} */ (null);
 let sidebarPracticeAgainBtn = null;
 let sidebarSaveSessionBtn = null;
 
@@ -1372,6 +1385,7 @@ async function startCoachingSessionActual(ctx = activeGrid) {
 }
 
 // --- Session Recording State ---
+/** @type {MediaRecorder | null} */
 let sessionRecorder = null;
 let sessionAudioChunks = [];
 export let sessionAudioBlobUrl = null;

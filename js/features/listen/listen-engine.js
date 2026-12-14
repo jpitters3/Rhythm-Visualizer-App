@@ -48,9 +48,11 @@ const SPECTRA_KEPT = 4; // a strike shows as a rise against the spectrum ~50 ms 
 const RESTRUCK_MS = 250; // a note found in a strike isn't found again this soon
 const CLEAR_TIE = 0.04; // 'clearest': this close in clarity counts as a tie (the higher note wins)
 
+/** @type {MediaStream | null} */
 let micStream = null;
 let sourceNode = null;
 let analyser = null;
+/** @type {number | null} */
 let rafId = null;
 let handlers = {};
 let prevRms = 0;

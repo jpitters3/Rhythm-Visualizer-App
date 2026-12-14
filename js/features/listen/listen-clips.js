@@ -19,7 +19,8 @@ const RECORD_WARN_SECS = 20 * 60; // about 38 MB at 256 kbps; uploads stop at 50
 
 const RECORD_MAX_SECS = 25 * 60;
 
-let clipAudio = null;
+/** @type {HTMLAudioElement} */
+let clipAudio = /** @type {any} */ (null);
 
 export async function startRecord() {
   if (session.recording) return { text: 'Already recording.' };

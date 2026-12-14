@@ -11,14 +11,22 @@ import { byId, qs, context2d } from '../core/dom.js';
 let audioPath  = null;   // storage path (section.audio_url)
 let sectionId  = null;
 let trimStart  = 0;
+/** @type {number | null} */
 let trimEnd    = null;   // set once audio is decoded
 let duration   = 0;
+/** @type {AudioBuffer | null} */
 let buffer     = null;   // AudioBuffer — waveform + rendering
+/** @type {string | null} */
 let dragging   = null;   // 'start' | 'end'
-let preview    = null;   // HTMLAudioElement for preview
+/** @type {HTMLAudioElement} */
+let preview    = /** @type {any} */ (null);   // HTMLAudioElement for preview
+/** @type {number | null} */
 let previewRaf = null;   // rAF handle for playhead animation
+/** @type {string | null} */
 let signedUrl  = null;
+/** @type {Function | null} */
 let closeCallback    = null;
+/** @type {Function | null} */
 let applyCallback    = null;
 
 // ── DOM refs ───────────────────────────────────────────────────────────────
@@ -341,6 +349,7 @@ async function applyTrim() {
 }
 
 // ── ResizeObserver ─────────────────────────────────────────────────────────
+/** @type {ResizeObserver | null} */
 let resizeObserver = null;
 
 function attachResize() {

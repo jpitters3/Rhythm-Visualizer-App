@@ -8,7 +8,8 @@
 
 const session = typeof navigator !== 'undefined' ? navigator.audioSession : undefined;
 const liveMicTracks = new Set();
-let silentLoop = null;
+/** @type {HTMLAudioElement} */
+let silentLoop = /** @type {any} */ (null);
 
 function setSessionType(type) {
   if (!session) return false;

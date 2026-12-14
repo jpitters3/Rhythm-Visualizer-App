@@ -7,12 +7,16 @@ import { fetchCourses, setActiveCourse, openSidebar } from './courses.js';
 import { openAuthModal } from '../../core/auth.js';
 import { targetEl, closestEl } from '../../core/dom.js';
 
-let marketplaceModal = null;
+/** @type {HTMLElement} */
+let marketplaceModal = /** @type {any} */ (null);
 let closeMarketBtn = null;
-let marketGrid = null;
+/** @type {HTMLElement} */
+let marketGrid = /** @type {any} */ (null);
 let marketPanel = null;
-let marketSearchInput = null;
-let marketFilterPillsEl = null;
+/** @type {HTMLElement} */
+let marketSearchInput = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let marketFilterPillsEl = /** @type {any} */ (null);
 
 // Raw fetch results, cached so search/filter re-renders don't re-hit the DB.
 let cachedCourses = [];
@@ -25,6 +29,7 @@ let cachedArchivedIds = new Set();
 // that. Both persist for the session (not reset each time the modal opens)
 // so an admin toggling Publish/Delete doesn't lose their place.
 let searchQuery = '';
+/** @type {number | null} */
 let searchDebounce = null;
 const activeFilters = new Set(); // subset of 'available' | 'owned' | 'archived' | 'draft'
 

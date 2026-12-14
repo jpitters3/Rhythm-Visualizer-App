@@ -10,8 +10,11 @@ export function initMobileMenu() {
 
   const CLOSE_MS = 180; // matches the slot transition in js/features/studio/measure-actions.css
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let origParent = null;
-  let origNext = null;
+  /** @type {HTMLElement} */
+  let origParent = /** @type {any} */ (null);
+  /** @type {ChildNode} */
+  let origNext = /** @type {any} */ (null);
+  /** @type {number | null} */
   let closeTimer = null;
 
   function openControls() {

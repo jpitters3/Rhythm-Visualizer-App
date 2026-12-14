@@ -15,7 +15,9 @@ import { targetEl, byId, qs } from '../../core/dom.js';
  * Handles Posts, Comments, Likes, and Media Attachments
  */
 
+/** @type {HTMLElement} */
 let postsFeed;
+/** @type {HTMLElement} */
 let createPostContainer;
 
 let postsSubscription = null;

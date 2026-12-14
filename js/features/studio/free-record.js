@@ -36,6 +36,7 @@ const NOTE_FREQS = {
 };
 
 // --- State ---
+/** @type {MediaStream | null} */
 let frStream = null;
 let frAnalyser = null;
 let frAudioBuffer = null;   // decoded AudioBuffer when a file is loaded
@@ -46,39 +47,49 @@ let recordDuration = 0;
 let events = [];
 let lastNoteTime = 0;
 let prevRms = 0;
+/** @type {string | null} */
 let lastDetectedLabel = null;
 // Per-note sustain gate: label -> { time: audioElapsedMs, rms: frameRms }
 const noteGate = new Map();
 let isPlaying = false;
-let activePlayBtn = null;
+/** @type {HTMLButtonElement} */
+let activePlayBtn = /** @type {any} */ (null);
+/** @type {number | null} */
 let playheadRAF = null;
 let playbackTimers = [];
 let nextEventId = 0;
 let selectedIds = new Set();
+/** @type {number | null} */
 let lastSelectedId = null;
 
 // Drag state
 let dragEventIds = null;
 let dragStartTimes = null;
+/** @type {number | null} */
 let dragAnchorTime = null;
 let isDragging = false;
 let wasDragging = false;
+/** @type {number | null} */
 let activeDragPointerId = null;
 
 // Placeholder state
 let placeholderTime = null;
-let placeholderEl = null;
+/** @type {HTMLDivElement} */
+let placeholderEl = /** @type {any} */ (null);
 
 // Snap state
 let snapActive = false;
 
 // Handpan move state
-let handpanWrapOrigParent = null;
-let handpanWrapOrigNextSibling = null;
+/** @type {ParentNode} */
+let handpanWrapOrigParent = /** @type {any} */ (null);
+/** @type {ChildNode} */
+let handpanWrapOrigNextSibling = /** @type {any} */ (null);
 
 // --- Standalone Metronome ---
 let frMetroPlaying = false;
 let frMetroBeat = 0;
+/** @type {number | null} */
 let frMetroTimer = null;
 let frMetroNextBeatTime = 0; // AudioContext time of next scheduled beat
 
@@ -1237,6 +1248,7 @@ Bus.on(BUS_EVENT.GRID_CHANGED, () => {
 
 // Reflow on container resize (e.g. window resize)
 if (typeof ResizeObserver !== 'undefined') {
+  /** @type {number | null} */
   let resizeRAF = null;
   new ResizeObserver(() => {
     if (resizeRAF) return;

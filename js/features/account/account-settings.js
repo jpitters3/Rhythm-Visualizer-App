@@ -21,8 +21,10 @@ const ACCENT_CHOICES = [
   { id: 'zen',    label: 'Raked Gravel' },
 ];
 
-let sidebarEl = null;
-let backdropEl = null;
+/** @type {HTMLElement} */
+let sidebarEl = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let backdropEl = /** @type {any} */ (null);
 
 // ===== INIT =====
 

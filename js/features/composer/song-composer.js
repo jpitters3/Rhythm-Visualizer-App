@@ -115,6 +115,7 @@ function setSaveStatus(state) {
 // Auto-save active section snapshot 2s after the last grid change.
 // pendingSaveToSectionId is captured at event time to avoid the closure reading
 // a stale activeSectionId if the user switches sections mid-debounce.
+/** @type {number | null} */
 let sectionAutoSaveTimer = null;
 let pendingSaveToSectionId = null;
 
@@ -771,8 +772,10 @@ async function updateSectionColor(sectionId, color) {
 // ============================================================
 // Mic Recording
 // ============================================================
+/** @type {MediaRecorder | null} */
 let mediaRecorder  = null;
 let recordingChunks = [];
+/** @type {number | null} */
 let recordingTimer  = null;
 let recordingSection = null;
 let recordingStart  = 0;
@@ -1419,7 +1422,8 @@ function renderCompositionItem(comp, opts = {}) {
 
 const LABEL_PRESETS = ['Intro', 'Verse A', 'Verse B', 'Verse C', 'Verse 1', 'Verse 2', 'Verse 3', 'Chorus', 'Bridge', 'Outro', 'Part 1', 'Part 2', 'Part 3'];
 
-let labelDropdown = null;
+/** @type {HTMLDivElement} */
+let labelDropdown = /** @type {any} */ (null);
 
 function removeLabelDropdown() {
   labelDropdown?.remove();
@@ -1646,7 +1650,8 @@ function bindSectionListeners() {
 // ============================================================
 // Context menu
 // ============================================================
-let contextMenu = null;
+/** @type {HTMLDivElement} */
+let contextMenu = /** @type {any} */ (null);
 let contextMenuTrigger = null;
 
 // Prefer the stored snapshot; fall back to a live name lookup for older sections.
@@ -1811,7 +1816,8 @@ function removeContextMenu() {
 // ============================================================
 // Recording playback
 // ============================================================
-let audioPlayer    = null;
+/** @type {HTMLAudioElement} */
+let audioPlayer    = /** @type {any} */ (null);
 let audioSectionId = null; // section currently loaded in audioPlayer
 
 function fmtTime(secs) {
@@ -2515,6 +2521,7 @@ registerPanelOpener('composer', openComposer);
 // Utilities
 // ============================================================
 function debounce(fn, ms) {
+  /** @type {number | undefined} */
   let t;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }

@@ -477,6 +477,7 @@ function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** @type {number | null} */
 let statusBarTimer = null;
 
 function showStatus(msg, isError = false) {

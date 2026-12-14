@@ -1,6 +1,7 @@
 // Captured early (module-load time) since Chrome fires beforeinstallprompt
 // once, on its own timing — we'd otherwise miss it if we only listened once
 // the tour got around to asking.
+/** @type {Event | null} */
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();

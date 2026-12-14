@@ -50,6 +50,7 @@ export function initPanelResize() {
 
   const mq = window.matchMedia(MOBILE_QUERY);
   const topRow = panel.querySelector('.hp-top-row');
+  /** @type {number | null} */
   let cachedMaxHeight = null;
   let topRowSpace = 0;
 
@@ -488,6 +489,7 @@ export function initPanelResize() {
   // afterward. Watch it directly instead of guessing when it's "ready".
   const transportBar = document.querySelector('.controls-transport');
   if (transportBar && 'ResizeObserver' in window) {
+    /** @type {number | null} */
     let lastBarHeight = null;
     const barObserver = new ResizeObserver(() => {
       if (!mq.matches) return;

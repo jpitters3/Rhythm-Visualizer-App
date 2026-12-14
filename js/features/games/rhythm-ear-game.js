@@ -225,8 +225,10 @@ function writeStore(key, value) {
 }
 
 function createRelocatableMount(elementId) {
-  let origParent = null;
-  let origNextSibling = null;
+  /** @type {ParentNode} */
+  let origParent = /** @type {any} */ (null);
+  /** @type {ChildNode} */
+  let origNextSibling = /** @type {any} */ (null);
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);

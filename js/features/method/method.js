@@ -33,16 +33,19 @@ let selectedRhythm = null;       // rhythm card OR library phrase
 let selectedPatternJson = null;  // resolved pattern_json for Open in Studio
 let previewCtx = null;
 let playingCardId = null;
+/** @type {string | null} */
 let savedMetronomeSound = null;
 let showToughChords = false;
 let allChords = [];
 let selectedProgression = null;  // { name, mood, resolvedChords }
 
 // Original parent of handpan DOM nodes so we can return them on leave
-let handpanOriginalParent = null;
+/** @type {HTMLElement} */
+let handpanOriginalParent = /** @type {any} */ (null);
 let handpanBottomOriginalParent = null;
 
 // Progression preview state
+/** @type {number | null} */
 let progressionPreviewTimer = null;
 let progressionPreviewActive = false;
 

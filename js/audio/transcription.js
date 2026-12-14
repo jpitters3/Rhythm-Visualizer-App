@@ -11,7 +11,11 @@ import { supabase } from '../core/supabase-client.js';
 import { alert, confirm } from '../ui/alert.js';
 import { byId, targetEl, qs } from '../core/dom.js';
 
-export let micStream = null, audioAnalyser = null;
+/** @type {MediaStream | null} */
+export let micStream = null;
+/** @type {AnalyserNode | null} */
+export let audioAnalyser = null;
+/** @type {HTMLElement | null} */
 let lastActiveElement = null;
 const BUFSIZE = 2048, buf = new Float32Array(BUFSIZE);
 
@@ -175,6 +179,7 @@ function transcriptionLoop() {
     if (!audioAnalyser) return;
     audioAnalyser.getFloatTimeDomainData(buf);
     const audioCtx = getAudioCtx();
+    if (!audioCtx) return;
 
     // Get pitch AND clarity
     const pitchObj = autoCorrelate(buf, audioCtx.sampleRate);
@@ -1230,6 +1235,7 @@ function updateGuidedUI(currentIndex) {
     // Smooth Color Interpolation (Red -> Green)
     // We strike every 8 steps (4 beats in 4/4)
     const audioCtx = getAudioCtx();
+    if (!audioCtx) return;
     const cycleDur = (60000 / activeGrid.bpm) * 4;
     const now = audioCtx.currentTime * 1000;
     const startTime = activeGrid.audioStartTime || 0;
@@ -1379,6 +1385,7 @@ export function startCountdown(callback) {
 
     const playTick = () => {
         const audioCtx = getAudioCtx();
+        if (!audioCtx) return;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.frequency.setValueAtTime(count === 1 ? 880 : 440, audioCtx.currentTime);
@@ -1491,7 +1498,7 @@ export function initTranscription() {
         // Ensure there are just enough empty measures
         if (typeof loadPatternByName === 'function') loadPatternByName(CALIBRATE_PATTERN_8_BEATS);
 
-        lastActiveElement = document.activeElement;
+        lastActiveElement = /** @type {HTMLElement | null} */ (document.activeElement);
 
         guidedCalPanel.open();
 

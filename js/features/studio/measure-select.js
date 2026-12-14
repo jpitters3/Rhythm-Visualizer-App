@@ -6,7 +6,7 @@ import { isReviewing } from '../coaching/coaching-mode.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { SECTION_COLORS, setMeasureSections } from './measure-actions.js';
 import { startMeasureDrag, isMeasureDragging } from './measure-reorder.js';
-import { show, hide, isHidden } from '../../core/dom.js';
+import { show, hide, isHidden, qs } from '../../core/dom.js';
 
 const LONG_PRESS_MS = 450;
 const DRAG_PX = 6;
@@ -15,7 +15,8 @@ const NOT_CHROME = '.cell, .grid, button, input, a, .notation-legend';
 
 const sel = { ctx: null, set: new Set(), anchor: null, touch: false };
 let press = null;
-let pop = null;
+/** @type {HTMLDivElement} */
+let pop = /** @type {any} */ (null);
 
 function isTouch(ev) {
   return ev.pointerType === 'touch' || ev.pointerType === 'pen';
@@ -134,7 +135,7 @@ function buildPopover() {
 
 function commitName() {
   if (!sel.ctx || !sel.set.size) return;
-  const label = pop.querySelector('.measure-pop-name').value;
+  const label = qs('.measure-pop-name', pop).value;
   const current = currentSections();
   if (current.every(s => (s?.label || '') === label.trim())) return;
   applyToSelection({ label });
@@ -157,16 +158,16 @@ function refreshPopover() {
   const colors = new Set(sections.map(s => s?.color || null));
   const labels = new Set(sections.map(s => s?.label || ''));
 
-  pop.querySelector('.measure-pop-title').textContent = list.length === 1
+  qs('.measure-pop-title', pop).textContent = list.length === 1
     ? `Measure ${list[0] + 1}`
     : `${list.length} measures`;
   pop.querySelectorAll('.measure-swatch').forEach(b => {
     const c = b.dataset.color === 'none' ? null : b.dataset.color;
     b.setAttribute('aria-pressed', String(colors.size === 1 && colors.has(c)));
   });
-  const name = pop.querySelector('.measure-pop-name');
+  const name = qs('.measure-pop-name', pop);
   if (document.activeElement !== name) name.value = labels.size === 1 ? [...labels][0] : '';
-  pop.querySelector('.measure-pop-hint').textContent = sel.touch
+  qs('.measure-pop-hint', pop).textContent = sel.touch
     ? 'Tap another measure to select up to it'
     : 'Shift-click for a range, Ctrl/⌘-click to add';
   show(pop);

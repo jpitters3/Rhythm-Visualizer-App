@@ -17,6 +17,7 @@ const SPEECH_STALL_MS = 1500; // no new words for this long: give the mic back t
 
 export const VOICE_KEY = 'gp_listenVoice';
 
+/** @type {number | null} */
 let voiceSettleTimer = null;
 
 let pending = null; // a question waiting for its answer, e.g. which D

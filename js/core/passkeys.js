@@ -22,6 +22,7 @@ function passkeyErrorText(error) {
 
 // ── Signing in ────────────────────────────────────────────────────────────────
 
+/** @type {AbortController | null} */
 let autofillController = null;
 
 /**

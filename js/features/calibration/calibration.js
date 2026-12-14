@@ -20,32 +20,51 @@ let currentHandpanData = null; // Store full record to access image_rotation
 let currentNoteMap = []; // [{ id, x, y, note, octave, width, height, rotation, side, assignedNumber, audio_url? }]
 let selectedTonefieldId = null;
 
+/** @type {number | null} */
 let saveTimeout = null;
 let pendingSave = null;
 let saveInFlight = Promise.resolve();
 let onCalibrationDone = null; // Callback for when "Done" is clicked
 
 // DOM Elements
-let calOverlay = null;
-let calHandpanName = null;
-let calHandpanImage = null;
-let calTonefieldsLayer = null;
-let calPropertiesPanel = null;
-let calNumberSelect = null;
-let calSaveStatus = null;
-let calImgRotInput = null;
-let valImgRot = null;
-let calNoteProps = null;
-let calGlobalProps = null;
-let calSizeInput = null;
-let valSize = null;
+/** @type {HTMLElement} */
+let calOverlay = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calHandpanName = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calHandpanImage = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calTonefieldsLayer = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calPropertiesPanel = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calNumberSelect = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calSaveStatus = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calImgRotInput = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let valImgRot = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calNoteProps = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calGlobalProps = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calSizeInput = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let valSize = /** @type {any} */ (null);
 /** @type {HTMLInputElement | null} */
 let calShapeInput = null;
-let valShape = null;
-let calRotInput = null;
-let valRot = null;
-let addTonefieldBtn = null;
-let autoDetectBtn = null;
+/** @type {HTMLElement} */
+let valShape = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let calRotInput = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let valRot = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let addTonefieldBtn = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let autoDetectBtn = /** @type {any} */ (null);
 let deleteTonefieldBtn = null;
 let calDoneBtn = null;
 

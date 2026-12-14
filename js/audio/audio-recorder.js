@@ -9,6 +9,7 @@ import { getAudioCtx, unlockAudio } from '../engine/noteplayer.js';
 import { micStream } from './transcription.js';
 import { alert } from '../ui/alert.js';
 
+/** @type {MediaRecorder | null} */
 let rawAudioRecorder = null;
 let rawAudioChunks = [];
 let isRawRecordingActive = false;

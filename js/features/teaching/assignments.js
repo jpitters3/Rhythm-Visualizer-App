@@ -16,7 +16,8 @@ import { makeSortableGroup } from '../../ui/sortable.js';
 import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
 
 // ===== DOM REFS =====
-let modal = null;
+/** @type {HTMLElement} */
+let modal = /** @type {any} */ (null);
 let asgnPanel = null;
 
 // ===== MODULE STATE =====

@@ -20,9 +20,12 @@
 import { keepAboveDialogs } from './top-layer.js';
 const HOLD_MS = 1800;
 
-let stripEl = null;
-let messageEl = null;
+/** @type {HTMLDivElement} */
+let stripEl = /** @type {any} */ (null);
+/** @type {HTMLSpanElement} */
+let messageEl = /** @type {any} */ (null);
 let activeToken = 0;
+/** @type {number | null} */
 let hideTimer = null;
 
 function ensureStrip() {

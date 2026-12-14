@@ -16,12 +16,14 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { escapeHtml } from '../../core/utils.js';
 import { openAuthModal } from '../../core/auth.js';
 import { viewStudentDashboard } from '../dashboard/dashboard.js';
-import { qsa, byId } from '../../core/dom.js';
+import { qsa, byId, qs } from '../../core/dom.js';
 
 const APP_URL = 'https://panafide.com';
 
-let sidebarEl = null;
-let backdropEl = null;
+/** @type {HTMLElement} */
+let sidebarEl = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let backdropEl = /** @type {any} */ (null);
 
 let students = [];
 let sortBy = 'name'; // 'name' | 'signed_up' | 'last_seen' | 'assignment_updated'
@@ -206,7 +208,7 @@ async function loadAllSessions() {
 }
 
 async function loadAndRenderList() {
-  const body = sidebarEl.querySelector('#studentMgmtBody');
+  const body = qs('#studentMgmtBody', sidebarEl);
   body.innerHTML = '<div class="stmgmt-loading">Loading students…</div>';
   try {
     [students] = await Promise.all([loadStudents()]);
@@ -220,7 +222,7 @@ async function loadAndRenderList() {
       <div style="text-align:center;margin-top:12px">
         <button class="stmgmt-invite-send-btn" id="stmgmtRetry">Retry</button>
       </div>`;
-    body.querySelector('#stmgmtRetry').addEventListener('click', loadAndRenderList);
+    qs('#stmgmtRetry', body, HTMLButtonElement).addEventListener('click', loadAndRenderList);
   }
 }
 
@@ -247,7 +249,7 @@ function sessionsMiniHtml(groups) {
 }
 
 function renderList(sessionsByStudent = new Map()) {
-  const body = sidebarEl.querySelector('#studentMgmtBody');
+  const body = qs('#studentMgmtBody', sidebarEl);
   const sorted = sortedStudents(students);
 
   const sortBtns = Object.entries(SORT_LABELS).map(([key, label]) =>
@@ -310,33 +312,33 @@ function renderList(sessionsByStudent = new Map()) {
   });
 
   // Invite toggle
-  body.querySelector('#stmgmtInviteToggle').addEventListener('click', async () => {
-    const form = body.querySelector('#stmgmtInviteForm');
+  qs('#stmgmtInviteToggle', body, HTMLButtonElement).addEventListener('click', async () => {
+    const form = qs('#stmgmtInviteForm', body);
     form.hidden = !form.hidden;
     if (!form.hidden) {
-      body.querySelector('#stmgmtInviteEmail').focus();
+      qs('#stmgmtInviteEmail', body, HTMLInputElement).focus();
       await loadInviteCourses(body);
     }
   });
 
   // Invite cancel
-  body.querySelector('#stmgmtInviteCancel').addEventListener('click', () => {
-    body.querySelector('#stmgmtInviteForm').hidden = true;
-    body.querySelector('#stmgmtInviteEmail').value = '';
-    body.querySelector('#stmgmtInviteStatus').textContent = '';
+  qs('#stmgmtInviteCancel', body, HTMLButtonElement).addEventListener('click', () => {
+    qs('#stmgmtInviteForm', body).hidden = true;
+    qs('#stmgmtInviteEmail', body, HTMLInputElement).value = '';
+    qs('#stmgmtInviteStatus', body).textContent = '';
   });
 
   // Invite send
-  body.querySelector('#stmgmtInviteSend').addEventListener('click', () => {
-    const email = body.querySelector('#stmgmtInviteEmail').value.trim();
+  qs('#stmgmtInviteSend', body, HTMLButtonElement).addEventListener('click', () => {
+    const email = qs('#stmgmtInviteEmail', body, HTMLInputElement).value.trim();
     if (!email) return;
     const courseIds = [...body.querySelectorAll('.stmgmt-invite-course-checkbox:checked')]
       .map(cb => cb.value);
     sendInvite(email, courseIds);
   });
 
-  body.querySelector('#stmgmtInviteEmail').addEventListener('keydown', e => {
-    if (e.key === 'Enter') body.querySelector('#stmgmtInviteSend').click();
+  qs('#stmgmtInviteEmail', body, HTMLInputElement).addEventListener('keydown', e => {
+    if (e.key === 'Enter') qs('#stmgmtInviteSend', body, HTMLButtonElement).click();
   });
 }
 
@@ -363,8 +365,8 @@ async function loadInviteCourses(body) {
 }
 
 async function sendInvite(email, courseIds = []) {
-  const statusEl = sidebarEl.querySelector('#stmgmtInviteStatus');
-  const sendBtn = sidebarEl.querySelector('#stmgmtInviteSend');
+  const statusEl = qs('#stmgmtInviteStatus', sidebarEl);
+  const sendBtn = qs('#stmgmtInviteSend', sidebarEl, HTMLButtonElement);
 
   statusEl.textContent = 'Sending…';
   statusEl.className = 'stmgmt-invite-status';
@@ -400,7 +402,7 @@ async function sendInvite(email, courseIds = []) {
     }
 
     statusEl.classList.add('stmgmt-invite-status--success');
-    sidebarEl.querySelector('#stmgmtInviteEmail').value = '';
+    qs('#stmgmtInviteEmail', sidebarEl, HTMLInputElement).value = '';
   } catch (err) {
     statusEl.textContent = `Failed: ${err.message}`;
     statusEl.classList.add('stmgmt-invite-status--error');
@@ -524,7 +526,7 @@ async function renderSessions(studentId) {
 
 async function openDetail(studentId) {
   const student = students.find(s => s.user_id === studentId);
-  const body = sidebarEl.querySelector('#studentMgmtBody');
+  const body = qs('#studentMgmtBody', sidebarEl);
 
   body.innerHTML = `
     <div class="stmgmt-detail-header">

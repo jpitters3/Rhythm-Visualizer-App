@@ -36,6 +36,7 @@ export function initGridAutoscroll() {
     // Add scroll listener to update fades when the user manually scrolls
     // Throttled with rAF to avoid layout thrashing
     // Auto-hide scrollbar logic
+    /** @type {number | undefined} */
     let scrollbarTimeout;
     const showScrollbar = () => {
       measuresEl.classList.add('scrollbar-visible');

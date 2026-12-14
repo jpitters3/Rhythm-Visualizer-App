@@ -112,7 +112,7 @@ export async function startTake(label) {
   if (!listening()) await startMic();
   const stream = getMicStream();
   if (!stream || !soundsOpen()) return;
-  const take = startNoteTake(stream, { audioCtx: getAudioCtx(), waitMs: TAKE_WAIT_MS, onChange: onTakeChange });
+  const take = startNoteTake(stream, { audioCtx: getAudioCtx() ?? undefined, waitMs: TAKE_WAIT_MS, onChange: onTakeChange });
   take.label = normLabel(label);
   take.heard = new Set(); // notes the listener heard during the take
   setTake(take);

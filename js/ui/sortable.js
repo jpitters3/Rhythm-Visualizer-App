@@ -40,7 +40,8 @@ export function makeSortableGroup({
   onReorder,
 } = {}) {
   const containers = new Map(); // containerEl → { event handlers }
-  let indicator = null;
+  /** @type {HTMLDivElement} */
+  let indicator = /** @type {any} */ (null);
   let activeDragId = null;
   let sourceContainer = null;
 

@@ -11,6 +11,7 @@ import { beatsPerBar, chordLengths } from './live-follower.js';
 /** @type {Record<string, any>} */
 export const els = { view: null };
 
+/** @type {number | null} */
 let replyTimer = null;
 
 // What a chord card does when tapped or edited (set by the page)

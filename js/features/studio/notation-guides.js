@@ -7,7 +7,9 @@ import { markStepNotes } from '../handpan/handpanmap.js';
 const LEGEND_KEY = 'gp_notationLegendDismissed';
 const PAD = 4; // highlight reaches this far past the label and cell
 
+/** @type {HTMLElement} */
 let measuresEl;
+/** @type {HTMLDivElement} */
 let highlightEl;
 let queued = false;
 

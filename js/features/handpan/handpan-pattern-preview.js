@@ -125,6 +125,7 @@ export function mountHandpanPreview(overlayEl, patternData, { scaleName, sound =
 
   let soundOn = sound;
   let i = 0;
+  /** @type {number | null} */
   let intervalId = null;
 
   function tick() {

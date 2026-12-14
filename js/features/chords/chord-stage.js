@@ -15,14 +15,17 @@ const SCHEDULE_MS = 25;
 const THEMES = { tron: { next: 'zen', icon: '🌿', label: 'Zen theme' }, zen: { next: 'tron', icon: '⚡', label: 'Tron theme' } };
 const THEME_KEY = 'chord_stage_theme';
 
-let stageEl = null;
-let rowEl = null;
+/** @type {HTMLDivElement} */
+let stageEl = /** @type {any} */ (null);
+/** @type {Element} */
+let rowEl = /** @type {any} */ (null);
 let seq = [];
 let groups = []; // [{ el, first, last }] — seq index range per section group
 let index = 0;
 let beat = 0;
 let beatsPerChord = 4;
 let bpm = 90;
+/** @type {number | null} */
 let timer = null; // scheduler interval; non-null = auto-advancing
 let soundOn = false;
 let metroOn = false;
@@ -137,7 +140,8 @@ function chordNameHtml(chord) {
 function renderRow() {
   rowEl.replaceChildren();
   groups = [];
-  let groupEl = null;
+  /** @type {HTMLDivElement} */
+  let groupEl = /** @type {any} */ (null);
   let lastSectionIndex = -1;
 
   seq.forEach(({ chord, section, sectionIndex }, i) => {
@@ -161,7 +165,7 @@ function renderRow() {
     card.innerHTML = '<div class="cs-stage-badge"></div>';
     card.appendChild(shape);
     card.insertAdjacentHTML('beforeend', `${chordNameHtml(chord)}<div class="cs-stage-beats"></div>`);
-    groupEl.querySelector('.cs-stage-cards').appendChild(card);
+    qs('.cs-stage-cards', groupEl).appendChild(card);
   });
   sizeCards();
 }
@@ -190,9 +194,9 @@ function update() {
     card.classList.toggle('is-imminent', isNext && imminent);
     card.classList.toggle('is-past', !isNow && !isNext && i < index);
     card.classList.toggle('is-later', !isNow && !isNext && i > index);
-    card.querySelector('.cs-stage-badge').textContent = isNow ? 'Now' : isNext ? 'Next' : '';
+    qs('.cs-stage-badge', card).textContent = isNow ? 'Now' : isNext ? 'Next' : '';
 
-    const beatsEl = card.querySelector('.cs-stage-beats');
+    const beatsEl = qs('.cs-stage-beats', card);
     beatsEl.innerHTML = isNow
       ? Array.from({ length: beatsPerChord }, (_, b) => `<span class="${timer && b <= beat ? 'on' : ''}"></span>`).join('')
       : '';
@@ -205,7 +209,7 @@ function update() {
     g.el.classList.toggle('is-next', holdsNext);
   });
 
-  stageEl.querySelector('[data-stage="play"]').textContent = timer ? '⏸' : '▶';
+  qs('[data-stage="play"]', stageEl).textContent = timer ? '⏸' : '▶';
 }
 
 // A saved choice wins; otherwise Zen when the app is in Raked Gravel light mode
@@ -224,7 +228,7 @@ function loadTheme() {
 function applyTheme(name, { save = false } = {}) {
   theme = name;
   stageEl.dataset.stageTheme = name;
-  const btn = stageEl.querySelector('[data-stage="theme"]');
+  const btn = qs('[data-stage="theme"]', stageEl);
   btn.textContent = THEMES[name].icon;
   btn.title = `Switch to ${THEMES[name].label}`;
   if (!save) return;
@@ -242,9 +246,9 @@ function setMetro(on) {
 }
 
 function syncMetroControls() {
-  stageEl.querySelector('[data-stage="metro"]').classList.toggle('on', metroOn);
-  stageEl.querySelector('[data-stage="sub"]').classList.toggle('on', metroSubdiv);
-  stageEl.querySelector('[data-stage="sub"]').disabled = !metroOn;
+  qs('[data-stage="metro"]', stageEl).classList.toggle('on', metroOn);
+  qs('[data-stage="sub"]', stageEl).classList.toggle('on', metroSubdiv);
+  qs('[data-stage="sub"]', stageEl).disabled = !metroOn;
 }
 
 function goTo(i, { fromTick = false } = {}) {
@@ -333,15 +337,15 @@ export function openChordStage(song) {
   beat = 0;
   bpm = activeGrid?.bpm || 90;
   beatsPerChord = BEAT_OPTIONS.includes(activeGrid?.beats) ? activeGrid.beats : 4;
-  stageEl.querySelector('.cs-stage-title').textContent = song.title?.trim() || 'Chord progression';
-  stageEl.querySelector('[data-stage="bpm"]').value = bpm;
-  stageEl.querySelector('[data-stage="beats"]').value = String(beatsPerChord);
-  stageEl.querySelector('[data-stage="sound"]').checked = soundOn;
+  qs('.cs-stage-title', stageEl).textContent = song.title?.trim() || 'Chord progression';
+  qs('[data-stage="bpm"]', stageEl).value = bpm;
+  qs('[data-stage="beats"]', stageEl).value = String(beatsPerChord);
+  qs('[data-stage="sound"]', stageEl).checked = soundOn;
   // Metronome starts from the Studio's own settings.
   metroOn = !!activeGrid?.metronomeOn;
   metroSubdiv = !!activeGrid?.metronomeSubdiv;
-  stageEl.querySelector('[data-stage="metroSound"]').value = getMetronomeSound();
-  stageEl.querySelector('[data-stage="metroVol"]').value = String(getVolume('metronome'));
+  qs('[data-stage="metroSound"]', stageEl).value = getMetronomeSound();
+  qs('[data-stage="metroVol"]', stageEl).value = String(getVolume('metronome'));
   syncMetroControls();
   applyTheme(loadTheme());
 

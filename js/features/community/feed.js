@@ -21,12 +21,18 @@ export async function loadPatternFromFeed(json, name) {
   }
 }
 
+/** @type {HTMLElement} */
 let feedGrid;
+/** @type {NodeListOf<HTMLElement>} */
 let feedFilterTabs;
+/** @type {HTMLElement} */
 let navCompositionsBtn;
+/** @type {HTMLElement} */
 let navDiscussionBtn;
 let currentFeedFilter = 'newest';
+/** @type {HTMLElement} */
 let compositionsView;
+/** @type {HTMLElement} */
 let discussionView;
 let communityInitialized = false;
 

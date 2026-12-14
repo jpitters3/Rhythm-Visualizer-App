@@ -93,8 +93,10 @@ function buildWheelSVG(pool, colors) {
 // same relocate/restore shape js/features/studio/free-record.js and js/features/method/method.js use for
 // the same handpan element.
 function createRelocatableMount(elementId) {
-  let origParent = null;
-  let origNextSibling = null;
+  /** @type {ParentNode} */
+  let origParent = /** @type {any} */ (null);
+  /** @type {ChildNode} */
+  let origNextSibling = /** @type {any} */ (null);
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);

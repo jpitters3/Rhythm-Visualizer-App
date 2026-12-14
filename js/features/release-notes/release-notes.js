@@ -6,11 +6,13 @@ import { RELEASES } from './release-notes-data.js';
 import { BASE_PATH } from '../../core/config.js';
 import { navigate } from '../../core/router.js';
 import { escapeHtml } from '../../core/utils.js';
+import { qs } from '../../core/dom.js';
 
 const ROUTE = 'release-notes';
 const DETAILED_KEY = 'panafide_release_notes_detailed';
 
-let view = null;
+/** @type {HTMLElement} */
+let view = /** @type {any} */ (null);
 
 export function initReleaseNotes() {
   view = document.getElementById('view-release-notes');
@@ -63,7 +65,7 @@ function gallery(release) {
 function render() {
   const detailed = isDetailed();
   view.querySelector('#releaseNotesDetailed')?.setAttribute('aria-checked', String(detailed));
-  view.querySelector('#releaseNotesList').innerHTML = RELEASES.map(release => `
+  qs('#releaseNotesList', view).innerHTML = RELEASES.map(release => `
     <section class="rn-week">
       <h3 class="rn-week-title"><time datetime="${release.week}">${escapeHtml(weekLabel(release.week))}</time></h3>
       ${detailed

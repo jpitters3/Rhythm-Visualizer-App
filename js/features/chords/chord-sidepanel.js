@@ -27,6 +27,7 @@ let activeSectionId = null;
 let targetSlot = null; // { sectionId, index } — empty slot picked for the next tap-to-add
 let playTimers = [];
 let els = {};
+/** @type {string | null} */
 let loadedKey = null; // the storage key `song` was loaded from
 
 // --- Persistence (per scale: chords are tied to the scale's notes) ---

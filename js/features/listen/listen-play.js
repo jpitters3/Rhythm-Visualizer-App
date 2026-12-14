@@ -22,6 +22,7 @@ const PLAYBACK_MUTE_MS = 1800; // the pan's own playback must not be heard as no
 
 let lastCueAt = -Infinity;
 
+/** @type {number | null} */
 let pulseRaf = null;
 
 // Beat dots follow the estimated pulse, counting from the last chord change

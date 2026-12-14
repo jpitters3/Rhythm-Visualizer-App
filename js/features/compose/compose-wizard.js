@@ -25,11 +25,16 @@ let cachedUserPatterns = [];
 let cachedCommunitySongs = [];
 
 // DOM Elements
+/** @type {HTMLElement} */
 let viewCompose;
 let step1Dot, step2Dot, step3Dot;
+/** @type {HTMLElement} */
 let contentArea;
+/** @type {HTMLButtonElement} */
 let nextBtn;
+/** @type {HTMLElement} */
 let subtitle;
+/** @type {HTMLElement | HTMLDivElement} */
 let overlay;
 let progressTracker;
 
@@ -570,7 +575,8 @@ async function renderArrangeView() {
   const timelineContainer = byId('cw-arrange-timeline');
   const trackColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#3498DB'];
 
-  let draggingClip = null;
+  /** @type {HTMLElement} */
+  let draggingClip = /** @type {any} */ (null);
   let startX = 0;
   let initialLeft = 0;
 
@@ -747,6 +753,7 @@ async function renderArrangeView() {
   // ==== Playback Logic ====
   let isPlayingArrangement = false;
   let playheadX = 0;
+  /** @type {number | undefined} */
   let playheadAnimation;
   const playhead = byId('cw-arrange-playhead');
   const playBtn = byId('cw-arrange-play', HTMLButtonElement);

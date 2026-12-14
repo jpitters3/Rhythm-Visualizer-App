@@ -17,21 +17,26 @@ let sortAscending = false;
 let currentFolderId = null;
 let currentFolderName = null;
 let searchQuery = '';
+/** @type {number | null} */
 let searchDebounce = null;
 // Bumped on every render; a slow load only writes the grid if no newer render
 // (e.g. a tab switch) started while it was waiting on its query.
 let renderSeq = 0;
 
 // Shared floating context menu
-let contextMenuEl = null;
+/** @type {HTMLDivElement} */
+let contextMenuEl = /** @type {any} */ (null);
 // Shared folder picker modal
-let folderPickerEl = null;
+/** @type {HTMLDivElement} */
+let folderPickerEl = /** @type {any} */ (null);
 
 // Clips recording state
 let clipIsRecording = false;
+/** @type {number | null} */
 let clipRecordTimer = null;
 let clipRecordStart = 0;
-let clipAudio = null;
+/** @type {HTMLAudioElement} */
+let clipAudio = /** @type {any} */ (null);
 let clipPlayingId = null;
 
 // ===== INIT =====
@@ -174,7 +179,7 @@ function hideFolderPicker() {
 
 export async function showFolderPicker(tab, onSelect) {
   const picker = getOrCreateFolderPicker();
-  const list = picker.querySelector('.lib-picker-list');
+  const list = qs('.lib-picker-list', picker);
   list.innerHTML = '<p class="lib-picker-empty">Loading…</p>';
   picker.style.display = 'flex';
 

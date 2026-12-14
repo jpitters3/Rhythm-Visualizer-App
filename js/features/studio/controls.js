@@ -380,7 +380,8 @@ export function updateCurrentPhraseName(name) {
 // card menus (js/features/library/library.css) so small dropdown menus stay visually
 // consistent across the app.
 
-let phraseContextMenuEl = null;
+/** @type {HTMLDivElement} */
+let phraseContextMenuEl = /** @type {any} */ (null);
 
 function getOrCreatePhraseContextMenu() {
   if (!phraseContextMenuEl) {
@@ -456,6 +457,7 @@ function showPhraseContextMenu(anchorEl) {
 }
 
 let openPhraseModal = null;
+/** @type {AbortController | null} */
 let openPhraseListeners = null; // aborted on the next open, so search listeners don't pile up
 
 async function showOpenPhraseModal() {

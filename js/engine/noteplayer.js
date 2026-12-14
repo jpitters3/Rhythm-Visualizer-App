@@ -104,6 +104,7 @@ function noteToFile(note) {
 /* Player Functionality */
 
 // Metronome
+/** @type {AudioContext | null} */
 let audioCtx = null;
 let audioUnlocked = false;
 let samplesPreloaded = false;
@@ -244,6 +245,7 @@ async function warmUpAudioHardware() {
 // Ping it on a steady cadence for the whole session once audio is unlocked. 
 // Cheap (a near-zero-length silent buffer a few times a minute) 
 // and removes the need for per-call-site warm-up logic altogether.
+/** @type {number | null} */
 let keepAliveIntervalId = null;
 const KEEP_ALIVE_INTERVAL_MS = 1500;
 

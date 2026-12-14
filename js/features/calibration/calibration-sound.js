@@ -104,7 +104,7 @@ async function record() {
     render();
     return;
   }
-  const t = startNoteTake(stream, { audioCtx: getAudioCtx(), strikeRms: STRIKE_RMS, onChange: onTakeChange });
+  const t = startNoteTake(stream, { audioCtx: getAudioCtx() ?? undefined, strikeRms: STRIKE_RMS, onChange: onTakeChange });
   take = t;
   render();
 }

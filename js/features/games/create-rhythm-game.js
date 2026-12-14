@@ -32,8 +32,10 @@ const PROGRESS_STEPS = [
 // Moves a fixed, app-singleton DOM element (by id) into a slot and back —
 // same relocate/restore shape js/features/games/chord-wheel-game.js uses for #handpanWrap.
 function createRelocatableMount(elementId) {
-  let origParent = null;
-  let origNextSibling = null;
+  /** @type {ParentNode} */
+  let origParent = /** @type {any} */ (null);
+  /** @type {ChildNode} */
+  let origNextSibling = /** @type {any} */ (null);
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);

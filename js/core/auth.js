@@ -40,21 +40,32 @@ export function updateAdminUI() {
 /** @type {HTMLDialogElement} */
 let authModal = /** @type {any} */ (null);
 let authPanel = null;
-let authEmail = null;
-let authPass = null;
+/** @type {HTMLElement} */
+let authEmail = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let authPass = /** @type {any} */ (null);
 /** @type {HTMLElement} */
 let authHint = /** @type {any} */ (null);
-let accountStatus = null;
-let accountBtn = null;
-let authLogin = null;
-let authRegister = null;
-let authLogout = null;
-let authOtp = null;
-let authOtpRow = null;
+/** @type {HTMLElement} */
+let accountStatus = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let accountBtn = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let authLogin = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let authRegister = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let authLogout = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let authOtp = /** @type {any} */ (null);
+/** @type {HTMLElement} */
+let authOtpRow = /** @type {any} */ (null);
 
-let accountDropdownMenu = null;
+/** @type {HTMLElement} */
+let accountDropdownMenu = /** @type {any} */ (null);
 let authLogoutDropdown = null;
-let authVerifyOtp = null;
+/** @type {HTMLElement} */
+let authVerifyOtp = /** @type {any} */ (null);
 
 // Stores the email confirmed at step 1 — not re-read from the DOM to prevent autofill corruption
 let confirmedEmail = '';
@@ -70,6 +81,7 @@ const CODE_BUTTON_LABELS = {
   authResendCodeBtn: 'Send a new code',
   authForgotPassword: 'Forgot password?',
 };
+/** @type {number | null} */
 let codeWaitTimer = null;
 
 function codeWaitLeft(email) {

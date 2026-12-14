@@ -327,15 +327,21 @@ export function resetTour(sectionKey) {
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
+/** @type {string | null} */
 let activeSectionKey = null;
 let activeCta = null;
 let activeSteps = [];
 let currentStep = 0;
-let overlayEl = null;
-let ringEl = null;
-let tooltipEl = null;
+/** @type {HTMLDivElement} */
+let overlayEl = /** @type {any} */ (null);
+/** @type {HTMLDivElement} */
+let ringEl = /** @type {any} */ (null);
+/** @type {HTMLDivElement} */
+let tooltipEl = /** @type {any} */ (null);
 let active = false;
+/** @type {number | null} */
 let pendingRingRaf = null;
+/** @type {number | null} */
 let pendingTooltipRaf = null;
 let advanceCleanup = null;
 let pendingScrollCleanup = null;
@@ -494,6 +500,7 @@ function showStep(index) {
 // where the target was already in view and no scroll event fires at all.
 // Returns a cleanup function to cancel if a new step starts first.
 function afterScrollSettles(cb) {
+  /** @type {number | null} */
   let timer = null;
   const finish = () => {
     window.removeEventListener('scroll', onScroll, true);

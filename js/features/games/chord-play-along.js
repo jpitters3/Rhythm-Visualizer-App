@@ -146,8 +146,10 @@ function playChordIncorrectSound() {
 // same relocate/restore shape js/features/games/chord-wheel-game.js and
 // js/features/games/create-rhythm-game.js both already use.
 function createRelocatableMount(elementId) {
-  let origParent = null;
-  let origNextSibling = null;
+  /** @type {ParentNode} */
+  let origParent = /** @type {any} */ (null);
+  /** @type {ChildNode} */
+  let origNextSibling = /** @type {any} */ (null);
   return {
     mount(slotEl) {
       const el = document.getElementById(elementId);
@@ -1160,6 +1162,7 @@ class ChordPlayAlong {
     arrowRight.addEventListener('click', () => goToPage(1));
     arrowLeft.addEventListener('click', () => goToPage(0));
     dots.forEach((dot) => dot.addEventListener('click', () => goToPage(parseInt(dot.dataset.page, 10))));
+    /** @type {number | undefined} */
     let scrollSettleTimer;
     track.addEventListener('scroll', () => {
       clearTimeout(scrollSettleTimer);

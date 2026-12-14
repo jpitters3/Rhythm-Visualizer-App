@@ -15,6 +15,7 @@ let phrasesList = [];        // { name, data } from patterns table
 let activeExercise = null;
 let editorExercise = null;   // null = new, object = editing
 let editorPatternJson = null;
+/** @type {number | null} */
 let bpmSaveTimer = null;
 
 // ── DOM refs ───────────────────────────────────────────────────────────────
