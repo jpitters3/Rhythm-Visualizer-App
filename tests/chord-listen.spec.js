@@ -310,8 +310,8 @@ test.describe('the selected scale', () => {
     await openListen(page);
     await page.evaluate(async () => {
       const url = name => performance.getEntriesByType('resource').map(e => e.name).find(u => u.includes(`/js/${name}.js`));
-      const diagram = await import(url('chord-shape-diagram'));
-      const state = await import(url('state'));
+      const diagram = await import(url('features/chords/chord-shape-diagram'));
+      const state = await import(url('core/state'));
       diagram.setChordShapeLayout({
         Ding: { x: 48, y: 46 }, 1: { x: 59, y: 76 }, 2: { x: 34, y: 75 }, 3: { x: 78, y: 59 }, 4: { x: 18, y: 56 },
         5: { x: 77, y: 35 }, 6: { x: 21, y: 33 }, 7: { x: 60, y: 19 }, 8: { x: 38, y: 19 },
