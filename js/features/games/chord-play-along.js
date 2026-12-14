@@ -1233,7 +1233,7 @@ class ChordPlayAlong {
     // (TransportUI assigns a single .onclick property, so saving and
     // restoring it is enough — no listener juggling needed). Restored in
     // teardown() so Studio's own Play button works normally again after.
-    this.transportPlayBtn = document.querySelector('#mainTransport-A .t-play-btn');
+    this.transportPlayBtn = qs('#mainTransport-A .t-play-btn', document, HTMLButtonElement);
     if (this.transportPlayBtn) {
       this.origPlayBtnOnClick = this.transportPlayBtn.onclick;
       this.transportPlayBtn.onclick = (e) => {

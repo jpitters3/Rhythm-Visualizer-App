@@ -765,7 +765,7 @@ savedList?.addEventListener('click', e => {
     return;
   }
 
-  const playActionBtn = closestEl(targetEl(e), '[data-action="play"]');
+  const playActionBtn = closestEl(e.target, '[data-action="play"]', HTMLButtonElement);
   if (playActionBtn) {
     if (isPlaying && activePlayBtn === playActionBtn) { stopPlayback(); return; }
     const rec = getSaved().find(r => r.id === playActionBtn.dataset.id);
@@ -1302,7 +1302,7 @@ function frHandpanTouchInterceptor(e) {
   if (!view || view.style.display === 'none' || view.style.display === '') return;
   for (const touch of e.changedTouches) {
     const el = document.elementFromPoint(touch.clientX, touch.clientY);
-    const dot = el?.closest('.hp-dot');
+    const dot = closestEl(el, '.hp-dot');
     if (!dot?.dataset.note) continue;
     const note = frResolveNote(dot.dataset.note);
     playNoteByLabel(note, null);

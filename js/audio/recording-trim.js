@@ -5,7 +5,7 @@
 // and overwrites the file in Supabase Storage (destructive, no extra DB columns needed).
 
 import { supabase } from '../core/supabase-client.js';
-import { byId } from '../core/dom.js';
+import { byId, qs } from '../core/dom.js';
 
 // ── State ──────────────────────────────────────────────────────────────────
 let audioPath  = null;   // storage path (section.audio_url)
@@ -23,9 +23,9 @@ let applyCallback    = null;
 
 // ── DOM refs ───────────────────────────────────────────────────────────────
 const panel    = () => document.getElementById('composerTrimPanel');
-const canvas   = () => document.getElementById('composerWaveform');
+const canvas   = () => byId('composerWaveform', HTMLCanvasElement);
 const seekRow  = () => document.getElementById('composerSeekRow');
-const controls = () => document.querySelector('.playbar-controls');
+const controls = () => qs('.playbar-controls');
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function fmt(secs) {

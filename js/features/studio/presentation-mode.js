@@ -7,7 +7,7 @@ import { TransportRegistry } from '../../engine/transport-ui.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { HANDPAN_MAP } from '../handpan/handpanmap.js';
 import { VIDEO_BACKGROUNDS } from './background-list.js';
-import { byId, targetEl } from '../../core/dom.js';
+import { byId, targetEl, qs } from '../../core/dom.js';
 
 export const PRESENT_KEY = 'groovepan_presentation_mode';
 export const PRESENT_MODE_KEY = 'groovepan_presentation_mode_view';
@@ -513,7 +513,7 @@ function initDashboard() {
       streamView.classList.remove('css-tron-mode', 'css-nature-mode', 'css-sky-mode', 'css-beach-mode');
 
       // Video Background Management
-      let videoBg = document.getElementById('video-bg');
+      let videoBg = byId('video-bg', HTMLVideoElement);
 
       if (filename) {
         streamView.classList.add('video-mode');
@@ -1024,7 +1024,7 @@ function drawGravity(ctx) {
   }
 
   // 1. Locate Handpan and Tonefields dynamically
-  const hpOverlay = document.querySelector('.handpan-overlay') || document.getElementById('handpanImg');
+  const hpOverlay = qs('.handpan-overlay') || byId('handpanImg');
   let hpRect = { left: 0, top: 0, width: 500, height: 500 };
 
   if (hpOverlay && hpOverlay.offsetWidth > 0) {

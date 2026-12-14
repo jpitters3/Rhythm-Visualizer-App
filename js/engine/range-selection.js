@@ -5,6 +5,10 @@ import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
 import { qs } from '../core/dom.js';
 
+
+// Where #measureTools sits while it's moved into the mobile panel
+/** @type {{ parent: HTMLElement, next: ChildNode | null } | null} */
+let measureToolsHome = null;
 function allCells(ctx) {
   return Array.from((ctx || activeGrid).cells);
 }
@@ -113,13 +117,12 @@ export function showSelectionMenu(ctx) {
       if (mt && panel && slot) {
         if (showBar && mt.parentElement !== slot) {
           panel.style.minHeight = panel.getBoundingClientRect().height + 'px';
-          mt._origParent = mt.parentElement;
-          mt._origNext = mt.nextSibling;
+          measureToolsHome = { parent: mt.parentElement, next: mt.nextSibling };
           slot.appendChild(mt);
           panel.classList.add('selection-mode');
-        } else if (!showBar && mt._origParent) {
-          mt._origParent.insertBefore(mt, mt._origNext || null);
-          mt._origParent = null;
+        } else if (!showBar && measureToolsHome) {
+          measureToolsHome.parent.insertBefore(mt, measureToolsHome.next || null);
+          measureToolsHome = null;
           panel.classList.remove('selection-mode');
           panel.style.minHeight = '';
         }

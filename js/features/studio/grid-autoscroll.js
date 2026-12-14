@@ -79,7 +79,7 @@ export function initGridAutoscroll() {
     const measuresEl = document.getElementById('measures');
     if (!measuresEl) return;
 
-    const rows = measuresEl.getElementsByClassName('measure-row');
+    const rows = /** @type {HTMLCollectionOf<HTMLElement>} */ (measuresEl.getElementsByClassName('measure-row'));
     if (!rows || rows.length === 0) return;
 
     const stepsPerMeasure = ctx.stepsPerMeasure;

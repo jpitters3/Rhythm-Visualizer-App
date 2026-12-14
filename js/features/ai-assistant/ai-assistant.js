@@ -13,7 +13,7 @@ class AiAssistant {
     this.chatContainer = document.getElementById('aiChatContainer');
     this.sidePanel = new Sidepanel(this.chatContainer);
     this.cursor = document.getElementById('aiFab');
-    this.input = document.getElementById('aiInput');
+    this.input = byId('aiInput', HTMLInputElement);
     this.messagesArea = document.querySelector('.ai-messages');
 
     // API KEY CONFIGURATION

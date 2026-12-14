@@ -6,7 +6,7 @@ import { checkCellIsMultiMode } from '../../engine/notegrid.js';
 import { BASE_PATH } from '../../core/config.js';
 import { playGhostNotes, setPlayGhostNotes, setGhostHandsShown, freePlay } from '../../core/state.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { targetEl } from '../../core/dom.js';
+import { targetEl, byId } from '../../core/dom.js';
 
 // BASE_PATH (Vite's import.meta.env.BASE_URL), not a literal './public/...'
 // path — public/ is copied to the site root at build time (its own prefix is
@@ -60,7 +60,7 @@ class VirtualHands {
     setGhostHandsShown(this.enabled);
 
     // UI Toggle
-    this.toggleBtn = document.getElementById('vHandsToggle');
+    this.toggleBtn = byId('vHandsToggle', HTMLInputElement);
     if (this.toggleBtn) {
       this.toggleBtn.checked = this.enabled;
       this.toggleBtn.addEventListener('change', (e) => this.setEnabled(targetEl(e, HTMLInputElement).checked));
@@ -70,7 +70,7 @@ class VirtualHands {
     // touched this setting gets 'hands'; an explicit past choice of 'orbs'
     // is still respected.
     this.style = localStorage.getItem('vHandsStyle') === 'orbs' ? 'orbs' : 'hands';
-    this.styleSelect = document.getElementById('vHandsStyleSelect');
+    this.styleSelect = byId('vHandsStyleSelect', HTMLSelectElement);
     this.styleRow = document.getElementById('vHandsStyleRow');
     if (this.styleSelect) {
       this.styleSelect.value = this.style;
@@ -81,7 +81,7 @@ class VirtualHands {
     // Play ghost notes: a sub-option of ghost hands, only shown while ghost
     // hands themselves are shown (see updateVisibility()).
     this.ghostNotesRow = document.getElementById('ghostNotesRow');
-    this.ghostNotesToggle = document.getElementById('ghostNotesToggle');
+    this.ghostNotesToggle = byId('ghostNotesToggle', HTMLInputElement);
     if (this.ghostNotesToggle) {
       this.ghostNotesToggle.checked = playGhostNotes;
       this.ghostNotesToggle.addEventListener('change', (e) => setPlayGhostNotes(targetEl(e, HTMLInputElement).checked));

@@ -10,7 +10,7 @@ import { getEffectiveHand } from '../../engine/notegrid.js';
 import { resolveTakSlapNote } from '../handpan/handpanmap.js';
 import { borrowPan, keepPerimeterFace, measurePanBoxes, tonefieldScreenPos } from '../handpan/pinned-pan.js';
 import { stepNotes, soundKind, chipText, countFor, chordName } from './play-along-model.js';
-import { show, hide, qsa, byId } from '../../core/dom.js';
+import { show, hide, qsa, byId, qs } from '../../core/dom.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
@@ -66,8 +66,10 @@ let tempoTimer = null;
 let resumeAfterTempo = false;
 
 let overlayEl = null;
+/** @type {HTMLCanvasElement | null} */
 let stripCanvas = null;
 let stripCtx = null;
+/** @type {HTMLCanvasElement | null} */
 let panCanvas = null;
 let panCtx = null;
 let panHost = null;
@@ -130,9 +132,9 @@ function ensureDom() {
     </div>`;
   document.body.appendChild(overlayEl);
 
-  stripCanvas = overlayEl.querySelector('#playAlongStrip');
+  stripCanvas = qs('#playAlongStrip', overlayEl, HTMLCanvasElement);
   stripCtx = stripCanvas.getContext('2d');
-  panCanvas = overlayEl.querySelector('#playAlongPanCanvas');
+  panCanvas = qs('#playAlongPanCanvas', overlayEl, HTMLCanvasElement);
   panCtx = panCanvas.getContext('2d');
   panHost = overlayEl.querySelector('#playAlongPanHost');
   playBtn = overlayEl.querySelector('#playAlongPlay');

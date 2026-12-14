@@ -74,7 +74,7 @@ import { initMethod, wireMethodEvents } from '../features/method/method.js';
 import { initExercises } from '../features/practice/exercises.js';
 import { initFlashCards } from '../features/practice/technique-flash-cards.js';
 import { trackAppWork } from './app-ready.js';
-import { byId } from './dom.js';
+import { byId, qs } from './dom.js';
 
 /**
  * Main application initializer
@@ -221,7 +221,7 @@ function setupAudioUnlock() {
 
 function runSelfTests() {
   // Existing smoke tests (kept)
-  console.assert(document.getElementById('grid') && document.getElementById('labels'), 'Grid/labels elements exist');
+  console.assert(!!(document.getElementById('grid') && document.getElementById('labels')), 'Grid/labels elements exist');
   console.assert(cells().length === STEPS, `Expected ${STEPS} cells after renderAllMeasures()`);
   const labelsEl = document.getElementById('labels');
   console.assert(labelsEl && labelsEl.children.length === STEPS, `Expected ${STEPS} labels after renderAllMeasures()`);
@@ -231,7 +231,7 @@ function runSelfTests() {
     console.assert(c.classList.contains('hand-l') || c.classList.contains('hand-r'), 'Cell has hand-l/hand-r');
   });
 
-  console.assert(document.querySelector('.transport-container'), 'Transport container exists');
+  console.assert(!!document.querySelector('.transport-container'), 'Transport container exists');
   // console.assert(typeof metroClick === 'function', 'metroClick is a function'); // Removed: private internal
 
   const presentBtn = document.getElementById('presentBtn');
@@ -278,10 +278,10 @@ async function showFatalError(err) {
       // If stack is missing, dump the whole object header or string
       const stackText = err?.stack || String(err);
       stackPre.textContent = stackText;
-      document.querySelector('.error-details').open = true;
+      qs('.error-details', document, HTMLDetailsElement).open = true;
     } else {
       stackPre.textContent = String(err?.message || err);
-      document.querySelector('.error-details').open = false;
+      qs('.error-details', document, HTMLDetailsElement).open = false;
     }
   };
 

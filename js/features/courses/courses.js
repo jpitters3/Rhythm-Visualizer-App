@@ -558,7 +558,7 @@ export async function loadLesson(lessonId) {
       const canEditDescription = canEditLesson(lessonId);
 
       // Ensure we have an edit textarea available
-      let editArea = document.getElementById('editLessonDescription');
+      let editArea = byId('editLessonDescription', HTMLTextAreaElement);
       if (!editArea) {
         editArea = document.createElement('textarea');
         editArea.id = 'editLessonDescription';
@@ -621,7 +621,7 @@ export async function loadLesson(lessonId) {
 
     // Pattern preview
     const videoContainer = document.getElementById('videoContainer');
-    let previewCanvas = document.getElementById('lessonPatternPreview');
+    let previewCanvas = byId('lessonPatternPreview', HTMLCanvasElement);
     if (lesson.pattern_name && lesson.pattern_json?.labels?.length > 0) {
       if (!previewCanvas) {
         previewCanvas = document.createElement('canvas');
@@ -1157,7 +1157,7 @@ export function initCourses() {
   });
 
   document.getElementById('courseSearchInput')?.addEventListener('input', applyLessonSearch);
-  document.getElementById('lessonAppLinkBtn')?.addEventListener('click', (e) => openAppLink(e.currentTarget.dataset.link));
+  document.getElementById('lessonAppLinkBtn')?.addEventListener('click', (e) => openAppLink(/** @type {HTMLElement} */ (e.currentTarget).dataset.link));
 
   // BUS LISTENERS
   Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {

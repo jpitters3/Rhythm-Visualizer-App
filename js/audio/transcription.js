@@ -1643,7 +1643,7 @@ export function openAdvancedCalibrationModal() {
     // Attach dynamic listeners to sliders
     listContainer.querySelectorAll('input[type="range"]').forEach(input => {
         input.addEventListener('input', (e) => {
-            const valDisplay = e.target.nextElementSibling;
+            const valDisplay = targetEl(e).nextElementSibling;
             if (targetEl(e).classList.contains('adv-mult-input')) {
                 valDisplay.textContent = parseFloat(targetEl(e, HTMLInputElement).value).toFixed(2) + 'x';
             } else if (targetEl(e).classList.contains('adv-blossom-input')) {

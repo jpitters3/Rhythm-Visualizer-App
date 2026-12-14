@@ -17,8 +17,8 @@ let offer = null;  // { courseId, courseTitle }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function setBusy(busy) {
-  byId('courseUpdateSendBtn').disabled = busy;
-  byId('courseUpdateSkipBtn').disabled = busy;
+  byId('courseUpdateSendBtn', HTMLButtonElement).disabled = busy;
+  byId('courseUpdateSkipBtn', HTMLButtonElement).disabled = busy;
 }
 
 function done() {
@@ -32,7 +32,7 @@ function done() {
 async function announce(notify) {
   setBusy(true);
   const { courseId, courseTitle } = offer;
-  const note = byId('courseUpdateNote').value.trim();
+  const note = byId('courseUpdateNote', HTMLTextAreaElement).value.trim();
   const { data, error } = await supabase.rpc('announce_course_update', {
     p_course_id: courseId, p_note: note || null, p_notify: notify,
   });
@@ -84,7 +84,7 @@ export async function offerCourseUpdate(courseId, courseTitle) {
   byId('courseUpdateIntro').textContent = `${plural(lessons.length, 'new lesson')} published in "${courseTitle}":`;
   const list = byId('courseUpdateLessons');
   list.replaceChildren(...lessons.map(l => Object.assign(document.createElement('li'), { textContent: l.title || 'Untitled lesson' })));
-  byId('courseUpdateNote').value = '';
+  byId('courseUpdateNote', HTMLTextAreaElement).value = '';
   byId('courseUpdateReach').textContent =
     `Goes to ${plural(data.students, 'student')} who unlocked this course: in their notifications, and by email unless they've turned it off.`;
   setBusy(false);

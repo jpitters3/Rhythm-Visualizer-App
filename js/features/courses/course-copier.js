@@ -477,6 +477,8 @@ function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+let statusBarTimer = null;
+
 function showStatus(msg, isError = false) {
   const bar = document.getElementById('copierStatusBar');
   if (!bar) return;
@@ -485,6 +487,6 @@ function showStatus(msg, isError = false) {
   bar.style.color = isError ? '#e74c3c' : '#2ecc71';
   bar.style.background = isError ? 'rgba(231,76,60,0.1)' : 'rgba(46,204,113,0.12)';
   bar.style.borderColor = isError ? 'rgba(231,76,60,0.3)' : 'rgba(46,204,113,0.3)';
-  clearTimeout(bar._timeout);
-  bar._timeout = setTimeout(() => bar.style.display = 'none', 4000);
+  clearTimeout(statusBarTimer);
+  statusBarTimer = setTimeout(() => bar.style.display = 'none', 4000);
 }

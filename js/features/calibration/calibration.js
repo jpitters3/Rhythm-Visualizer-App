@@ -39,6 +39,7 @@ let calNoteProps = null;
 let calGlobalProps = null;
 let calSizeInput = null;
 let valSize = null;
+/** @type {HTMLInputElement | null} */
 let calShapeInput = null;
 let valShape = null;
 let calRotInput = null;
@@ -105,7 +106,7 @@ function updateSideUI() {
   const stage = document.getElementById('calStage');
   if (!container || !stage) return;
   container.classList.toggle('cal-mirrored', bottomPhotoMissing());
-  let hint = stage.querySelector('.cal-side-hint');
+  let hint = qs('.cal-side-hint', stage);
   if (!hint) {
     hint = document.createElement('p');
     hint.className = 'cal-side-hint';
@@ -190,7 +191,7 @@ function renderTonefields() {
 // Merged view: bottom notes as arcs around the rim, as in the Studio
 // (js/features/calibration/perimeter-arc.js); drag one to move it around the edge
 function renderPerimeter() {
-  const focusedId = document.activeElement?.closest?.('.cal-arc-label')?.dataset.id; // kept across the redraw
+  const focusedId = closestEl(document.activeElement, '.cal-arc-label')?.dataset.id; // kept across the redraw
   calTonefieldsLayer?.querySelector(':scope > .cal-perimeter')?.remove();
   if (currentCalibrationSide !== 'merged' || !calTonefieldsLayer) return;
   const notes = currentNoteMap.filter(tf => tf.side === 'bottom').map(tf => ({ ...tf, label: `${tf.note}${tf.octave}` }));
@@ -340,8 +341,8 @@ function renderNoteProps(tf) {
   byId('calNoteMeta').textContent = noteLabel(tf);
   byId('calPitchValue').textContent = name;
   const index = pitchIndex(tf);
-  byId('calPitchDown').disabled = index <= 0;
-  byId('calPitchUp').disabled = index >= PITCH_RANGE - 1;
+  byId('calPitchDown', HTMLButtonElement).disabled = index <= 0;
+  byId('calPitchUp', HTMLButtonElement).disabled = index >= PITCH_RANGE - 1;
   if (calNumberSelect) calNumberSelect.value = tf.assignedNumber || '1';
   const flipTo = tf.side === 'bottom' ? 'Flip to top' : 'Flip to bottom';
   byId('calFlipNote')?.setAttribute('aria-label', flipTo);
@@ -544,7 +545,7 @@ export function initCalibration() {
   calGlobalProps = document.getElementById('calGlobalProps');
   calSizeInput = document.getElementById('calSizeInput');
   valSize = document.getElementById('valSize');
-  calShapeInput = document.getElementById('calShapeInput');
+  calShapeInput = byId('calShapeInput', HTMLInputElement);
   // log2 of height ÷ width, so 1:1 sits in the middle (the limits handles and pinch keep)
   calShapeInput.min = String(Math.log2(RATIO_LIMITS[0]));
   calShapeInput.max = String(Math.log2(RATIO_LIMITS[1]));

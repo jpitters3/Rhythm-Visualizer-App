@@ -1283,7 +1283,7 @@ function applyGridSectionColors(boundaries) {
 }
 
 function clearGridSectionColors() {
-  gridA.container?.querySelectorAll('.composer-section-tinted').forEach(cell => {
+  if (gridA.container) qsa('.composer-section-tinted', gridA.container).forEach(cell => {
     cell.style.removeProperty('--section-bg');
     cell.style.removeProperty('--section-border');
     cell.classList.remove('composer-section-tinted', 'composer-section-start');
@@ -2006,8 +2006,8 @@ composerEl?.addEventListener('click', async (e) => {
       expandedId = (expandedId === id) ? null : id;
       renderCompositions();
       let songTitle = '';
-      let el = targetEl(e).closest('span.composition-title');
-      if (!el) el = targetEl(e).querySelector('span.composition-title');
+      let el = closestEl(e.target, 'span.composition-title');
+      if (!el) el = qs('span.composition-title', targetEl(e));
       if (el) songTitle = el.innerText;
       showPlaybar(songTitle);
       updatePlaybarSection();

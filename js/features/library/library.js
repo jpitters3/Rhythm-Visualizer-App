@@ -71,7 +71,7 @@ export function initLibrary() {
 
   document.getElementById('librarySortOrder')?.addEventListener('click', (e) => {
     sortAscending = !sortAscending;
-    e.currentTarget.textContent = sortAscending ? 'Oldest first' : 'Newest first';
+    /** @type {HTMLElement} */ (e.currentTarget).textContent = sortAscending ? 'Oldest first' : 'Newest first';
     renderLibrary();
   });
 

@@ -691,7 +691,7 @@ async function triggerCourseThumbnailUpload() {
     return await alert("Only admins can upload course thumbnails.");
   }
 
-  let fileInput = document.getElementById('courseThumbInput');
+  let fileInput = byId('courseThumbInput', HTMLInputElement);
   if (!fileInput) {
     fileInput = document.createElement('input');
     fileInput.type = 'file';
@@ -748,7 +748,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
   }
 
   // Using existing mediaInput if possible, or create a temporary one
-  let fileInput = document.getElementById('lessonVideoInput');
+  let fileInput = byId('lessonVideoInput', HTMLInputElement);
   if (!fileInput) {
     fileInput = document.createElement('input');
     fileInput.type = 'file';
@@ -1057,8 +1057,8 @@ document.getElementById('collapseAllSectionsBtn')?.addEventListener('click', () 
 
 // ===== SAVE ===== //
 
-const saveCourseBtn = document.getElementById('saveCourseBtn');
-const saveAndContinueBtn = document.getElementById('saveAndContinueBtn');
+const saveCourseBtn = byId('saveCourseBtn', HTMLButtonElement);
+const saveAndContinueBtn = byId('saveAndContinueBtn', HTMLButtonElement);
 
 async function handleCourseSave(shouldClose = true) {
   const activeBtn = shouldClose ? saveCourseBtn : saveAndContinueBtn;

@@ -110,7 +110,7 @@ function renderShareBody(state, save) {
     input.onfocus = () => input.select();
     qs('#hpShareCopyBtn', body, HTMLButtonElement).onclick = (e) => {
       navigator.clipboard?.writeText(input.value).catch(() => {});
-      e.currentTarget.classList.add('copied');
+      /** @type {HTMLElement} */ (e.currentTarget).classList.add('copied');
     };
     qs('#hpShareSounds', body, HTMLInputElement).onchange = (e) => save({ is_audio_shared: targetEl(e, HTMLInputElement).checked });
     qs('#hpShareStopBtn', body, HTMLButtonElement).onclick = async () => {
@@ -192,7 +192,7 @@ export async function showSharedHandpanPreview(token, { onAdd, onUseOwn } = {}) 
     }
   };
   // Open now, pulse until the photo arrives, then fade it in
-  const photo = body.querySelector('.hp-card-photo img');
+  const photo = qs('.hp-card-photo img', body, HTMLImageElement);
   if (hp.top_image_url) {
     const frame = photo.parentElement;
     frame.classList.add('is-loading');

@@ -890,8 +890,8 @@ async function submitComment(postId, parentCommentId = null) {
   }
 
   const input = parentCommentId
-    ? document.querySelector(`#reply-input-${parentCommentId} .c-reply-textarea`)
-    : document.getElementById(`comments-${postId}`)?.querySelector('.comment-input');
+    ? qs(`#reply-input-${parentCommentId} .c-reply-textarea`, document, HTMLTextAreaElement)
+    : qs(`#comments-${postId} .comment-input`, document, HTMLTextAreaElement);
   if (!input) return;
 
   const content = input.value.trim();
@@ -917,7 +917,7 @@ async function submitComment(postId, parentCommentId = null) {
 
 async function saveCommentEdit(postId, commentId) {
   const editArea = document.getElementById(`edit-input-${commentId}`);
-  const textarea = editArea?.querySelector('.c-edit-textarea');
+  const textarea = editArea && qs('.c-edit-textarea', editArea, HTMLTextAreaElement);
   if (!textarea) return;
 
   const content = textarea.value.trim();

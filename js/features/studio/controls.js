@@ -664,7 +664,7 @@ export function initControls() {
 
   // Close dropdowns on outside click
   window.addEventListener('click', (e) => {
-    if (micBtn && micDropdownMenu && !micBtn.contains(e.target) && !micDropdownMenu.contains(e.target)) {
+    if (micBtn && micDropdownMenu && !micBtn.contains(/** @type {Node} */ (e.target)) && !micDropdownMenu.contains(/** @type {Node} */ (e.target))) {
       micDropdownMenu.classList.remove('show');
     }
   });

@@ -94,14 +94,14 @@ export function initMobileMenu() {
   });
 
   document.addEventListener('click', (e) => {
-    if (appNav.classList.contains('open') && !appNav.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+    if (appNav.classList.contains('open') && !appNav.contains(/** @type {Node} */ (e.target)) && !mobileMenuBtn.contains(/** @type {Node} */ (e.target))) {
       appNav.classList.remove('open');
       mobileMenuBtn.setAttribute('aria-expanded', 'false');
     }
     if (
       primaryControlsWrapper?.classList.contains('mobile-open') &&
-      !primaryControlsWrapper.contains(e.target) &&
-      !mobileControlsBtn?.contains(e.target)
+      !primaryControlsWrapper.contains(/** @type {Node} */ (e.target)) &&
+      !mobileControlsBtn?.contains(/** @type {Node} */ (e.target))
     ) {
       closeControls();
     }

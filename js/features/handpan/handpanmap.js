@@ -238,7 +238,7 @@ async function renderCustomOptions() {
   if (typeof SCALES === 'undefined') return;
 
   if (!scaleSelect || scaleSelect === 'undefined') {
-    scaleSelect = document.getElementById('scaleSelect');
+    scaleSelect = byId('scaleSelect', HTMLSelectElement);
   }
 
   scaleSelect.innerHTML = '';
@@ -278,7 +278,7 @@ async function renderCustomOptions() {
 // #flipSideBtn (mobile controls tile) and #flipSideBtnDesktop (desktop tab
 // row) mirror the same flip state.
 function getFlipButtons() {
-  return document.querySelectorAll('#flipSideBtn, #flipSideBtnDesktop');
+  return qsa('#flipSideBtn, #flipSideBtnDesktop');
 }
 
 // The custom handpan in use, or null on a system scale
@@ -1181,7 +1181,7 @@ function buildPerimeterSvg(perimeterNotes) {
       e.preventDefault();
       const t = e.touches[0];
       const el = document.elementFromPoint(t.clientX, t.clientY);
-      const arcNote = el?.dataset?.note;
+      const arcNote = /** @type {HTMLElement | SVGElement | null} */ (el)?.dataset?.note;
       if (!arcNote || !HANDPAN_MAP[arcNote]) return;
       selectHpDot(arcNote);
       isHpDragging = true;
@@ -1195,7 +1195,7 @@ function buildPerimeterSvg(perimeterNotes) {
     e.preventDefault();
     for (const touch of e.changedTouches) {
       const el = document.elementFromPoint(touch.clientX, touch.clientY);
-      const arcNote = el?.dataset?.note;
+      const arcNote = /** @type {HTMLElement | SVGElement | null} */ (el)?.dataset?.note;
       if (!arcNote) continue;
       playNoteByLabel(arcNote, null);
       highlightHandpan(arcNote, null);
@@ -1788,7 +1788,7 @@ function attachCreationListeners() {
 let lastStandardModel = 'Bronze';
 
 export function initHandpanMap() {
-  scaleSelect = document.getElementById('scaleSelect');
+  scaleSelect = byId('scaleSelect', HTMLSelectElement);
   handpanImg = document.getElementById('handpanImg');
   scaleStatus = document.getElementById('scaleStatus');
   handpanColorSelect = document.getElementById('handpanColorSelect');
@@ -1905,7 +1905,7 @@ export function initHandpanMap() {
     e.preventDefault(); // suppress follow-up click so single taps don't double-fire
     for (const touch of e.changedTouches) {
       const el = document.elementFromPoint(touch.clientX, touch.clientY);
-      const dot = el?.closest('.hp-dot');
+      const dot = closestEl(el, '.hp-dot');
       if (!dot) continue;
       const rawNote = dot.dataset.note;
       if (!rawNote) continue;

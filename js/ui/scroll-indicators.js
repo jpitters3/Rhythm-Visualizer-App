@@ -1,5 +1,6 @@
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
 
+import { qs } from '../core/dom.js';
 /**
  * Sets up scroll indicators for a specific container and its indicators.
  * @param {HTMLElement} container - The scrollable element.
@@ -53,8 +54,8 @@ export function initScrollIndicators() {
   const primaryRow = document.getElementById('primaryControlsRow');
   const primaryWrapper = primaryRow?.closest('.scrollable-controls-wrapper');
   if (primaryRow && primaryWrapper) {
-    const left = primaryWrapper.querySelector('.scroll-indicator.left');
-    const right = primaryWrapper.querySelector('.scroll-indicator.right');
+    const left = qs('.scroll-indicator.left', primaryWrapper);
+    const right = qs('.scroll-indicator.right', primaryWrapper);
     setupScrollIndicators(primaryRow, left, right);
   }
 
@@ -62,8 +63,8 @@ export function initScrollIndicators() {
   const selectionRow = document.getElementById('selectionTools');
   const selectionWrapper = document.getElementById('selectionToolsWrapper');
   if (selectionRow && selectionWrapper) {
-    const left = selectionWrapper.querySelector('.scroll-indicator.left');
-    const right = selectionWrapper.querySelector('.scroll-indicator.right');
+    const left = qs('.scroll-indicator.left', selectionWrapper);
+    const right = qs('.scroll-indicator.right', selectionWrapper);
     setupScrollIndicators(selectionRow, left, right);
   }
 }

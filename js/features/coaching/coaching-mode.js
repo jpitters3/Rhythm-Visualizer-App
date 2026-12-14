@@ -1416,7 +1416,7 @@ let originalInstVol = 1.0;
 let originalMetroVol = 1.0;
 
 export function toggleReviewPlayback() {
-  const audioPlayer = document.getElementById('sessionAudioPlayer');
+  const audioPlayer = byId('sessionAudioPlayer', HTMLAudioElement);
   const playBtn = document.getElementById('playReviewBtn');
   if (!audioPlayer || !playBtn || !sessionAudioBlobUrl) return;
 

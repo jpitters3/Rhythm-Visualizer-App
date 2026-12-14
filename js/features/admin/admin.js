@@ -19,6 +19,7 @@ import { qsa, qs, targetEl, closestEl } from '../../core/dom.js';
 let isAdmin = false;
 let adminInitialized = false;
 let patternOrgModal = null;
+let patternOrgPanel = null;
 let gameConfigModal = null;
 
 // Cache for pattern data to avoiding hammering DB during tagging
@@ -110,9 +111,8 @@ function setupModals() {
   // Pattern Org Modal
   patternOrgModal = document.getElementById('patternOrgModal');
   if (patternOrgModal) {
-    const patternOrgPanel = new Modal(patternOrgModal, { onClose: stopPatternPreview });
+    patternOrgPanel = new Modal(patternOrgModal, { onClose: stopPatternPreview });
     qs('.close-modal-btn', patternOrgModal).onclick = () => patternOrgPanel.close();
-    patternOrgModal._panel = patternOrgPanel;
   }
 
   // Search input listener
@@ -131,7 +131,7 @@ function setupModals() {
 async function openPatternOrgModal() {
   if (!patternOrgModal) return;
 
-  patternOrgModal._panel.open();
+  patternOrgPanel.open();
   const listContainer = document.getElementById('adminPatternList');
   listContainer.innerHTML = '<div style="padding:20px; text-align:center;">Loading patterns...</div>';
 

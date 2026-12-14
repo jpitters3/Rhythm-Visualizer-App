@@ -32,7 +32,7 @@ let communityInitialized = false;
 
 export function initFeed() {
   feedGrid = document.getElementById('feedGrid');
-  feedFilterTabs = document.querySelectorAll('.feed-filter-tab');
+  feedFilterTabs = qsa('.feed-filter-tab');
   navCompositionsBtn = document.getElementById('navCompositionsBtn');
   navDiscussionBtn = document.getElementById('navDiscussionBtn');
   compositionsView = document.getElementById('compositionsView');

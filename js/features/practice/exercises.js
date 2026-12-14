@@ -47,7 +47,7 @@ export function initExercises() {
   modalVideo      = document.getElementById('exerciseModalVideo');
   modalDesc       = document.getElementById('exerciseModalDesc');
   modalStudioBtn  = document.getElementById('exerciseModalStudioBtn');
-  modalStatusBtns = document.querySelectorAll('.exercise-modal-status-btn');
+  modalStatusBtns = qsa('.exercise-modal-status-btn');
 
   document.getElementById('exerciseModalClose')?.addEventListener('click', closeModal);
   modal?.addEventListener('click', e => { if (e.target === modal) closeModal(); });

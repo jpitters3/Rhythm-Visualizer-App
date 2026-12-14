@@ -11,7 +11,7 @@ import { saveAudioClip, getAudioClip, deleteAudioClip, getAllCompositionsLocal, 
 import { startRawAudioRecording, stopRawAudioRecording } from '../../audio/audio-recorder.js';
 import { compositionManager } from './composition-manager.js';
 import { alert } from '../../ui/alert.js';
-import { qsa, targetEl, byId } from '../../core/dom.js';
+import { qsa, targetEl, byId, closestEl } from '../../core/dom.js';
 
 let wizardState = {
   currentStep: 1,
@@ -238,7 +238,7 @@ function renderPatternList() {
   createNewDiv.textContent = wizardState.flowChoice === 'rhythm-first' ? '+ Create New Rhythm' : '+ Create New Melody';
   createNewDiv.onclick = () => {
     wizardState.basePatternId = 'CREATE_NEW';
-    Array.from(patternList.children).forEach(c => c.style.borderColor = 'var(--panel-border)');
+    qsa(':scope > *', patternList).forEach(c => c.style.borderColor = 'var(--panel-border)');
     createNewDiv.style.borderColor = 'var(--text-primary)';
     nextBtn.disabled = false;
   };
@@ -283,7 +283,7 @@ function renderPatternList() {
 
     div.onclick = () => {
       wizardState.basePatternId = p.name || p.id;
-      Array.from(patternList.children).forEach(c => c.style.borderColor = 'var(--panel-border)');
+      qsa(':scope > *', patternList).forEach(c => c.style.borderColor = 'var(--panel-border)');
       createNewDiv.style.borderColor = 'var(--accent-glow)'; // Restore dashed color
       div.style.borderColor = 'var(--text-primary)';
       nextBtn.disabled = false;
@@ -575,7 +575,7 @@ async function renderArrangeView() {
   let initialLeft = 0;
 
   arrangeContainer.onmousedown = (e) => {
-    const clip = targetEl(e).closest('.cw-arrange-clip');
+    const clip = closestEl(e.target, '.cw-arrange-clip');
     if (clip && !targetEl(e).closest('.cw-duplicate-btn')) {
       draggingClip = clip;
       startX = e.clientX;
