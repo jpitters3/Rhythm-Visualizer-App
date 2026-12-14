@@ -6,6 +6,7 @@ import { addTickObserver, getPlaybackPosition, intervalMs } from '../../engine/n
 import { TransportRegistry } from '../../engine/transport-ui.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { HANDPAN_MAP } from '../handpan/handpanmap.js';
+import { VIDEO_BACKGROUNDS } from './background-list.js';
 
 export const PRESENT_KEY = 'groovepan_presentation_mode';
 export const PRESENT_MODE_KEY = 'groovepan_presentation_mode_view';
@@ -469,7 +470,7 @@ function initDashboard() {
     } else if (worldIdOrFilename && worldIdOrFilename.endsWith('.mp4')) {
       filename = worldIdOrFilename;
       // Extract category from filename logic
-      const bg = window.VIDEO_BACKGROUNDS?.find(b => b.filename === filename);
+      const bg = VIDEO_BACKGROUNDS.find(b => b.filename === filename);
       category = bg ? bg.category.toLowerCase() : 'other';
     } else {
       // It's a category request (e.g. from a button)
@@ -479,7 +480,7 @@ function initDashboard() {
       if (prefFilename) {
         filename = prefFilename;
       } else {
-        const firstInCat = window.VIDEO_BACKGROUNDS?.find(b => b.category.toLowerCase() === category);
+        const firstInCat = VIDEO_BACKGROUNDS.find(b => b.category.toLowerCase() === category);
         filename = firstInCat ? firstInCat.filename : null;
       }
     }
@@ -548,10 +549,10 @@ function initDashboard() {
   const atmosphereBtnContainer = document.getElementById('dashAtmosphereButtons');
   const worldSelect = document.getElementById('aestheticWorldSelect');
 
-  if (window.VIDEO_BACKGROUNDS) {
+  if (VIDEO_BACKGROUNDS) {
     // 1. Identify Unique Categories
     const categories = new Set();
-    window.VIDEO_BACKGROUNDS.forEach(bg => categories.add(bg.category));
+    VIDEO_BACKGROUNDS.forEach(bg => categories.add(bg.category));
 
     // 2. Generate Buttons
     if (atmosphereBtnContainer) {
@@ -596,7 +597,7 @@ function initDashboard() {
       // Grouped Video Backgrounds
       categories.forEach(cat => {
         html += `<optgroup label="${cat}">`;
-        window.VIDEO_BACKGROUNDS.filter(b => b.category === cat).forEach(bg => {
+        VIDEO_BACKGROUNDS.filter(b => b.category === cat).forEach(bg => {
           html += `<option value="${bg.filename}">${bg.displayName}</option>`;
         });
         html += `</optgroup>`;

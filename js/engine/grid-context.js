@@ -30,6 +30,15 @@ export class GridContext {
     this.metronomeOn = false;
     this.metronomeSubdiv = true;
     this.countdownEnabled = false;
+    // Count-in length in steps; noteplayer defaults to 4
+    /** @type {number | undefined} */
+    this.countdownSteps = undefined;
+    // Web Audio time of step 0, set by noteplayer
+    /** @type {number | undefined} */
+    this.audioStartTime = undefined;
+    // The saved subdivision when mobile has doubled it (see applyPattern)
+    /** @type {number | null} */
+    this.mobileOriginalSubdivision = null;
     // Studio and most playback contexts are an infinite loop sequencer by
     // design — reaching the end just wraps back to step 0 and keeps going
     // (see nextNote() in js/engine/noteplayer.js)

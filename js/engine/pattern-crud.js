@@ -304,7 +304,7 @@ export function serializePattern(ctx = gridA) {
   const cloneSteps = arr => (arr ? arr.map(v => (Array.isArray(v) ? v.slice() : v)) : []);
 
   const state = {
-    version: (typeof window.VERSION !== 'undefined' ? window.VERSION : 'v1.0'),
+    version: 'v1.0',
     beats: ctx.beats,
     subdivision,
     bpm,

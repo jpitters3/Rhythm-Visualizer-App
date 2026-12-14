@@ -104,9 +104,4 @@ export const prompt = (message, defaultValue = '', title = 'Panafide') => alertI
 export const confirmCustom = (message, title = 'Panafide', confirmText = 'OK', cancelText = 'Cancel') =>
   alertInstance.show({ type: 'confirm', title, message, confirmText, cancelText });
 
-// Also expose globally for legacy scripts not using modules yet
-window._customAlert = alert;
-window._customConfirm = confirm;
-window._customPrompt = prompt;
-
 export default CustomAlert;

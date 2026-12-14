@@ -1587,7 +1587,7 @@ export function openAdvancedCalibrationModal() {
         // Handle Clarity: Might be a raw number from new profiles or old global
         let currentClarity = typeof noteClarityAverages[note] === 'number'
             ? noteClarityAverages[note]
-            : (window.userClarityThreshold !== undefined ? window.userClarityThreshold : 0.5);
+            : userClarityThreshold;
 
         // Handle Sensitivity: Might be raw number or array
         let currentVol = noteSensitivities[note];

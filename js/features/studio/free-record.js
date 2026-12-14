@@ -1162,7 +1162,7 @@ async function sendToStudio() {
   }
 
   const state = {
-    version: (typeof window.VERSION !== 'undefined' ? window.VERSION : 'v1.0'),
+    version: 'v1.0',
     beats,
     subdivision,
     bpm,
