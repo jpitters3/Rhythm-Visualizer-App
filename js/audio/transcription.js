@@ -9,6 +9,7 @@ import { isCoaching, evaluateDetectedNote, logCoachingEvent, gridLabels } from '
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { supabase } from '../core/supabase-client.js';
 import { alert, confirm } from '../ui/alert.js';
+import { byId, targetEl, qs } from '../core/dom.js';
 
 export let micStream = null, audioAnalyser = null;
 let lastActiveElement = null;
@@ -1360,7 +1361,7 @@ function resetGuideUI() {
     guideNoteBox.classList.remove('pulse', 'strike');
     guideProgress.style.width = "0%";
     guideProgress.style.background = 'hsl(0, 70%, 50%)';
-    const startBtn = document.getElementById('startGuidedBtn');
+    const startBtn = byId('startGuidedBtn', HTMLButtonElement);
     if (startBtn) {
         startBtn.disabled = false;
         startBtn.textContent = "Begin";
@@ -1520,7 +1521,7 @@ export function initTranscription() {
         if (lastActiveElement) lastActiveElement.focus();
     });
 
-    const startGuidedBtnLocal = document.getElementById('startGuidedBtn');
+    const startGuidedBtnLocal = byId('startGuidedBtn', HTMLButtonElement);
     startGuidedBtnLocal?.addEventListener('click', () => {
         startGuidedBtnLocal.disabled = true;
         startGuidedBtnLocal.textContent = "Get Ready...";
@@ -1643,12 +1644,12 @@ export function openAdvancedCalibrationModal() {
     listContainer.querySelectorAll('input[type="range"]').forEach(input => {
         input.addEventListener('input', (e) => {
             const valDisplay = e.target.nextElementSibling;
-            if (e.target.classList.contains('adv-mult-input')) {
-                valDisplay.textContent = parseFloat(e.target.value).toFixed(2) + 'x';
-            } else if (e.target.classList.contains('adv-blossom-input')) {
-                valDisplay.textContent = parseInt(e.target.value) + 'ms';
+            if (targetEl(e).classList.contains('adv-mult-input')) {
+                valDisplay.textContent = parseFloat(targetEl(e, HTMLInputElement).value).toFixed(2) + 'x';
+            } else if (targetEl(e).classList.contains('adv-blossom-input')) {
+                valDisplay.textContent = parseInt(targetEl(e, HTMLInputElement).value) + 'ms';
             } else {
-                valDisplay.textContent = parseFloat(e.target.value).toFixed(2);
+                valDisplay.textContent = parseFloat(targetEl(e, HTMLInputElement).value).toFixed(2);
             }
         });
     });
@@ -1671,12 +1672,12 @@ async function saveAdvancedCalibration() {
     const newBlossoms = { ...noteBlossomTimes };
 
     listContainer.querySelectorAll('.adv-cal-row').forEach(row => {
-        const note = row.querySelector('.adv-mult-input').dataset.note;
+        const note = qs('.adv-mult-input', row).dataset.note;
 
-        const multVal = parseFloat(row.querySelector('.adv-mult-input').value);
-        const volVal = parseFloat(row.querySelector('.adv-vol-input').value);
-        const clarityVal = parseFloat(row.querySelector('.adv-clarity-input').value);
-        const blossomVal = parseInt(row.querySelector('.adv-blossom-input').value);
+        const multVal = parseFloat(qs('.adv-mult-input', row, HTMLInputElement).value);
+        const volVal = parseFloat(qs('.adv-vol-input', row, HTMLInputElement).value);
+        const clarityVal = parseFloat(qs('.adv-clarity-input', row, HTMLInputElement).value);
+        const blossomVal = parseInt(qs('.adv-blossom-input', row, HTMLInputElement).value);
 
         newMults[note] = multVal;
         newVols[note] = volVal;

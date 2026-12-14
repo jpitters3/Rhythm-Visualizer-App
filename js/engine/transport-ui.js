@@ -2,6 +2,7 @@
 import { start, stop, getMetronomeSound, setMetronomeSound, getAudioCtx, handleBeatsSelectChange, handleSubdivisionSelectChange } from './noteplayer.js';
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
+import { byId } from '../core/dom.js';
 
 // update() runs every tick while playing; rewriting unchanged text swaps the
 // button's text node, and Safari drops a click whose press spans the swap.
@@ -274,7 +275,7 @@ export class TransportUI {
   applyBpm(val, source) {
     this.ctx.bpm = val;
     // Sync real BPM input if this is a proxy
-    const realInput = document.getElementById(`bpmInput-${this.ctx.id}`);
+    const realInput = byId(`bpmInput-${this.ctx.id}`, HTMLInputElement);
     if (realInput && realInput !== source) realInput.value = val;
     TransportRegistry.updateAll(this.ctx);
   }

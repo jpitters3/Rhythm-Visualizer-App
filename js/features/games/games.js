@@ -264,6 +264,7 @@ async function startGameLoop() {
  * Begin a specific level
  */
 import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-crud.js';
+import { qs } from '../../core/dom.js';
 
 /**
  * Fetch all patterns with a specific tag
@@ -557,7 +558,7 @@ function exitGameMode() {
 }
 
 function flashHandpan(label, type) {
-  const dot = document.querySelector(`.hp-dot[data-note="${label}"]`);
+  const dot = qs(`.hp-dot[data-note="${label}"]`);
   if (!dot && label) return;
 
   if (type === 'success') {

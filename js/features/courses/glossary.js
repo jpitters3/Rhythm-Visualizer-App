@@ -2,6 +2,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { targetEl, qsa } from '../../core/dom.js';
 
 let glossaryTerms = [];
 let availableCourses = [];
@@ -19,7 +20,7 @@ export async function initGlossary() {
   // Global event delegation for glossary links
   document.body.addEventListener('click', (e) => {
     // 1. Check if clicking a glossary link in text
-    const link = e.target.closest('.glossary-link');
+    const link = targetEl(e).closest('.glossary-link');
     if (link) {
       e.preventDefault(); // Prevent default anchor jump
       const slug = link.getAttribute('data-slug');
@@ -30,7 +31,7 @@ export async function initGlossary() {
     }
 
     // 2. Check Admin Open Button
-    if (e.target.id === 'openGlossaryModalBtn' || e.target.closest('#openGlossaryModalBtn')) {
+    if (targetEl(e).id === 'openGlossaryModalBtn' || targetEl(e).closest('#openGlossaryModalBtn')) {
       if (adminPanel) {
         adminPanel.open();
         loadCoursesForSelector().then(() => {
@@ -229,7 +230,7 @@ function clearForm() {
   videoInput.value = '';
   deleteTermBtn.style.display = 'none';
 
-  document.querySelectorAll('#glossaryCourseSelector input').forEach(cb => {
+  qsa('#glossaryCourseSelector input', document, HTMLInputElement).forEach(cb => {
     cb.checked = false;
   });
 
@@ -244,7 +245,7 @@ function loadTermIntoForm(termObj) {
 
   // Check related courses
   const relatedIds = termObj.related_course_ids || [];
-  document.querySelectorAll('#glossaryCourseSelector input').forEach(cb => {
+  qsa('#glossaryCourseSelector input', document, HTMLInputElement).forEach(cb => {
     cb.checked = relatedIds.includes(cb.value);
   });
 
@@ -272,7 +273,7 @@ async function saveTerm() {
   const slug = generateSlug(term);
   const video_url = videoInput.value.trim();
 
-  const selectedCourseIds = Array.from(document.querySelectorAll('#glossaryCourseSelector input:checked'))
+  const selectedCourseIds = Array.from(qsa('#glossaryCourseSelector input:checked', document, HTMLInputElement))
     .map(cb => cb.value);
 
   const payload = {
@@ -345,7 +346,7 @@ async function triggerVideoUpload() {
   fileInput.type = 'file';
   fileInput.accept = 'video/*';
   fileInput.onchange = async (e) => {
-    const file = e.target.files[0];
+    const file = targetEl(e, HTMLInputElement).files[0];
     if (!file) return;
     if (file.size > 50 * 1024 * 1024) return await alert("Video file is too large. Max 50MB.");
 

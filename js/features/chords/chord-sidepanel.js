@@ -12,6 +12,7 @@ import { getInversionLabel } from '../../engine/chord-analyzer.js';
 import { getSelectedScaleName } from '../../core/state.js';
 import { confirm } from '../../ui/alert.js';
 import { openChordStage } from './chord-stage.js';
+import { qs } from '../../core/dom.js';
 
 const SLOT_DRAG_TYPE = 'application/x-panafide-slot';
 const SECTION_NAMES = ['Verse A', 'Verse B', 'Chorus', 'Bridge', 'Intro', 'Outro'];
@@ -303,7 +304,7 @@ function renderSection(section) {
     </div>
     <div class="cs-slots"></div>
   `;
-  el.querySelector('.cs-section-name').value = section.name;
+  qs('.cs-section-name', el, HTMLInputElement).value = section.name;
   const slotsEl = el.querySelector('.cs-slots');
   section.slots.forEach((chord, i) => slotsEl.appendChild(renderSlot(section, chord, i)));
   if (section.slots.length < MAX_SLOTS) {

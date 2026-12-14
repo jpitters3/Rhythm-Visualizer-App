@@ -4,6 +4,7 @@ import { getAllCurrentNotes } from '../chords/chord-playback.js';
 import { chordShortLabel } from '../chords/progression-to-grid.js';
 import { getScale, getSelectedScaleName } from '../../core/state.js';
 import { parseNoteName, pcName } from '../../audio/voice-commands.js';
+import { byId } from '../../core/dom.js';
 
 export function normLabel(label) {
   return label === 'D' ? 'Ding' : String(label);
@@ -95,6 +96,6 @@ export function chordMatches(labels, note) {
 }
 
 export function scaleLabel() {
-  const main = document.getElementById('scaleSelect');
+  const main = byId('scaleSelect', HTMLSelectElement);
   return main?.options[main.selectedIndex]?.textContent?.trim() || getSelectedScaleName() || 'this scale';
 }

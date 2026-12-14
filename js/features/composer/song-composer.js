@@ -28,6 +28,7 @@ import { resetGridToDefault } from '../../engine/notegrid.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { makeSortable } from '../../ui/sortable.js';
+import { qsa, qs, targetEl, byId, closestEl } from '../../core/dom.js';
 
 // ============================================================
 // State
@@ -651,8 +652,8 @@ async function reorderSections(compositionId, orderedIds) {
   const comp = compositions.find(c => c.id === compositionId);
   if (!comp) return;
 
-  const byId = Object.fromEntries(comp.sections.map(s => [s.id, s]));
-  comp.sections = orderedIds.map((id, i) => ({ ...byId[id], position: i }));
+  const sectionsById = Object.fromEntries(comp.sections.map(s => [s.id, s]));
+  comp.sections = orderedIds.map((id, i) => ({ ...sectionsById[id], position: i }));
 
   await Promise.all(
     comp.sections.map(s =>
@@ -1121,7 +1122,7 @@ function cleanupPlayback() {
   playback = null;
   // Only clear grid colours if we're not still in stitched/compose mode
   if (!stitched) clearGridSectionColors();
-  document.querySelectorAll('.section-item.playing').forEach(el => {
+  qsa('.section-item.playing').forEach(el => {
     el.classList.remove('playing');
     el.style.removeProperty('background');
     el.style.removeProperty('--section-playing-color');
@@ -1290,14 +1291,14 @@ function clearGridSectionColors() {
 }
 
 function highlightCurrentSection() {
-  document.querySelectorAll('.section-item.playing').forEach(el => {
+  qsa('.section-item.playing').forEach(el => {
     el.classList.remove('playing');
     el.style.removeProperty('background');
     el.style.removeProperty('--section-playing-color');
   });
   const b = playback?.boundaries?.[playback.currentSectionIdx];
   if (!b) return;
-  const el = document.querySelector(`.section-item[data-id="${b.sectionId}"]`);
+  const el = qs(`.section-item[data-id="${b.sectionId}"]`);
   if (!el) return;
   const color = b.color || PALETTE[playback.currentSectionIdx % PALETTE.length];
   el.classList.add('playing');
@@ -1478,7 +1479,7 @@ function startLabelEdit(sectionId, spanEl) {
 
   // Preset option click
   dropdown.addEventListener('mousedown', e => {
-    const opt = e.target.closest('.section-label-option');
+    const opt = targetEl(e).closest('.section-label-option');
     if (!opt) return;
     e.preventDefault(); // prevent input blur
     input.value = opt.textContent;
@@ -1489,7 +1490,7 @@ function startLabelEdit(sectionId, spanEl) {
   // Filter presets as user types
   input.addEventListener('input', () => {
     const q = input.value.toLowerCase();
-    dropdown.querySelectorAll('.section-label-option').forEach(opt => {
+    qsa('.section-label-option', dropdown).forEach(opt => {
       opt.style.display = opt.textContent.toLowerCase().includes(q) ? '' : 'none';
     });
     if (!labelDropdown) {
@@ -1635,7 +1636,7 @@ function bindSectionListeners() {
     });
   });
 
-  document.querySelectorAll('[data-note-section]').forEach(ta => {
+  qsa('[data-note-section]', document, HTMLTextAreaElement).forEach(ta => {
     ta.addEventListener('input', debounce(() => {
       updateNoteText(ta.dataset.noteSection, ta.value);
     }, 600));
@@ -1753,7 +1754,7 @@ function showSectionMenu(triggerBtn, sectionId, sectionType) {
   contextMenuTrigger = triggerBtn;
 
   menu.addEventListener('click', async e => {
-    const btn = e.target.closest('button');
+    const btn = targetEl(e).closest('button');
     if (!btn) return;
     removeContextMenu();
     if (btn.dataset.action === 'save-as-phrase') await saveActiveSectionAsPhrase(sectionId);
@@ -1786,7 +1787,7 @@ function showContextMenu(triggerBtn, compId) {
   contextMenuTrigger = triggerBtn;
 
   menu.addEventListener('click', e => {
-    const btn = e.target.closest('button');
+    const btn = targetEl(e).closest('button');
     if (!btn) return;
     removeContextMenu();
     if (btn.dataset.action === 'print') printComposition(btn.dataset.id);
@@ -1832,7 +1833,7 @@ function updateSeek() {
   if (!audioPlayer) return;
   const dur = isFinite(audioPlayer.duration) ? audioPlayer.duration : 0;
   const pct = dur ? (audioPlayer.currentTime / dur) * 100 : 0;
-  document.getElementById('composerSeekBar').value            = pct;
+  byId('composerSeekBar', HTMLInputElement).value            = pct;
   document.getElementById('composerSeekCurrent').textContent  = fmtTime(audioPlayer.currentTime);
   document.getElementById('composerSeekDuration').textContent = fmtTime(dur);
 }
@@ -1942,15 +1943,15 @@ composerEl?.addEventListener('click', async (e) => {
   // If a label rename input is active, swallow all clicks inside the composer
   // except those on the input itself or the preset dropdown
   if (document.querySelector('.section-label-input')) {
-    if (!e.target.closest('.section-label-input') && !e.target.closest('.section-label-dropdown')) {
+    if (!targetEl(e).closest('.section-label-input') && !targetEl(e).closest('.section-label-dropdown')) {
       e.stopPropagation();
     }
     return;
   }
 
   // Section item click (not on a button) → load phrase into studio
-  const sectionItem = e.target.closest('.section-item');
-  if (sectionItem && !e.target.closest('[data-action]')) {
+  const sectionItem = closestEl(targetEl(e), '.section-item');
+  if (sectionItem && !targetEl(e).closest('[data-action]')) {
     const sectionId = sectionItem.dataset.id;
     if (sectionItem.dataset.type === 'phrase') {
       let section = null;
@@ -1976,7 +1977,7 @@ composerEl?.addEventListener('click', async (e) => {
     return;
   }
 
-  const btn = e.target.closest('[data-action]');
+  const btn = closestEl(targetEl(e), '[data-action]');
   if (!btn) return;
   e.stopPropagation();
 
@@ -2005,8 +2006,8 @@ composerEl?.addEventListener('click', async (e) => {
       expandedId = (expandedId === id) ? null : id;
       renderCompositions();
       let songTitle = '';
-      let el = e.target.closest('span.composition-title');
-      if (!el) el = e.target.querySelector('span.composition-title');
+      let el = targetEl(e).closest('span.composition-title');
+      if (!el) el = targetEl(e).querySelector('span.composition-title');
       if (el) songTitle = el.innerText;
       showPlaybar(songTitle);
       updatePlaybarSection();
@@ -2170,7 +2171,7 @@ composerEl?.addEventListener('click', async (e) => {
         padding: '0', border: '0',
       });
       document.body.appendChild(picker);
-      picker.addEventListener('input', (ev) => updateSectionColor(id, ev.target.value));
+      picker.addEventListener('input', (ev) => updateSectionColor(id, targetEl(ev, HTMLInputElement).value));
       picker.addEventListener('change', () => picker.remove());
       picker.addEventListener('blur', () => picker.remove());
       picker.click();
@@ -2181,7 +2182,7 @@ composerEl?.addEventListener('click', async (e) => {
 
 // Section label inline editing — click on title only
 composerEl?.addEventListener('click', (e) => {
-  const span = e.target.closest('.section-title[data-section-id]');
+  const span = closestEl(targetEl(e), '.section-title[data-section-id]');
   if (!span) return;
   e.stopPropagation(); // prevent edit-section from firing
   startLabelEdit(span.dataset.sectionId, span);
@@ -2492,7 +2493,7 @@ export async function resumePendingSharedComp() {
 // Seek bar
 document.getElementById('composerSeekBar')?.addEventListener('input', (e) => {
   if (!audioPlayer || !isFinite(audioPlayer.duration) || !audioPlayer.duration) return;
-  audioPlayer.currentTime = (audioPlayer.duration * e.target.value) / 100;
+  audioPlayer.currentTime = (audioPlayer.duration * targetEl(e, HTMLInputElement).value) / 100;
   updateSeek();
 });
 

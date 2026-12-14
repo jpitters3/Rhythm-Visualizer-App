@@ -2,6 +2,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser } from '../../core/state.js';
 import { Modal } from '../../ui/modal.js';
+import { targetEl } from '../../core/dom.js';
 
 /* POTW Dashboard Logic */
 // State
@@ -43,7 +44,7 @@ export function initPOTW() {
 
   // Event delegation for dynamically generated buttons
   document.addEventListener('click', (e) => {
-    const target = e.target;
+    const target = targetEl(e);
 
     // Edit button
     if (target.classList.contains('edit-btn') && target.closest('.potw-list-item')) {

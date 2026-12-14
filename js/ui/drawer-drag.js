@@ -2,6 +2,7 @@
 // their header, so they can be moved off the handpan they'd otherwise cover.
 // Each drawer's position is remembered per-device (localStorage) and
 // restored the next time it opens.
+import { targetEl, qsa } from '../core/dom.js';
 
 const STORAGE_PREFIX = 'gp_drawer_pos_';
 
@@ -17,7 +18,7 @@ function applyPosition(panel, left, top) {
 }
 
 export function initDraggableDrawers() {
-  document.querySelectorAll('.hp-drawer-modal').forEach(panel => {
+  qsa('.hp-drawer-modal').forEach(panel => {
     const header = panel.querySelector('.modal-header');
     const overlay = panel.closest('.modal-overlay');
     if (!header || !overlay || !overlay.id) return;
@@ -35,7 +36,7 @@ export function initDraggableDrawers() {
     let startX = 0, startY = 0, startLeft = 0, startTop = 0;
 
     header.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.close-modal-btn')) return;
+      if (targetEl(e).closest('.close-modal-btn')) return;
       dragging = true;
       const rect = panel.getBoundingClientRect();
       applyPosition(panel, rect.left, rect.top);

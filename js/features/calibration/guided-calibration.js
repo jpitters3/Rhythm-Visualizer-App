@@ -19,7 +19,7 @@ import { uploadNoteAudio } from '../handpan/note-audio.js';
 import { startNoteTake, TAKE_MS } from '../handpan/note-take.js';
 import { applyStudioFrame } from './studio-frame.js';
 import { drawPerimeterNotes } from './perimeter-arc.js';
-import { show, hide } from '../../core/dom.js';
+import { show, hide, byId } from '../../core/dom.js';
 import { stripNotes, stripHtml, recordedCount } from './calibration-strip.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
@@ -371,8 +371,8 @@ function renderManualEntry(extraActionsHtml = '') {
   });
 
   document.getElementById('gcalManualUseBtn').addEventListener('click', () => {
-    const note = document.getElementById('gcalManualNote').value;
-    const octave = Number(document.getElementById('gcalManualOctave').value);
+    const note = byId('gcalManualNote', HTMLSelectElement).value;
+    const octave = Number(byId('gcalManualOctave', HTMLSelectElement).value);
     stopDetection();
     onNoteDetected({ freq: noteToFreq(note, octave), note, octave });
   });
@@ -496,8 +496,8 @@ function showSharePrompt() {
   pitchEl.innerHTML = '';
   setActions(`<button class="gcal-btn-primary" id="gcalFinishBtn">Done →</button>`);
   document.getElementById('gcalFinishBtn').addEventListener('click', () => {
-    const shareScale = document.getElementById('gcalShareScale').checked;
-    const shareAudio = document.getElementById('gcalShareAudio').checked;
+    const shareScale = byId('gcalShareScale', HTMLInputElement).checked;
+    const shareAudio = byId('gcalShareAudio', HTMLInputElement).checked;
     finishAndSave(shareScale, shareAudio);
   });
 }

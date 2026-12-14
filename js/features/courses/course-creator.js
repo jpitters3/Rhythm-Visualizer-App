@@ -7,6 +7,7 @@ import { alert, confirm, prompt } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
 import { appLinkChoices, cleanCustomLink, isPickedLink } from './app-links.js';
 import { offerCourseUpdate } from './course-updates.js';
+import { targetEl, byId, qsa, qs, closestEl } from '../../core/dom.js';
 
 // ===== STATE =====
 let currentCourseData = {
@@ -35,8 +36,8 @@ export function initCourseCreator() {
 
     // Drag delegation — read indices from data attributes at event time
     list.addEventListener('dragstart', (e) => {
-      const lessonEl = e.target.closest('.lesson-builder');
-      const sectionEl = e.target.closest('.section-builder');
+      const lessonEl = closestEl(targetEl(e), '.lesson-builder');
+      const sectionEl = closestEl(targetEl(e), '.section-builder');
       if (lessonEl) {
         e.stopPropagation();
         courseDragStart(e, 'lesson', parseInt(lessonEl.dataset.sidx), parseInt(lessonEl.dataset.lidx));
@@ -50,8 +51,8 @@ export function initCourseCreator() {
     list.addEventListener('dragend', courseDragEnd);
     list.addEventListener('drop', (e) => {
       if (!dragSrcData) return;
-      const lessonEl = e.target.closest('.lesson-builder');
-      const sectionEl = e.target.closest('.section-builder');
+      const lessonEl = closestEl(targetEl(e), '.lesson-builder');
+      const sectionEl = closestEl(targetEl(e), '.section-builder');
       if (dragSrcData.type === 'lesson' && lessonEl) {
         e.stopPropagation();
         courseDrop(e, 'lesson', parseInt(lessonEl.dataset.sidx), parseInt(lessonEl.dataset.lidx));
@@ -701,7 +702,7 @@ async function triggerCourseThumbnailUpload() {
   }
 
   fileInput.onchange = async (e) => {
-    const file = e.target.files[0];
+    const file = targetEl(e, HTMLInputElement).files[0];
     fileInput.value = ''; // allow re-selecting the same file later
     if (!file) return;
 
@@ -711,7 +712,7 @@ async function triggerCourseThumbnailUpload() {
       return;
     }
 
-    const uploadBtn = document.getElementById('uploadCourseThumbBtn');
+    const uploadBtn = byId('uploadCourseThumbBtn', HTMLButtonElement);
     const originalText = uploadBtn?.textContent;
     if (uploadBtn) { uploadBtn.textContent = "Uploading..."; uploadBtn.disabled = true; }
 
@@ -758,7 +759,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
   }
 
   fileInput.onchange = async (e) => {
-    const file = e.target.files[0];
+    const file = targetEl(e, HTMLInputElement).files[0];
     if (!file) return;
 
     // Size limit check (e.g. 50MB)
@@ -774,7 +775,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
       console.log("Uploading video...", fileName);
       // We can't easily show "Uploading..." in the input without triggering a save/render loop if we modified data.
       // But we CAN modify the input value in DOM if we find it.
-      const inputs = document.querySelectorAll(`[data-field="lesson-video"]`);
+      const inputs = qsa(`[data-field="lesson-video"]`);
       let inputEl = null;
       inputs.forEach(el => {
         if (parseInt(el.dataset.sidx) === sIdx && parseInt(el.dataset.lidx) === lIdx) inputEl = el;
@@ -793,9 +794,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
 
       currentCourseData.sections[sIdx].lessons[lIdx].video_url = publicUrl;
 
-      const videoInput = document.querySelector(
-        `.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"] [data-field="lesson-video"]`
-      );
+      const videoInput = qs(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"] [data-field="lesson-video"]`, document, HTMLInputElement);
       if (videoInput) videoInput.value = publicUrl;
 
       console.log("Upload successful:", publicUrl);
@@ -804,9 +803,7 @@ async function triggerLessonVideoUpload(sIdx, lIdx) {
       console.error("Upload failed:", err);
       await alert("Upload failed: " + err.message);
       // Clear "Uploading..." text from input
-      const videoInput = document.querySelector(
-        `.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"] [data-field="lesson-video"]`
-      );
+      const videoInput = qs(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"] [data-field="lesson-video"]`, document, HTMLInputElement);
       if (videoInput) videoInput.value = currentCourseData.sections[sIdx].lessons[lIdx].video_url || "";
     }
   };
@@ -929,7 +926,7 @@ async function removeSection(sIdx) {
 async function capturePatternForLesson(sIdx, lIdx) {
   currentCourseData.sections[sIdx].lessons[lIdx].pattern_json = serializePattern();
   currentCourseData.sections[sIdx].lessons[lIdx].pattern_name = "";
-  const sel = document.querySelector(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"] .pattern-select`);
+  const sel = qs(`.lesson-builder[data-sidx="${sIdx}"][data-lidx="${lIdx}"] .pattern-select`, document, HTMLSelectElement);
   if (sel) sel.value = "";
   await alert("Lesson pattern updated to current grid state!");
 }
@@ -960,7 +957,7 @@ function resetCourseForm() {
   expandedSections.clear();
   expandedLessons.clear();
   ['courseTitle', 'courseDesc', 'courseLevel', 'courseCategory', 'courseTags', 'courseProgressionSelect']
-    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    .forEach(id => { const el = /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} */ (byId(id)); if (el) el.value = ''; });
   setEditing(false);
   updateThumbPreview();
 }
@@ -978,7 +975,7 @@ async function enterCourseCreator() {
   await Promise.all([loadPatternOptions(), loadAvailableAssignments(), populateCategoryDatalist(), populateProgressionSelect()]);
   // Set after populating — the select has no matching <option> until the
   // fetch above resolves, so assigning .value any earlier is a silent no-op.
-  document.getElementById('courseProgressionSelect').value = currentCourseData.progression_id || '';
+  byId('courseProgressionSelect', HTMLSelectElement).value = currentCourseData.progression_id || '';
 
   // Initialize with one empty section if new
   if (currentCourseData.sections.length === 0 && !currentCourseData.id) {
@@ -1007,11 +1004,11 @@ export async function loadCourseToEdit(course, { focusLessonId: lessonId = null 
   currentCourseData.sections = (currentCourseData.sections || [])
     .sort((a, b) => a.order_index - b.order_index)
     .map(s => ({ ...s, lessons: (s.lessons || []).sort((a, b) => a.order_index - b.order_index) }));
-  document.getElementById('courseTitle').value = course.title;
-  document.getElementById('courseDesc').value = course.description;
-  document.getElementById('courseLevel').value = course.level ?? '';
-  document.getElementById('courseCategory').value = course.category || '';
-  document.getElementById('courseTags').value = (course.tags || []).join(', ');
+  byId('courseTitle', HTMLInputElement).value = course.title;
+  byId('courseDesc', HTMLTextAreaElement).value = course.description;
+  byId('courseLevel', HTMLInputElement).value = course.level ?? '';
+  byId('courseCategory', HTMLInputElement).value = course.category || '';
+  byId('courseTags', HTMLInputElement).value = (course.tags || []).join(', ');
 
   setEditing(true);
 
@@ -1075,13 +1072,13 @@ async function handleCourseSave(shouldClose = true) {
     return;
   }
 
-  const title = document.getElementById('courseTitle').value.trim();
-  const description = document.getElementById('courseDesc').value.trim();
-  const levelRaw = document.getElementById('courseLevel').value;
+  const title = byId('courseTitle', HTMLInputElement).value.trim();
+  const description = byId('courseDesc', HTMLTextAreaElement).value.trim();
+  const levelRaw = byId('courseLevel', HTMLInputElement).value;
   const level = levelRaw ? parseInt(levelRaw, 10) : null;
-  const category = document.getElementById('courseCategory').value.trim();
-  const tags = document.getElementById('courseTags').value.split(',').map(t => t.trim()).filter(Boolean);
-  const progressionId = document.getElementById('courseProgressionSelect').value || null;
+  const category = byId('courseCategory', HTMLInputElement).value.trim();
+  const tags = byId('courseTags', HTMLInputElement).value.split(',').map(t => t.trim()).filter(Boolean);
+  const progressionId = byId('courseProgressionSelect', HTMLSelectElement).value || null;
 
   // Debug: Log what we are trying to save
   console.log("Saving Course:", { title, description, level, category, tags, progressionId, currentCourseData });

@@ -5,7 +5,7 @@ import { loadCurrentProfile } from './profile.js';
 import { Modal } from '../ui/modal.js';
 import { open as openAccountSettings } from '../features/account/account-settings.js';
 import { trackAppWork } from './app-ready.js';
-import { show, hide } from './dom.js';
+import { show, hide, qsa, byId, targetEl } from './dom.js';
 import { markSignInReturn } from './router.js';
 import { passkeysSupported, signInWithPasskey, stopPasskeyAutofill, passkeyAutofillAvailable, passkeyUsedHere } from './passkeys.js';
 
@@ -25,7 +25,7 @@ export function updateAdminUI() {
   const show = isAdminUser(currentUser);
 
   // Toggle all admin-only elements
-  document.querySelectorAll('.admin-only').forEach(el => {
+  qsa('.admin-only').forEach(el => {
     // Force specific display type for buttons if needed, or just let CSS/default handle it
     el.style.display = show ? "" : "none";
   });
@@ -86,7 +86,7 @@ function showCodeWait(email) {
   const tick = () => {
     const left = codeWaitLeft(email);
     for (const [id, label] of Object.entries(CODE_BUTTON_LABELS)) {
-      const btn = document.getElementById(id);
+      const btn = byId(id, HTMLButtonElement);
       if (!btn) continue;
       btn.disabled = left > 0;
       btn.textContent = left ? `${label} (${formatWait(left)})` : label;
@@ -365,7 +365,7 @@ export async function initAuth() {
       stopPasskeyAutofill();
       authModal.querySelectorAll('.auth-eye-btn').forEach(btn => setPasswordShown(btn, false));
       ['authPass', 'authPassConfirm', 'authCurrentPass'].forEach(id => {
-        const el = document.getElementById(id);
+        const el = byId(id, HTMLInputElement);
         if (el) el.value = '';
       });
     }
@@ -386,15 +386,15 @@ export async function initAuth() {
   const authCancel = document.getElementById('authCancel');
   const closeAuthBtn = document.getElementById('closeAuthBtn');
   const authUpdatePasswordBtn = document.getElementById('authUpdatePassword');
-  const authPassConfirm = document.getElementById('authPassConfirm');
+  const authPassConfirm = byId('authPassConfirm', HTMLInputElement);
   const openAccountAuthBtn = document.getElementById('openAccountAuthBtn');
   const authForgotPassword = document.getElementById('authForgotPassword');
   const authTogglePasswordBtn = document.getElementById('authTogglePasswordBtn');
   const authUpdateEmailBtn = document.getElementById('authUpdateEmail');
-  const authCurrentPass = document.getElementById('authCurrentPass');
+  const authCurrentPass = byId('authCurrentPass', HTMLInputElement);
   authOtpRow = document.getElementById('authOtpRow');
   authVerifyOtp = document.getElementById('authVerifyOtp');
-  const authContinueBtn = document.getElementById('authContinueBtn');
+  const authContinueBtn = byId('authContinueBtn', HTMLButtonElement);
   const authBackBtn = document.getElementById('authBackBtn');
   const authEmailCodeBtn = document.getElementById('authEmailCodeBtn');
 
@@ -481,7 +481,7 @@ export async function initAuth() {
   });
 
   accountDropdownMenu?.addEventListener('click', (e) => {
-    if (e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+    if (targetEl(e).tagName === 'BUTTON' || targetEl(e).closest('button')) {
       accountDropdownMenu.classList.remove('show');
     }
   });
@@ -587,19 +587,19 @@ export async function initAuth() {
 
   // ── STEP 2b: Register ────────────────────────────────────────────────────
   authRegister?.addEventListener('click', async () => {
-    const tosCheckbox = document.getElementById('authTosCheckbox');
+    const tosCheckbox = byId('authTosCheckbox', HTMLInputElement);
     if (!tosCheckbox?.checked) {
       authHint.textContent = 'Please agree to the Terms of Service and Privacy Policy to create an account.';
       tosCheckbox?.focus();
       return;
     }
-    const firstName = document.getElementById('authFirstName')?.value.trim();
+    const firstName = byId('authFirstName', HTMLInputElement)?.value.trim();
     if (!firstName) {
       authHint.textContent = 'Please enter your first name.';
       document.getElementById('authFirstName')?.focus();
       return;
     }
-    const lastName = document.getElementById('authLastName')?.value.trim() || null;
+    const lastName = byId('authLastName', HTMLInputElement)?.value.trim() || null;
     const email = confirmedEmail || authEmail.value.trim();
     const password = authPass.value;
     const confirm = authPassConfirm?.value;
@@ -622,8 +622,8 @@ export async function initAuth() {
     authHint.textContent = 'Account created! Please check your email to confirm, then log in.';
     authPass.value = '';
     if (authPassConfirm) authPassConfirm.value = '';
-    document.getElementById('authFirstName').value = '';
-    if (document.getElementById('authLastName')) document.getElementById('authLastName').value = '';
+    byId('authFirstName', HTMLInputElement).value = '';
+    if (document.getElementById('authLastName')) byId('authLastName', HTMLInputElement).value = '';
   });
 
   // ── Forgot password ──────────────────────────────────────────────────────
@@ -824,7 +824,7 @@ function resetToEmailStep() {
   otpPurpose = 'recovery';
 
   // Show email row, hide rest
-  const emailEl = document.getElementById('authEmail');
+  const emailEl = byId('authEmail', HTMLInputElement);
   if (emailEl) { emailEl.readOnly = false; emailEl.style.opacity = ''; }
   document.getElementById('authEmailRow').style.display = '';
   document.getElementById('authPasswordRow').style.display = 'none';
@@ -884,7 +884,7 @@ function showSignupStep(email) {
   const authModalTitle = document.getElementById('authModalTitle');
   const authModalSubtitle = document.getElementById('authModalSubtitle');
   const tosRow = document.getElementById('authTosRow');
-  const tosCheckbox = document.getElementById('authTosCheckbox');
+  const tosCheckbox = byId('authTosCheckbox', HTMLInputElement);
 
   authModalTitle && (authModalTitle.textContent = 'Create an account');
   authModalSubtitle && (authModalSubtitle.textContent = email);

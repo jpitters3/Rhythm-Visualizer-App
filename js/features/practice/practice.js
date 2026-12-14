@@ -6,6 +6,7 @@ import { openLessonSidebar, closeSidebar } from '../courses/courses.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
 import { navigate } from '../../core/router.js';
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
+import { targetEl, qsa, closestEl } from '../../core/dom.js';
 
 // State
 let practiceItems = [];
@@ -153,12 +154,12 @@ function syncEmptyStates() {
 // Event delegation — wired once at module load, works across re-renders
 if (container) {
   container.addEventListener('click', async e => {
-    const contentDiv = e.target.closest('.practice-item-content');
+    const contentDiv = closestEl(targetEl(e), '.practice-item-content');
     if (contentDiv) {
       await loadPracticeItem(contentDiv.dataset.type, contentDiv.dataset.ref);
       return;
     }
-    const removeBtn = e.target.closest('.remove-practice-btn');
+    const removeBtn = closestEl(targetEl(e), '.remove-practice-btn');
     if (removeBtn) {
       if (await confirm('Remove from practice plan?')) {
         await removeFromPractice(removeBtn.dataset.id);
@@ -220,9 +221,9 @@ function getDragAfterElement(list, y) {
 
 async function updateSortOrder() {
   const updates = [];
-  container.querySelectorAll('.practice-section-list').forEach(list => {
+  qsa('.practice-section-list', container).forEach(list => {
     const category = list.dataset.category;
-    [...list.querySelectorAll('.practice-item')].forEach((el, index) => {
+    [...qsa('.practice-item', list)].forEach((el, index) => {
       const item = practiceItems.find(p => p.id === el.dataset.id);
       if (item) {
         item.category = category;

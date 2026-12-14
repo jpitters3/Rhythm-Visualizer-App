@@ -7,6 +7,7 @@ import { abbreviateChord } from './progression-to-grid.js';
 import { getInversionLabel } from '../../engine/chord-analyzer.js';
 import { activeGrid } from '../../core/state.js';
 import { ensureAudio, getAudioCtx, metroClick, getMetronomeSound, setMetronomeSound, getVolume, setVolume } from '../../engine/noteplayer.js';
+import { targetEl, closestEl } from '../../core/dom.js';
 
 const BEAT_OPTIONS = [2, 3, 4, 6, 8];
 const LOOKAHEAD_S = 0.1; // schedule clicks this far ahead on the audio clock
@@ -68,9 +69,9 @@ function buildStage() {
   rowEl = stageEl.querySelector('.cs-stage-row');
 
   stageEl.addEventListener('click', (e) => {
-    const card = e.target.closest('.cs-stage-card');
+    const card = closestEl(targetEl(e), '.cs-stage-card');
     if (card) { goTo(parseInt(card.dataset.i, 10)); return; }
-    const act = e.target.closest('[data-stage]')?.dataset.stage;
+    const act = closestEl(targetEl(e), '[data-stage]')?.dataset.stage;
     if (act === 'prev') goTo(index - 1);
     else if (act === 'next') goTo(index + 1);
     else if (act === 'play') togglePlay();
@@ -81,26 +82,26 @@ function buildStage() {
   });
 
   stageEl.querySelector('[data-stage="bpm"]').addEventListener('change', (e) => {
-    bpm = Math.min(240, Math.max(30, parseInt(e.target.value, 10) || bpm));
-    e.target.value = bpm; // the scheduler reads bpm live, no restart needed
-    e.target.blur(); // hand ← → Space back to the stage
+    bpm = Math.min(240, Math.max(30, parseInt(targetEl(e, HTMLInputElement).value, 10) || bpm));
+    targetEl(e, HTMLInputElement).value = bpm; // the scheduler reads bpm live, no restart needed
+    targetEl(e).blur(); // hand ← → Space back to the stage
   });
   stageEl.querySelector('[data-stage="beats"]').addEventListener('change', (e) => {
-    beatsPerChord = parseInt(e.target.value, 10);
+    beatsPerChord = parseInt(targetEl(e, HTMLSelectElement).value, 10);
     beat = 0;
     if (timer) startTimer(); // restart on a downbeat
     update();
-    e.target.blur();
+    targetEl(e).blur();
   });
   stageEl.querySelector('[data-stage="metroSound"]').addEventListener('change', (e) => {
-    setMetronomeSound(e.target.value);
-    e.target.blur();
+    setMetronomeSound(targetEl(e, HTMLSelectElement).value);
+    targetEl(e).blur();
   });
   stageEl.querySelector('[data-stage="metroVol"]').addEventListener('input', (e) => {
-    setVolume('metronome', parseFloat(e.target.value));
+    setVolume('metronome', parseFloat(targetEl(e, HTMLInputElement).value));
   });
   stageEl.querySelector('[data-stage="sound"]').addEventListener('change', (e) => {
-    soundOn = e.target.checked;
+    soundOn = targetEl(e, HTMLInputElement).checked;
   });
 
   // Capture phase: beats the Studio's own Space/P/M shortcuts while open.

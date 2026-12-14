@@ -14,6 +14,7 @@ import { initCourseCopier } from '../courses/course-copier.js';
 import { initAssignments, openAssignments, prefetchAssignmentsData } from '../teaching/assignments.js';
 import { initProgressions, openProgressions } from './progressions.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { qsa, qs, targetEl, closestEl } from '../../core/dom.js';
 
 let isAdmin = false;
 let adminInitialized = false;
@@ -63,7 +64,7 @@ function injectAdminButton() {
   if (!adminSection) return;
 
   // Reveal admin section and all other admin-only elements
-  document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+  qsa('.admin-only').forEach(el => el.style.display = '');
 
   // Wire submenu toggle (only once)
   if (adminSection.dataset.wired) return;
@@ -110,7 +111,7 @@ function setupModals() {
   patternOrgModal = document.getElementById('patternOrgModal');
   if (patternOrgModal) {
     const patternOrgPanel = new Modal(patternOrgModal, { onClose: stopPatternPreview });
-    patternOrgModal.querySelector('.close-modal-btn').onclick = () => patternOrgPanel.close();
+    qs('.close-modal-btn', patternOrgModal).onclick = () => patternOrgPanel.close();
     patternOrgModal._panel = patternOrgPanel;
   }
 
@@ -118,7 +119,7 @@ function setupModals() {
   const searchInput = document.getElementById('adminPatternSearch');
   if (searchInput) {
     searchInput.oninput = (e) => {
-      renderPatternList(e.target.value.toLowerCase());
+      renderPatternList(targetEl(e, HTMLInputElement).value.toLowerCase());
     };
   }
 
@@ -165,14 +166,14 @@ function setupDelegation() {
   if (!listContainer) return;
 
   listContainer.onclick = async (e) => {
-    const removeBtn = e.target.closest('.remove-tag-btn');
+    const removeBtn = closestEl(targetEl(e), '.remove-tag-btn');
     if (removeBtn) {
       const { pattern, tag } = removeBtn.dataset;
       removeTag(pattern, tag);
       return;
     }
 
-    const addBtn = e.target.closest('.add-tag-btn');
+    const addBtn = closestEl(targetEl(e), '.add-tag-btn');
     if (addBtn) {
       const { pattern } = addBtn.dataset;
       await promptAddTag(pattern);
@@ -180,7 +181,7 @@ function setupDelegation() {
     }
 
     // Play/Stop button
-    const playBtn = e.target.closest('.pattern-play-btn');
+    const playBtn = closestEl(targetEl(e), '.pattern-play-btn');
     if (playBtn) {
       const { pattern } = playBtn.dataset;
       togglePatternPreview(pattern);
@@ -188,7 +189,7 @@ function setupDelegation() {
     }
 
     // Clicking pattern name
-    const patternName = e.target.closest('.row-name');
+    const patternName = closestEl(targetEl(e), '.row-name');
     if (patternName) {
       const { pattern } = patternName.dataset;
       togglePatternPreview(pattern);

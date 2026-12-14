@@ -13,7 +13,7 @@ import { escapeHtml } from '../../core/utils.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { copyCompositionAsSnapshot } from '../composer/song-composer.js';
 import { makeSortableGroup } from '../../ui/sortable.js';
-import { show, hide, setVisible } from '../../core/dom.js';
+import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
 
 // ===== DOM REFS =====
 let modal = null;
@@ -86,7 +86,7 @@ export function initAssignments() {
   modal.addEventListener('click', e => { if (e.target === modal) closeAssignments(); });
 
   // Tabs
-  modal.querySelectorAll('.asgn-tab-btn').forEach(btn => {
+  qsa('.asgn-tab-btn', modal).forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
@@ -111,7 +111,7 @@ export function initAssignments() {
   // Add item
   document.getElementById('asgnAddItemBtn')
     ?.addEventListener('click', () => {
-      const sel = document.getElementById('asgnAddItemType');
+      const sel = byId('asgnAddItemType', HTMLSelectElement);
       if (!sel || !sel.value) return;
       addItem(sel.value);
       sel.value = '';
@@ -279,7 +279,7 @@ async function loadAssignmentsList({ renderWhenDone = true } = {}) {
 }
 
 function populateFolderSelect() {
-  const sel = document.getElementById('asgnFolderSelect');
+  const sel = byId('asgnFolderSelect', HTMLSelectElement);
   if (!sel) return;
   const current = sel.value;
   sel.innerHTML = '<option value="">— None —</option>';
@@ -301,7 +301,7 @@ function updateBulkBar() {
   if (count) count.textContent = `${n} selected`;
 
   // Repopulate folder select with current folders
-  const sel = document.getElementById('asgnBulkFolderSelect');
+  const sel = byId('asgnBulkFolderSelect', HTMLSelectElement);
   if (sel) {
     const prev = sel.value;
     sel.innerHTML = '<option value="">Move to folder…</option><option value="__none__">— Remove from folder —</option>';
@@ -732,25 +732,25 @@ function renderEditor() {
   const a = currentAssignment;
 
   document.getElementById('asgnEditorTitle').textContent = a?.id ? 'Edit Assignment' : 'New Assignment';
-  document.getElementById('asgnTitle').value = a?.title ?? '';
-  document.getElementById('asgnDesc').value = a?.description ?? '';
-  document.getElementById('asgnVideoUrl').value = a?.video_url ?? '';
-  document.getElementById('asgnDueDate').value = a?.default_due_date
+  byId('asgnTitle', HTMLInputElement).value = a?.title ?? '';
+  byId('asgnDesc', HTMLTextAreaElement).value = a?.description ?? '';
+  byId('asgnVideoUrl', HTMLInputElement).value = a?.video_url ?? '';
+  byId('asgnDueDate', HTMLInputElement).value = a?.default_due_date
     ? a.default_due_date.slice(0, 10) : '';
-  document.getElementById('asgnPublished').checked = a?.is_published ?? false;
+  byId('asgnPublished', HTMLInputElement).checked = a?.is_published ?? false;
 
   // Folder select
   populateFolderSelect();
-  const folderSelect = document.getElementById('asgnFolderSelect');
+  const folderSelect = byId('asgnFolderSelect', HTMLSelectElement);
   if (folderSelect) folderSelect.value = a?.folder_id ?? '';
 
   // Course select
-  const courseSelect = document.getElementById('asgnCourseSelect');
+  const courseSelect = byId('asgnCourseSelect', HTMLSelectElement);
   if (courseSelect) courseSelect.value = a?.course_id ?? '';
 
   // Phrase select
   populatePhraseSelect();
-  const phraseSelect = document.getElementById('asgnPhraseSelect');
+  const phraseSelect = byId('asgnPhraseSelect', HTMLSelectElement);
   if (phraseSelect) phraseSelect.value = a?.phrase_name ?? '';
 
   // Delete btn
@@ -768,7 +768,7 @@ function renderEditor() {
 }
 
 function populatePhraseSelect() {
-  const sel = document.getElementById('asgnPhraseSelect');
+  const sel = byId('asgnPhraseSelect', HTMLSelectElement);
   if (!sel) return;
   sel.innerHTML = '<option value="">— None —</option>';
   phrasesList.forEach(p => {
@@ -781,7 +781,7 @@ function populatePhraseSelect() {
 }
 
 function populateCourseSelect() {
-  const sel = document.getElementById('asgnCourseSelect');
+  const sel = byId('asgnCourseSelect', HTMLSelectElement);
   if (!sel) return;
   sel.innerHTML = '<option value="">— None —</option>';
   coursesList.forEach(c => {
@@ -1024,7 +1024,7 @@ async function openReviewPanel(submissionRow) {
   const titleEl = document.getElementById('asgnReviewTitle');
   if (titleEl) titleEl.textContent = `Review: ${submissionRow.student_name}`;
 
-  const feedbackEl = document.getElementById('asgnFeedback');
+  const feedbackEl = byId('asgnFeedback', HTMLTextAreaElement);
   if (feedbackEl) feedbackEl.value = submissionRow.feedback ?? '';
 
   const body = document.getElementById('asgnReviewBody');
@@ -1432,25 +1432,25 @@ async function handleItemsListChange(e) {
 // ===== SAVE =====
 
 async function handleSave() {
-  const title = document.getElementById('asgnTitle')?.value.trim();
+  const title = byId('asgnTitle', HTMLInputElement)?.value.trim();
   if (!title) {
     await alert('Please enter a title for the assignment.');
     return;
   }
 
-  const saveBtn = document.getElementById('asgnSaveBtn');
+  const saveBtn = byId('asgnSaveBtn', HTMLButtonElement);
   if (saveBtn) saveBtn.disabled = true;
 
   // Validate quiz items
   for (const item of currentItems) {
     if (item.item_type === 'quiz') {
-      const qs = item.config?.questions ?? [];
-      if (qs.length === 0) {
+      const questions = item.config?.questions ?? [];
+      if (questions.length === 0) {
         await alert(`Quiz item "${item.title || 'Quiz'}" needs at least one question.`);
         if (saveBtn) saveBtn.disabled = false;
         return;
       }
-      for (const q of qs) {
+      for (const q of questions) {
         if (!q.options?.some(o => o.correct)) {
           await alert(`Question "${q.text || '(untitled)'}" needs a correct answer marked.`);
           if (saveBtn) saveBtn.disabled = false;
@@ -1465,16 +1465,16 @@ async function handleSave() {
 
   const payload = {
     title,
-    description: document.getElementById('asgnDesc')?.value.trim() ?? '',
-    video_url: document.getElementById('asgnVideoUrl')?.value.trim() || null,
-    folder_id: document.getElementById('asgnFolderSelect')?.value || null,
-    course_id: document.getElementById('asgnCourseSelect')?.value || null,
-    phrase_name: document.getElementById('asgnPhraseSelect')?.value || null,
-    phrase_json: document.getElementById('asgnPhraseSelect')?.value
-      ? (phrasesList.find(p => p.name === document.getElementById('asgnPhraseSelect').value)?.data ?? null)
+    description: byId('asgnDesc', HTMLTextAreaElement)?.value.trim() ?? '',
+    video_url: byId('asgnVideoUrl', HTMLInputElement)?.value.trim() || null,
+    folder_id: byId('asgnFolderSelect', HTMLSelectElement)?.value || null,
+    course_id: byId('asgnCourseSelect', HTMLSelectElement)?.value || null,
+    phrase_name: byId('asgnPhraseSelect', HTMLSelectElement)?.value || null,
+    phrase_json: byId('asgnPhraseSelect', HTMLSelectElement)?.value
+      ? (phrasesList.find(p => p.name === byId('asgnPhraseSelect', HTMLSelectElement).value)?.data ?? null)
       : null,
-    default_due_date: document.getElementById('asgnDueDate')?.value || null,
-    is_published: document.getElementById('asgnPublished')?.checked ?? false,
+    default_due_date: byId('asgnDueDate', HTMLInputElement)?.value || null,
+    is_published: byId('asgnPublished', HTMLInputElement)?.checked ?? false,
     created_by: currentUser.id,
   };
   if (currentAssignment?.id) payload.id = currentAssignment.id;
@@ -1620,7 +1620,7 @@ async function handleDelete() {
 async function handleAssign() {
   if (!currentAssignment?.id) return;
 
-  const checked = [...document.querySelectorAll('#asgnStudentList [data-student-id]:checked:not(:disabled)')];
+  const checked = [...qsa('#asgnStudentList [data-student-id]:checked:not(:disabled)')];
   if (checked.length === 0) {
     await alert('Select at least one student to assign.');
     return;
@@ -1698,7 +1698,7 @@ async function handleAssign() {
 async function handleSendBack() {
   if (!currentReview) return;
 
-  const feedback = document.getElementById('asgnFeedback')?.value.trim() ?? '';
+  const feedback = byId('asgnFeedback', HTMLTextAreaElement)?.value.trim() ?? '';
   if (!feedback) {
     await alert('Please add feedback before sending back — the student needs to know what to fix.');
     return;
@@ -1752,7 +1752,7 @@ async function handleSendBack() {
 async function handleMarkComplete() {
   if (!currentReview) return;
 
-  const feedback = document.getElementById('asgnFeedback')?.value.trim() ?? '';
+  const feedback = byId('asgnFeedback', HTMLTextAreaElement)?.value.trim() ?? '';
 
   if (!currentReview.submission_id) {
     await alert('No submission record found for this student assignment.');

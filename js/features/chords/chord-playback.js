@@ -6,6 +6,7 @@ import { SCALES } from '../../core/config.js';
 import { setChordHighlight, isChordTestMode, getPitchPositionMap } from '../handpan/handpanmap.js';
 import { ChordAnalyzer } from '../../engine/chord-analyzer.js';
 import { annotatePlayability } from '../../engine/chord-playability.js';
+import { byId } from '../../core/dom.js';
 
 export function getAllCurrentNotes() {
   const scale = getScale();
@@ -15,7 +16,7 @@ export function getAllCurrentNotes() {
     Object.values(scale.map).forEach(n => notes.push(n));
     return notes;
   }
-  const scaleSelect = document.getElementById('scaleSelect');
+  const scaleSelect = byId('scaleSelect', HTMLSelectElement);
   if (scaleSelect && SCALES) {
     const name = scaleSelect.value;
     if (name && SCALES[name]) {

@@ -5,6 +5,7 @@
 // and overwrites the file in Supabase Storage (destructive, no extra DB columns needed).
 
 import { supabase } from '../core/supabase-client.js';
+import { byId } from '../core/dom.js';
 
 // ── State ──────────────────────────────────────────────────────────────────
 let audioPath  = null;   // storage path (section.audio_url)
@@ -286,7 +287,7 @@ function encodeWav(audioBuffer) {
 
 // ── Apply (destructive) ────────────────────────────────────────────────────
 async function applyTrim() {
-  const applyBtn = document.getElementById('trimApplyBtn');
+  const applyBtn = byId('trimApplyBtn', HTMLButtonElement);
   if (applyBtn) { applyBtn.disabled = true; applyBtn.textContent = 'Applying…'; }
 
   try {
@@ -425,7 +426,7 @@ export async function openTrimUI(inputSectionId, { section, compTitle, signedUrl
   document.getElementById('composerPlaybarSection').textContent = section.title || '(untitled recording)';
 
   // Reset Apply button in case it was left in loading state
-  const applyBtn = document.getElementById('trimApplyBtn');
+  const applyBtn = byId('trimApplyBtn', HTMLButtonElement);
   if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = 'Apply'; }
 
   updateTimes();

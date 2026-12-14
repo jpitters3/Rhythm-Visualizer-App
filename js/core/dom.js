@@ -36,3 +36,73 @@ export function setVisible(el, visible) {
 export function isHidden(el) {
   return !el || el.hidden;
 }
+
+// Typed lookups. Same as the DOM calls, but the element class says what it is:
+//   byId('bpmInput', HTMLInputElement).value
+// In dev, a lookup that finds a different kind of element logs a warning.
+
+/** @param {Element | null} el @param {Function} [type] @param {string} [what] */
+function checkType(el, type, what) {
+  if (import.meta.env?.DEV && el && type && !(el instanceof type)) {
+    console.warn(`[dom] ${what} is <${el.nodeName?.toLowerCase()}>, not ${type.name}`);
+  }
+  return /** @type {any} */ (el);
+}
+
+/**
+ * @template {abstract new (...args: any) => Element} [C=typeof HTMLElement]
+ * @param {string} id
+ * @param {C} [type]
+ * @returns {InstanceType<C>}
+ */
+export function byId(id, type) {
+  return checkType(document.getElementById(id), type, `#${id}`);
+}
+
+/**
+ * @template {abstract new (...args: any) => Element} [C=typeof HTMLElement]
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @param {C} [type]
+ * @returns {InstanceType<C>}
+ */
+export function qs(selector, root = document, type) {
+  return checkType(root.querySelector(selector), type, selector);
+}
+
+/**
+ * @template {abstract new (...args: any) => Element} [C=typeof HTMLElement]
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @param {C} [type]
+ * @returns {NodeListOf<InstanceType<C>>}
+ */
+export function qsa(selector, root = document, type) {
+  const list = root.querySelectorAll(selector);
+  if (type) list.forEach(el => checkType(el, type, selector));
+  return /** @type {any} */ (list);
+}
+
+/**
+ * The event's target as an element: targetEl(e, HTMLInputElement).value
+ * @template {abstract new (...args: any) => Element} [C=typeof HTMLElement]
+ * @param {Event} e
+ * @param {C} [type]
+ * @returns {InstanceType<C>}
+ */
+export function targetEl(e, type) {
+  return checkType(/** @type {Element} */ (e.target), type, 'event target');
+}
+
+/**
+ * el.closest(selector), typed. Accepts an EventTarget so closestEl(e.target, '.x') works.
+ * @template {abstract new (...args: any) => Element} [C=typeof HTMLElement]
+ * @param {EventTarget | Element | null} el
+ * @param {string} selector
+ * @param {C} [type]
+ * @returns {InstanceType<C> | null}
+ */
+export function closestEl(el, selector, type) {
+  const found = el instanceof Element ? el.closest(selector) : null;
+  return checkType(found, type, selector);
+}

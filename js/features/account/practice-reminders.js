@@ -9,6 +9,7 @@ import { currentUser } from '../../core/state.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { subscribeToPush, isPushSupported } from './push-notifications.js';
+import { qsa, targetEl, byId } from '../../core/dom.js';
 
 const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -93,9 +94,9 @@ function renderList() {
     </div>
   `).join('');
 
-  list.querySelectorAll('.reminder-row').forEach(row => {
+  qsa('.reminder-row', list).forEach(row => {
     const id = row.dataset.id;
-    row.querySelector('.reminder-enabled-check').addEventListener('change', (e) => toggleEnabled(id, e.target.checked));
+    row.querySelector('.reminder-enabled-check').addEventListener('change', (e) => toggleEnabled(id, targetEl(e, HTMLInputElement).checked));
     row.querySelector('.reminder-edit-btn').addEventListener('click', () => openEditor(reminders.find(r => r.id === id)));
     row.querySelector('.reminder-delete-btn').addEventListener('click', () => deleteReminder(id));
   });
@@ -110,14 +111,14 @@ function openEditor(existing) {
   editingId = existing?.id ?? null;
   selectedDays = new Set(existing?.days_of_week ?? []);
 
-  document.getElementById('reminderFrequency').value = existing?.frequency ?? 'daily';
+  byId('reminderFrequency', HTMLSelectElement).value = existing?.frequency ?? 'daily';
   const { hour12, minute, ampm } = from24h(existing?.time_of_day?.slice(0, 5) ?? '18:00');
-  document.getElementById('reminderHour').value = String(hour12);
-  document.getElementById('reminderMinute').value = minute;
-  document.getElementById('reminderAmPm').value = ampm;
-  document.getElementById('reminderLead').value = String(existing?.lead_minutes ?? 0);
-  document.getElementById('reminderNotifyEmail').checked = existing?.notify_email ?? true;
-  document.getElementById('reminderNotifyPush').checked = existing?.notify_push ?? false;
+  byId('reminderHour', HTMLSelectElement).value = String(hour12);
+  byId('reminderMinute', HTMLSelectElement).value = minute;
+  byId('reminderAmPm', HTMLSelectElement).value = ampm;
+  byId('reminderLead', HTMLSelectElement).value = String(existing?.lead_minutes ?? 0);
+  byId('reminderNotifyEmail', HTMLInputElement).checked = existing?.notify_email ?? true;
+  byId('reminderNotifyPush', HTMLInputElement).checked = existing?.notify_push ?? false;
   document.getElementById('reminderDeleteInEditorBtn').style.display = existing ? '' : 'none';
 
   syncDayPills();
@@ -126,26 +127,26 @@ function openEditor(existing) {
 }
 
 function syncFrequencyUI() {
-  const isWeekly = document.getElementById('reminderFrequency').value === 'weekly';
+  const isWeekly = byId('reminderFrequency', HTMLSelectElement).value === 'weekly';
   document.getElementById('reminderDaysRow').style.display = isWeekly ? '' : 'none';
 }
 
 function syncDayPills() {
-  document.querySelectorAll('.reminder-day-pill').forEach(btn => {
+  qsa('.reminder-day-pill').forEach(btn => {
     btn.classList.toggle('active', selectedDays.has(Number(btn.dataset.day)));
   });
 }
 
 async function saveReminder() {
-  const frequency = document.getElementById('reminderFrequency').value;
+  const frequency = byId('reminderFrequency', HTMLSelectElement).value;
   const time_of_day = to24h(
-    document.getElementById('reminderHour').value,
-    document.getElementById('reminderMinute').value,
-    document.getElementById('reminderAmPm').value,
+    byId('reminderHour', HTMLSelectElement).value,
+    byId('reminderMinute', HTMLSelectElement).value,
+    byId('reminderAmPm', HTMLSelectElement).value,
   );
-  const lead_minutes = Number(document.getElementById('reminderLead').value);
-  const notify_email = document.getElementById('reminderNotifyEmail').checked;
-  const notify_push = document.getElementById('reminderNotifyPush').checked;
+  const lead_minutes = Number(byId('reminderLead', HTMLSelectElement).value);
+  const notify_email = byId('reminderNotifyEmail', HTMLInputElement).checked;
+  const notify_push = byId('reminderNotifyPush', HTMLInputElement).checked;
 
   if (frequency === 'weekly' && selectedDays.size === 0) {
     await alert('Please choose at least one day.');
@@ -230,26 +231,26 @@ export function initPracticeReminders() {
 
   const pushCheck = document.getElementById('reminderNotifyPush');
   pushCheck?.addEventListener('change', async (e) => {
-    if (!e.target.checked) return;
+    if (!targetEl(e, HTMLInputElement).checked) return;
     if (!isPushSupported()) {
       await alert("Push notifications aren't supported in this browser.");
-      e.target.checked = false;
+      targetEl(e, HTMLInputElement).checked = false;
       return;
     }
-    e.target.disabled = true;
+    targetEl(e, HTMLInputElement).disabled = true;
     const ok = await subscribeToPush();
-    e.target.disabled = false;
+    targetEl(e, HTMLInputElement).disabled = false;
     if (!ok) {
       await alert(
         Notification.permission === 'denied'
           ? 'Notifications are blocked for this site. Enable them in your browser settings to use push reminders.'
           : "Couldn't enable push notifications. Please try again."
       );
-      e.target.checked = false;
+      targetEl(e, HTMLInputElement).checked = false;
     }
   });
 
-  document.querySelectorAll('.reminder-day-pill').forEach(btn => {
+  qsa('.reminder-day-pill').forEach(btn => {
     btn.addEventListener('click', () => {
       const day = Number(btn.dataset.day);
       selectedDays.has(day) ? selectedDays.delete(day) : selectedDays.add(day);

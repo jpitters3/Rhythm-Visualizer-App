@@ -5,6 +5,7 @@ import { stop } from '../engine/noteplayer.js';
 import { gridA } from '../engine/grid-context.js';
 import { Sidepanel } from '../ui/sidepanel.js';
 import { currentUser } from './state.js';
+import { qsa } from './dom.js';
 
 const validRoutes = ['studio', 'home', 'dashboard', 'compose', 'community', 'library', 'method', 'method-welcome', 'practice', 'games', 'listen', 'clients', 'course-creator', 'manage-courses', 'release-notes'];
 const LAST_ROUTE_KEY = 'gp_last_route';
@@ -68,13 +69,13 @@ function handleHashChange() {
   document.body.classList.add(`route-${hash}`);
 
   // Show/hide views via class only (CSS handles display)
-  document.querySelectorAll('.route-view').forEach(view => {
+  qsa('.route-view').forEach(view => {
     view.classList.toggle('active', view.id === `view-${hash}`);
     view.style.display = '';
   });
 
   // Sync nav link active states (data-also-route lets one link cover two routes)
-  document.querySelectorAll('.nav-link[data-route]').forEach(link => {
+  qsa('.nav-link[data-route]').forEach(link => {
     const alsoRoutes = (link.dataset.alsoRoute || '').split(',').map(s => s.trim());
     link.classList.toggle('active', link.dataset.route === hash || alsoRoutes.includes(hash));
   });

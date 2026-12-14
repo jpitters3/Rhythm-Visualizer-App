@@ -5,6 +5,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentUser, isAdminUser } from '../../core/state.js';
 import { fetchCourses, setActiveCourse, openSidebar } from './courses.js';
 import { openAuthModal } from '../../core/auth.js';
+import { targetEl, closestEl } from '../../core/dom.js';
 
 let marketplaceModal = null;
 let closeMarketBtn = null;
@@ -359,7 +360,7 @@ export function initCourseMarketplace() {
 
   marketSearchInput?.addEventListener('input', (e) => {
     clearTimeout(searchDebounce);
-    const value = e.target.value;
+    const value = targetEl(e, HTMLInputElement).value;
     searchDebounce = setTimeout(() => {
       searchQuery = value;
       applyFiltersAndRender();
@@ -367,7 +368,7 @@ export function initCourseMarketplace() {
   });
 
   marketFilterPillsEl?.addEventListener('click', (e) => {
-    const pill = e.target.closest('.market-filter-pill');
+    const pill = closestEl(targetEl(e), '.market-filter-pill');
     if (!pill) return;
     const id = pill.dataset.filter;
     if (activeFilters.has(id)) activeFilters.delete(id);
@@ -378,7 +379,7 @@ export function initCourseMarketplace() {
 
   // Event Delegation for Marketplace
   marketGrid?.addEventListener('click', async (e) => {
-    const target = e.target.closest('[data-action]');
+    const target = closestEl(targetEl(e), '[data-action]');
     if (!target) return;
 
     const action = target.dataset.action;

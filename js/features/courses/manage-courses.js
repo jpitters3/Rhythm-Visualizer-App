@@ -13,6 +13,7 @@ import { escapeHtml } from '../../core/utils.js';
 import { loadCourseToEdit } from './course-creator.js';
 import { openCourseCopier } from './course-copier.js';
 import { courseLink, courseSlug, isProduction, productionEditLink, PRODUCTION_APP_URL } from './course-links.js';
+import { qsa } from '../../core/dom.js';
 
 const ROUTE = 'manage-courses';
 const FILTERS = [
@@ -42,7 +43,7 @@ export function initManageCourses() {
     document.getElementById('accountDropdownMenu')?.classList.remove('show');
     navigate(ROUTE);
   });
-  view.querySelectorAll('[data-mc-tab]').forEach(btn =>
+  qsa('[data-mc-tab]', view).forEach(btn =>
     btn.addEventListener('click', () => showTab(btn.dataset.mcTab)));
 
   const list = view.querySelector('[data-mc-panel="courses"]');

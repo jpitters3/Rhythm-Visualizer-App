@@ -18,6 +18,7 @@ import { closeSidebar } from '../courses/courses.js';
 import { alert } from '../../ui/alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
+import { targetEl, qsa, qs, byId } from '../../core/dom.js';
 
 // Session state
 let coachingSession = null;
@@ -468,7 +469,7 @@ function injectCoachMixControls() {
       // Logic for mic gain could go here
     });
     document.getElementById('coachGridVol')?.addEventListener('input', (e) => {
-      setVolume(parseFloat(e.target.value));
+      setVolume(parseFloat(targetEl(e, HTMLInputElement).value));
     });
   }
 }
@@ -787,7 +788,7 @@ export function openCoachResultsSidebar() {
     // Tab Logic for sidebar
     const tabs = coachResultsSidebar.querySelector('.sidebar-tabs');
     if (tabs) {
-      tabs.querySelectorAll('.sidebar-tab').forEach(tab => {
+      qsa('.sidebar-tab', tabs).forEach(tab => {
         tab.onclick = () => {
           tabs.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
           coachResultsSidebar.querySelectorAll('.sidebar-content').forEach(c => c.style.display = 'none');
@@ -943,20 +944,20 @@ function injectSidebarSettings() {
     if (modalDisp) modalDisp.textContent = getTimingOffset() + 'ms';
   };
 
-  const btnMinus = settingsTab.querySelector('#sidebar-btn-cal-minus');
+  const btnMinus = qs('#sidebar-btn-cal-minus', settingsTab, HTMLButtonElement);
   if (btnMinus) btnMinus.onclick = () => { applyCalibration(-10); updateDisplay(); };
 
-  const btnPlus = settingsTab.querySelector('#sidebar-btn-cal-plus');
+  const btnPlus = qs('#sidebar-btn-cal-plus', settingsTab, HTMLButtonElement);
   if (btnPlus) btnPlus.onclick = () => { applyCalibration(10); updateDisplay(); };
 
-  const btnReset = settingsTab.querySelector('#sidebar-btn-cal-reset');
+  const btnReset = qs('#sidebar-btn-cal-reset', settingsTab, HTMLButtonElement);
   if (btnReset) btnReset.onclick = () => { resetCalibration(); updateDisplay(); };
 
-  const slider = settingsTab.querySelector('#sidebar-clarityThresholdSlider');
+  const slider = qs('#sidebar-clarityThresholdSlider', settingsTab, HTMLInputElement);
   if (slider) {
     slider.value = localStorage.getItem('gp_clarity_threshold') || 0.5;
     slider.oninput = (e) => {
-      const val = parseFloat(e.target.value);
+      const val = parseFloat(targetEl(e, HTMLInputElement).value);
       Bus.emit(BUS_EVENT.SET_ACCENT_SENSITIVITY, { threshold: val });
     };
   }
@@ -1000,7 +1001,7 @@ export async function saveCoachingSession() {
   }
 
   // Visual Feedback immediately
-  const saveBtn = document.getElementById('saveSessionBtn');
+  const saveBtn = byId('saveSessionBtn', HTMLButtonElement);
   if (saveBtn) {
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving...';

@@ -3,6 +3,7 @@ import { setLongPressFired } from '../core/state.js';
 import { isReviewing } from '../features/coaching/coaching-mode.js';
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
+import { qs } from '../core/dom.js';
 
 function allCells(ctx) {
   return Array.from((ctx || activeGrid).cells);
@@ -107,7 +108,7 @@ export function showSelectionMenu(ctx) {
 
     if (window.innerWidth <= MOBILE_MAX_WIDTH) {
       const mt = document.getElementById('measureTools');
-      const panel = document.querySelector('.handpan-panel');
+      const panel = qs('.handpan-panel');
       const slot = document.getElementById('panelControlsSlot');
       if (mt && panel && slot) {
         if (showBar && mt.parentElement !== slot) {

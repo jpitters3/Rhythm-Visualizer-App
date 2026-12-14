@@ -8,12 +8,12 @@ import { supabase } from '../../core/supabase-client.js';
 import { Modal } from '../../ui/modal.js';
 import { courseLink } from './course-links.js';
 import { showToast } from '../../ui/toast.js';
+import { byId } from '../../core/dom.js';
 
 let modal = null;
 let finish = null; // resolves the open offer
 let offer = null;  // { courseId, courseTitle }
 
-const byId = id => document.getElementById(id);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function setBusy(busy) {

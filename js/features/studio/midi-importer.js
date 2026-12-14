@@ -6,9 +6,10 @@ import { alert, prompt } from '../../ui/alert.js';
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser } from '../../core/state.js';
 import { fetchSongs } from './song-library.js';
+import { byId } from '../../core/dom.js';
 
-const midiFileInput = document.getElementById('midiFileInput');
-const importMidiBtn = document.getElementById('importMidiBtn');
+const midiFileInput = byId('midiFileInput', HTMLInputElement);
+const importMidiBtn = byId('importMidiBtn', HTMLButtonElement);
 
 // Initialize Listener
 if (importMidiBtn && midiFileInput) {

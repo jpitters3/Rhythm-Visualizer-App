@@ -2,6 +2,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { metroClick } from '../../engine/noteplayer.js';
 import { currentProfile } from '../../core/profile.js';
 import { confirm } from '../../ui/alert.js';
+import { byId } from '../../core/dom.js';
 
 const SETTINGS_KEY = 'panafide_flash_card_settings';
 const INTERVALS = [3, 5, 10, 15];
@@ -532,9 +533,9 @@ async function renderAdminList() {
 function openTechEditor(card) {
   editingTechId = card?.id ?? null;
   document.getElementById('fcTechEditorTitle').textContent = card ? 'Edit Technique' : 'Add Technique';
-  document.getElementById('fcTechCategory').value = card?.category ?? '';
-  document.getElementById('fcTechName').value = card?.name ?? '';
-  document.getElementById('fcTechEnabled').checked = card ? card.is_default_enabled : true;
+  byId('fcTechCategory', HTMLInputElement).value = card?.category ?? '';
+  byId('fcTechName', HTMLInputElement).value = card?.name ?? '';
+  byId('fcTechEnabled', HTMLInputElement).checked = card ? card.is_default_enabled : true;
   document.getElementById('fcTechDeleteBtn').style.display = card ? '' : 'none';
   techEditorModal.classList.add('open');
   techEditorModal.setAttribute('aria-hidden', 'false');
@@ -548,9 +549,9 @@ function closeTechEditor() {
 }
 
 async function saveTech() {
-  const category = document.getElementById('fcTechCategory').value.trim();
-  const name     = document.getElementById('fcTechName').value.trim();
-  const enabled  = document.getElementById('fcTechEnabled').checked;
+  const category = byId('fcTechCategory', HTMLInputElement).value.trim();
+  const name     = byId('fcTechName', HTMLInputElement).value.trim();
+  const enabled  = byId('fcTechEnabled', HTMLInputElement).checked;
 
   if (!category || !name) {
     document.getElementById(category ? 'fcTechName' : 'fcTechCategory').focus();

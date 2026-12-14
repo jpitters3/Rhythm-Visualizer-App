@@ -7,6 +7,7 @@ import { TransportRegistry } from '../../engine/transport-ui.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { HANDPAN_MAP } from '../handpan/handpanmap.js';
 import { VIDEO_BACKGROUNDS } from './background-list.js';
+import { byId, targetEl } from '../../core/dom.js';
 
 export const PRESENT_KEY = 'groovepan_presentation_mode';
 export const PRESENT_MODE_KEY = 'groovepan_presentation_mode_view';
@@ -238,13 +239,13 @@ export function initPresentation() {
   exitPresent = document.getElementById('exitPresent');
 
   // Mode Selector
-  const modeSelect = document.getElementById('presentModeSelect');
+  const modeSelect = byId('presentModeSelect', HTMLSelectElement);
   if (modeSelect) {
     // Set initial value
     modeSelect.value = localStorage.getItem(PRESENT_MODE_KEY) || 'measure';
 
     modeSelect.addEventListener('change', (e) => {
-      setPresentationMode(e.target.value);
+      setPresentationMode(targetEl(e, HTMLSelectElement).value);
     });
   }
 
@@ -383,12 +384,12 @@ function initDashboard() {
   }
 
   // 2. Pattern & Scale Synchronization
-  const dashPSelect = document.getElementById('dashPatternSelect');
-  const dashSSelect = document.getElementById('dashScaleSelect');
+  const dashPSelect = byId('dashPatternSelect', HTMLSelectElement);
+  const dashSSelect = byId('dashScaleSelect', HTMLSelectElement);
 
   if (dashPSelect) {
     dashPSelect.onchange = () => {
-      const mainPSelect = document.getElementById('patternSelect');
+      const mainPSelect = byId('patternSelect', HTMLSelectElement);
       if (mainPSelect) {
         mainPSelect.value = dashPSelect.value;
         mainPSelect.dispatchEvent(new Event('change'));
@@ -398,7 +399,7 @@ function initDashboard() {
 
   if (dashSSelect) {
     dashSSelect.onchange = () => {
-      const mainSSelect = document.getElementById('scaleSelect');
+      const mainSSelect = byId('scaleSelect', HTMLSelectElement);
       if (mainSSelect) {
         mainSSelect.value = dashSSelect.value;
         mainSSelect.dispatchEvent(new Event('change'));
@@ -429,9 +430,9 @@ function initDashboard() {
       btn.classList.toggle('active', Aesthetics[key]);
 
       if (key === 'comets') {
-        const trailsBtn = document.getElementById('dashTrailsBtn');
+        const trailsBtn = byId('dashTrailsBtn', HTMLButtonElement);
         trailsBtn.disabled = !Aesthetics.comets;
-        const intervalBtn = document.getElementById('dashIntervalBtn');
+        const intervalBtn = byId('dashIntervalBtn', HTMLButtonElement);
         intervalBtn.disabled = !Aesthetics.comets;
       }
 
@@ -454,8 +455,8 @@ function initDashboard() {
   bindAesthetic('dashCometsBtn', 'comets');
 
   // Set initial disabled state for Comets dependent buttons
-  const initTrailsBtn = document.getElementById('dashTrailsBtn');
-  const initIntervalBtn = document.getElementById('dashIntervalBtn');
+  const initTrailsBtn = byId('dashTrailsBtn', HTMLButtonElement);
+  const initIntervalBtn = byId('dashIntervalBtn', HTMLButtonElement);
   if (initTrailsBtn) initTrailsBtn.disabled = !Aesthetics.comets;
   if (initIntervalBtn) initIntervalBtn.disabled = !Aesthetics.comets;
 
@@ -500,7 +501,7 @@ function initDashboard() {
       });
     }
 
-    const worldSelect = document.getElementById('aestheticWorldSelect');
+    const worldSelect = byId('aestheticWorldSelect', HTMLSelectElement);
     if (worldSelect) {
       worldSelect.value = filename || category;
     }
@@ -604,7 +605,7 @@ function initDashboard() {
       });
 
       worldSelect.innerHTML = html;
-      worldSelect.onchange = (e) => setWorld(e.target.value);
+      worldSelect.onchange = (e) => setWorld(targetEl(e, HTMLSelectElement).value);
     }
   }
 
@@ -627,10 +628,10 @@ function initDashboard() {
 }
 
 function syncDashboardSelectors() {
-  const dashPSelect = document.getElementById('dashPatternSelect');
-  const dashSSelect = document.getElementById('dashScaleSelect');
-  const mainPSelect = document.getElementById('patternSelect');
-  const mainSSelect = document.getElementById('scaleSelect');
+  const dashPSelect = byId('dashPatternSelect', HTMLSelectElement);
+  const dashSSelect = byId('dashScaleSelect', HTMLSelectElement);
+  const mainPSelect = byId('patternSelect', HTMLSelectElement);
+  const mainSSelect = byId('scaleSelect', HTMLSelectElement);
 
   if (dashPSelect && mainPSelect) {
     dashPSelect.innerHTML = mainPSelect.innerHTML;

@@ -19,6 +19,7 @@ import { renderThumbnail } from '../../ui/pattern-thumbnail.js';
 import { clearGrid } from '../../engine/notegrid.js';
 import { getLessonOverride, applyLessonOverride, captureLessonBaseline, guardBeforeReplacingGrid, renderLessonSettingsControl } from './lesson-settings.js';
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
+import { qsa, byId, targetEl, closestEl } from '../../core/dom.js';
 
 // ===== SIDEBAR LOGIC (OWNED COURSES) =====
 
@@ -338,7 +339,7 @@ export function renderCourseSidebar(courses) {
   }).join('');
 
   // --- FLIP ANIMATION: PLAY ---
-  const newItems = list.querySelectorAll('.course-item');
+  const newItems = qsa('.course-item', list);
   newItems.forEach(item => {
     const id = item.getAttribute('data-id');
     const oldTop = firstPositions[id];
@@ -380,8 +381,8 @@ export function renderCourseSidebar(courses) {
 }
 
 function applyLessonSearch() {
-  const term = (document.getElementById('courseSearchInput')?.value || '').toLowerCase();
-  document.querySelectorAll('#courseList .lesson-link').forEach(link => {
+  const term = (byId('courseSearchInput', HTMLInputElement)?.value || '').toLowerCase();
+  qsa('#courseList .lesson-link').forEach(link => {
     link.style.display = !term ? '' : link.textContent.toLowerCase().includes(term) ? 'flex' : 'none';
   });
 }
@@ -931,7 +932,7 @@ function flashSaved(btn, html) {
 
 export async function saveLessonDescription(lessonId) {
   const lesson = allLessons.find(l => l.id === lessonId);
-  const editArea = document.getElementById('editLessonDescription');
+  const editArea = byId('editLessonDescription', HTMLTextAreaElement);
   if (!lesson || !editArea) return;
   const description = editArea.value;
   const { error } = await supabase.from('lessons').update({ description }).eq('id', lessonId);
@@ -988,7 +989,7 @@ export async function updateLessonPhrase(lessonId) {
 // ==== EVENT DELEGATION ====
 
 document.body.addEventListener('click', async (e) => {
-  const target = e.target.closest('[data-action]');
+  const target = closestEl(targetEl(e), '[data-action]');
   if (!target) return;
 
   const action = target.dataset.action;
@@ -1107,7 +1108,7 @@ if (sidebarCloseBtn) sidebarCloseBtn.addEventListener('click', closeSidebar);
 const activeLessonHeader = document.getElementById('lessonHeader');
 if (activeLessonHeader) {
   activeLessonHeader.addEventListener('click', (e) => {
-    if (e.target.closest('button')) return; // its buttons act, they don't collapse
+    if (targetEl(e).closest('button')) return; // its buttons act, they don't collapse
     lessonContentExpanded = !lessonContentExpanded;
     applyLessonExpandedState();
   });

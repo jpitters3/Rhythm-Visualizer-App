@@ -25,6 +25,7 @@ import { annotatePlayability } from '../../engine/chord-playability.js';
 import { HistoryManager } from '../../engine/history.js';
 import { releaseOpenPhrase, saveAsNewPhrase } from '../studio/controls.js';
 import { guardBeforeReplacingGrid } from '../courses/lesson-settings.js';
+import { byId, targetEl, qsa, qs } from '../../core/dom.js';
 
 // ── State ──────────────────────────────────────────────────
 let rhythms = [];
@@ -113,8 +114,8 @@ function teleportHandpan(toMethod) {
 
 // ── Scale select sync ──────────────────────────────────────
 function syncMethodScaleSelect() {
-  const source = document.getElementById('scaleSelect');
-  const target = document.getElementById('methodScaleSelect');
+  const source = byId('scaleSelect', HTMLSelectElement);
+  const target = byId('methodScaleSelect', HTMLSelectElement);
   if (!source || !target) return;
 
   // Mirror options
@@ -123,7 +124,7 @@ function syncMethodScaleSelect() {
 }
 
 function onMethodScaleChange(e) {
-  const source = document.getElementById('scaleSelect');
+  const source = byId('scaleSelect', HTMLSelectElement);
   if (source && source.value !== e.target.value) {
     source.value = e.target.value;
     source.dispatchEvent(new Event('change', { bubbles: true }));
@@ -132,7 +133,7 @@ function onMethodScaleChange(e) {
 
 // ── Library phrases ────────────────────────────────────────
 async function loadLibraryPhrases() {
-  const sel = document.getElementById('methodLibrarySelect');
+  const sel = byId('methodLibrarySelect', HTMLSelectElement);
   if (!sel) return;
 
   sel.innerHTML = '<option value="">Loading your library…</option>';
@@ -165,7 +166,7 @@ async function loadLibraryPhrases() {
 
       // Update preview bar for library phrase
       const nameEl = document.getElementById('methodSelectedName');
-      const previewBtn = document.getElementById('methodPreviewSelectedBtn');
+      const previewBtn = byId('methodPreviewSelectedBtn', HTMLButtonElement);
       if (nameEl) nameEl.textContent = p.name;
       if (previewBtn) previewBtn.disabled = false;
 
@@ -236,16 +237,16 @@ function renderCarousel() {
   `).join('');
 
   // Card click → select
-  container.querySelectorAll('.method-rhythm-card').forEach(card => {
+  qsa('.method-rhythm-card', container).forEach(card => {
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.method-preview-btn') || e.target.closest('[data-admin-set]')) return;
+      if (targetEl(e).closest('.method-preview-btn') || targetEl(e).closest('[data-admin-set]')) return;
       const rhythm = rhythms.find(r => r.id === card.dataset.id);
       if (rhythm) selectRhythm(rhythm, card);
     });
   });
 
   // Preview button
-  container.querySelectorAll('.method-preview-btn').forEach(btn => {
+  qsa('.method-preview-btn', container).forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const rhythm = rhythms.find(r => r.id === btn.dataset.id);
@@ -255,7 +256,7 @@ function renderCarousel() {
 
   // Admin: set pattern
   if (isAdmin) {
-    container.querySelectorAll('[data-admin-set]').forEach(btn => {
+    qsa('[data-admin-set]', container).forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         setAdminPattern(btn.dataset.adminSet);
@@ -269,7 +270,7 @@ function selectRhythm(rhythm, cardEl) {
   selectedPatternJson = rhythm.pattern_json ?? null;
 
   // Reset library select
-  const libSel = document.getElementById('methodLibrarySelect');
+  const libSel = byId('methodLibrarySelect', HTMLSelectElement);
   if (libSel) libSel.value = '';
 
   // Update selected state
@@ -278,7 +279,7 @@ function selectRhythm(rhythm, cardEl) {
 
   // Enable preview bar with selected rhythm name
   const nameEl = document.getElementById('methodSelectedName');
-  const previewBtn = document.getElementById('methodPreviewSelectedBtn');
+  const previewBtn = byId('methodPreviewSelectedBtn', HTMLButtonElement);
   if (nameEl) nameEl.textContent = rhythm.name;
   if (previewBtn) previewBtn.disabled = false;
 
@@ -661,7 +662,7 @@ async function previewProgression(resolvedChords, previewBtn, chordBtns) {
 // ── AI Chord Suggestion ────────────────────────────────────
 async function submitAIChordPrompt(userText) {
   const resultEl  = document.getElementById('methodAiResult');
-  const submitBtn = document.getElementById('methodAiSubmit');
+  const submitBtn = byId('methodAiSubmit', HTMLButtonElement);
   if (!resultEl || !submitBtn) return;
 
   if (!canAccess(FEATURE.AI_ASSISTANT)) {
@@ -674,7 +675,7 @@ async function submitAIChordPrompt(userText) {
   resultEl.classList.remove('visible');
   resultEl.innerHTML = '';
 
-  const scaleEl   = document.getElementById('scaleSelect');
+  const scaleEl   = byId('scaleSelect', HTMLSelectElement);
   const scaleName = scaleEl?.options[scaleEl?.selectedIndex]?.text || 'your scale';
 
   // Build the scale degree → note map so the AI knows which Roman numerals are valid
@@ -746,7 +747,7 @@ async function openInStudio() {
   if (!await guardBeforeReplacingGrid('You have unsaved changes. Discard them and open this in the Studio?')) return;
   await releaseOpenPhrase();
 
-  const btn = document.getElementById('methodStudioBtn');
+  const btn = byId('methodStudioBtn', HTMLButtonElement);
   const originalText = btn?.textContent ?? 'Open in Studio →';
   if (btn) btn.disabled = true;
 
@@ -921,7 +922,7 @@ async function generateCompositionPattern() {
     for (const [lbl, pitch] of Object.entries(scale.map)) pitchToLabel[pitch] = lbl;
   }
 
-  const scaleEl    = document.getElementById('scaleSelect');
+  const scaleEl    = byId('scaleSelect', HTMLSelectElement);
   const scaleName  = scaleEl?.options[scaleEl?.selectedIndex]?.text ?? 'Unknown scale';
 
   // Build per-chord lines with the chord array pre-computed
@@ -1000,7 +1001,7 @@ Rules:
 }
 
 function updateStudioBtn() {
-  const btn = document.getElementById('methodStudioBtn');
+  const btn = byId('methodStudioBtn', HTMLButtonElement);
   if (!btn) return;
   btn.disabled = !selectedPatternJson;
   const label = selectedRhythm?.name || 'this phrase';
@@ -1039,7 +1040,7 @@ async function setAdminPattern(rhythmId) {
   if (r) r.pattern_json = pattern;
 
   // Enable the preview button on this card
-  const btn = document.querySelector(`.method-preview-btn[data-id="${rhythmId}"]`);
+  const btn = qs(`.method-preview-btn[data-id="${rhythmId}"]`, document, HTMLButtonElement);
   if (btn) {
     btn.disabled = false;
     btn.classList.remove('disabled');
@@ -1061,7 +1062,7 @@ export function wireMethodEvents() {
 
   // AI submit
   document.getElementById('methodAiSubmit')?.addEventListener('click', () => {
-    const input = document.getElementById('methodAiInput');
+    const input = byId('methodAiInput', HTMLTextAreaElement);
     const text = input?.value?.trim();
     if (text) submitAIChordPrompt(text);
   });
@@ -1069,7 +1070,7 @@ export function wireMethodEvents() {
   document.getElementById('methodAiInput')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      const text = e.target.value.trim();
+      const text = targetEl(e, HTMLTextAreaElement).value.trim();
       if (text) submitAIChordPrompt(text);
     }
   });
@@ -1078,8 +1079,8 @@ export function wireMethodEvents() {
   const aiBlock = document.getElementById('methodAiBlock');
   if (aiBlock && !canAccess(FEATURE.AI_ASSISTANT)) {
     aiBlock.classList.add('locked');
-    document.getElementById('methodAiInput').disabled = true;
-    document.getElementById('methodAiSubmit').disabled = true;
+    byId('methodAiInput', HTMLTextAreaElement).disabled = true;
+    byId('methodAiSubmit', HTMLButtonElement).disabled = true;
 
     aiBlock.addEventListener('click', () => {
       Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.AI_ASSISTANT });

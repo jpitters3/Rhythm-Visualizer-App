@@ -23,6 +23,7 @@ import { navigate } from '../../core/router.js';
 import { currentUser, getSelectedScaleName, isAdminUser } from '../../core/state.js';
 import { loadCalibrationProfile } from '../../audio/transcription.js';
 import { voiceSupported } from '../../audio/voice-listener.js';
+import { byId } from '../../core/dom.js';
 
 const NAMES_KEY = 'gp_listenNoteNames';
 
@@ -148,7 +149,7 @@ function wire() {
 
 // The Studio's own scale list (system scales and the player's custom handpans)
 function syncScaleSelect() {
-  const main = document.getElementById('scaleSelect');
+  const main = byId('scaleSelect', HTMLSelectElement);
   const select = els.view.querySelector('.cl-scale-select');
   if (!main || !select) return;
   if (select.innerHTML !== main.innerHTML) select.innerHTML = main.innerHTML;
@@ -156,7 +157,7 @@ function syncScaleSelect() {
 }
 
 function pickScale(value) {
-  const main = document.getElementById('scaleSelect');
+  const main = byId('scaleSelect', HTMLSelectElement);
   if (!main || main.value === value) return;
   main.value = value;
   main.dispatchEvent(new Event('change')); // handpanmap.js applies it, then SCALE_APPLIED

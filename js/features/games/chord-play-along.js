@@ -15,6 +15,7 @@ import { showToast } from '../../ui/toast.js';
 import { startPitchListening, stopPitchListening, resetPitchHistory } from '../../audio/pitch-detector.js';
 import { AUDIO_DELAY } from '../../core/config.js';
 import { supabase } from '../../core/supabase-client.js';
+import { qs, qsa } from '../../core/dom.js';
 
 const BEATS = 4;
 const SUBDIVISION = 2; // 8th notes — "1&2&" notation, 8 steps per measure
@@ -1120,9 +1121,9 @@ class ChordPlayAlong {
     // arrows (absolutely positioned, overlaid on top); .cpa-carousel-track
     // is the actual scroll-snap container underneath them.
     const track = backdrop.querySelector('.cpa-carousel-track');
-    const dots = backdrop.querySelectorAll('.cpa-carousel-dot');
-    const arrowLeft = backdrop.querySelector('.cpa-carousel-arrow-left');
-    const arrowRight = backdrop.querySelector('.cpa-carousel-arrow-right');
+    const dots = qsa('.cpa-carousel-dot', backdrop);
+    const arrowLeft = qs('.cpa-carousel-arrow-left', backdrop);
+    const arrowRight = qs('.cpa-carousel-arrow-right', backdrop);
     let progressLoaded = false;
     // Dot/arrow state updates on its own — a click already knows exactly
     // which page it's headed to, so it shouldn't wait out the ~300ms

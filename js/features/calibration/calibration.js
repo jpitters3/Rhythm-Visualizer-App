@@ -8,7 +8,7 @@ import { edgeFunctionError } from '../../core/utils.js';
 import { updateNoteMap, withSavedSounds } from '../handpan/note-map.js';
 import { showTonefieldSound, stopTonefieldSound, onSoundAction } from './calibration-sound.js';
 import { drawPerimeterNotes, dragAroundPerimeter, turnAroundPerimeter, moveToOtherSide, freeRimPoint } from './perimeter-arc.js';
-import { show, hide } from '../../core/dom.js';
+import { show, hide, byId, qsa, qs, targetEl, closestEl } from '../../core/dom.js';
 import { trackPointer } from './pointer-drag.js';
 import { addHandles, dragHandle, startNoteGesture, noteSize, clampSize, RATIO_LIMITS } from './calibration-handles.js';
 import { noteLabel, stripNotes, renderStrip as drawStrip, markStripSelection, nextNoteId } from './calibration-strip.js';
@@ -98,7 +98,7 @@ const SIDE_HINTS = {
 
 function updateSideUI() {
   addTonefieldBtn?.setAttribute('aria-haspopup', currentCalibrationSide === 'merged' ? 'menu' : 'false');
-  document.querySelectorAll('#calViewSwitch [data-cal-side]').forEach(btn => {
+  qsa('#calViewSwitch [data-cal-side]').forEach(btn => {
     btn.setAttribute('aria-pressed', String(btn.dataset.calSide === currentCalibrationSide));
   });
   const container = document.getElementById('calCanvasContainer');
@@ -201,7 +201,7 @@ function renderPerimeter() {
   }
   drawing.addEventListener('pointerdown', onArcPointerDown);
   drawing.addEventListener('keydown', onArcKeyDown);
-  if (focusedId) drawing.querySelector(`.cal-arc-label[data-id="${focusedId}"]`)?.focus();
+  if (focusedId) qs(`.cal-arc-label[data-id="${focusedId}"]`, drawing)?.focus();
 }
 
 function onArcPointerDown(e) {
@@ -320,7 +320,6 @@ function onTonefieldPointerDown(e, id) {
   });
 }
 
-const byId = (id) => document.getElementById(id);
 
 // The panel's note settings: a docked column, or on ≤900px a sheet whose
 // pitch/shape part opens from its handle (kept open or shut for the session)
@@ -562,7 +561,7 @@ export function initCalibration() {
   calDoneBtn = document.getElementById('calDoneBtn');
   document.getElementById('calSoundRow')?.addEventListener('click', onSoundAction);
   document.getElementById('calViewSwitch')?.addEventListener('click', (e) => {
-    const side = e.target.closest('[data-cal-side]')?.dataset.calSide;
+    const side = closestEl(targetEl(e), '[data-cal-side]')?.dataset.calSide;
     if (side) setCalibrationSide(side);
   });
 
@@ -576,7 +575,7 @@ export function initCalibration() {
     if (tf) setNoteSide(tf.side === 'bottom' ? 'top' : 'bottom');
   });
   byId('calNoteStrip')?.addEventListener('click', (e) => {
-    const chip = e.target.closest('.cal-chip');
+    const chip = closestEl(targetEl(e), '.cal-chip');
     if (chip) selectTonefield(Number(chip.dataset.id));
   });
 
@@ -604,7 +603,7 @@ export function initCalibration() {
   });
   moreBtn?.addEventListener('click', () => togglePopover(moreBtn, moreMenu));
   addMenu?.addEventListener('click', (e) => {
-    const side = e.target.closest('[data-cal-add]')?.dataset.calAdd;
+    const side = closestEl(targetEl(e), '[data-cal-add]')?.dataset.calAdd;
     if (side) addNote(side);
   });
   calOverlay.addEventListener('keydown', (e) => {
@@ -614,7 +613,7 @@ export function initCalibration() {
     open[0]?.focus();
   });
   document.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.cal-popover-anchor')) closePopovers();
+    if (!targetEl(e).closest('.cal-popover-anchor')) closePopovers();
   });
 
   deleteTonefieldBtn?.addEventListener('click', async () => {

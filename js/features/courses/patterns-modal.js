@@ -15,6 +15,7 @@ import {
 } from './course-marketplace.js';
 import { mountHandpanPreview } from '../handpan/handpan-pattern-preview.js';
 import { SCALES, BASE_PATH } from '../../core/config.js';
+import { qs, byId, targetEl, closestEl } from '../../core/dom.js';
 
 // Hollow (stroke-only) icons for the play/stop button — deliberately not
 // filled shapes, per design direction.
@@ -280,7 +281,7 @@ function buildCard(course, ownedIds, archivedIds, previewByCourse, isAdmin, auto
     const controller = mountHandpanPreview(overlayEl, patternData, { scaleName: course.intended_scale, autoplay });
     activePreviews.push(controller);
 
-    const playBtn = card.querySelector('[data-action="play-preview"]');
+    const playBtn = qs('[data-action="play-preview"]', card);
     playBtn.onclick = (e) => {
       e.stopPropagation();
       const wasPlaying = playBtn.classList.contains('playing');
@@ -305,7 +306,7 @@ function buildCard(course, ownedIds, archivedIds, previewByCourse, isAdmin, auto
       setTimeout(() => playBtn.classList.remove('flash'), 220);
     };
 
-    const myHandpanBtn = card.querySelector('[data-action="toggle-myhandpan"]');
+    const myHandpanBtn = qs('[data-action="toggle-myhandpan"]', card);
     const scaleLabelEl = card.querySelector('[data-scale-label]');
     const imgEl = card.querySelector('[data-preview-img]');
     const intendedScaleLabel = course.intended_scale || Object.keys(SCALES)[0];
@@ -333,7 +334,7 @@ function applyMineMode(cardRef, usingMine) {
 // handpans) rather than rebuilding that list — it's already correctly
 // grouped/labeled by handpanmap.js's renderCustomOptions.
 function syncScaleSelect() {
-  const mainSelect = document.getElementById('scaleSelect');
+  const mainSelect = byId('scaleSelect', HTMLSelectElement);
   if (!mainSelect || !scaleSelectEl) return;
   scaleSelectEl.innerHTML = mainSelect.innerHTML;
   scaleSelectEl.value = mainSelect.value;
@@ -343,7 +344,7 @@ function syncScaleSelect() {
 // system scale name, or a custom handpan's own name (see handpanmap.js's
 // renderCustomOptions) — so read it directly rather than re-deriving it.
 function getCurrentScaleLabel() {
-  const selectEl = document.getElementById('scaleSelect');
+  const selectEl = byId('scaleSelect', HTMLSelectElement);
   const selected = selectEl?.options[selectEl.selectedIndex];
   return selected?.textContent?.trim() || 'My Handpan';
 }
@@ -355,7 +356,7 @@ const DEFAULT_PREVIEW_IMG = `${BASE_PATH}assets/images/handpan-for-groovepan.png
 // handpan's own uploaded photo), so it's simplest to read directly rather
 // than re-deriving which case is active.
 function getCurrentHandpanImageSrc() {
-  return document.getElementById('handpanImg')?.src || null;
+  return byId('handpanImg', HTMLImageElement)?.src || null;
 }
 
 function escapeHtml(str) {
@@ -388,7 +389,7 @@ export function initPatternsModal() {
   closeBtn?.addEventListener('click', closePatternsModal);
 
   scaleSelectEl?.addEventListener('change', () => {
-    const mainSelect = document.getElementById('scaleSelect');
+    const mainSelect = byId('scaleSelect', HTMLSelectElement);
     if (!mainSelect) return;
     mainSelect.value = scaleSelectEl.value;
     mainSelect.dispatchEvent(new Event('change'));
@@ -405,7 +406,7 @@ export function initPatternsModal() {
   });
 
   gridEl.addEventListener('click', async (e) => {
-    const target = e.target.closest('[data-action]');
+    const target = closestEl(targetEl(e), '[data-action]');
     if (!target) return;
 
     const action = target.dataset.action;
@@ -421,7 +422,7 @@ export function initPatternsModal() {
   });
 
   document.body.addEventListener('click', (e) => {
-    const target = e.target.closest('[data-action="open-patterns"]');
+    const target = targetEl(e).closest('[data-action="open-patterns"]');
     if (target) openPatternsModal();
   });
 }

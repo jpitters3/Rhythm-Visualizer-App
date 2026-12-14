@@ -11,6 +11,7 @@ import { TransportRegistry } from './transport-ui.js';
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
 import { trackAppWork } from '../core/app-ready.js';
+import { byId } from '../core/dom.js';
 
 export const STORAGE_KEY = 'groovepan_patterns';
 export const LAST_USED_KEY = 'groovepan_last_pattern';
@@ -36,7 +37,7 @@ export function syncPhraseNameDisplay(name) {
     }
     return;
   }
-  const patternSelect = document.getElementById('patternSelect');
+  const patternSelect = byId('patternSelect', HTMLSelectElement);
   if (name !== undefined && patternSelect) patternSelect.value = name;
   const label = (patternSelect?.value || name) || 'Untitled';
   const ids = ['currentProjectName', 'currentPhraseName', 'gridPhraseName'];
@@ -184,7 +185,7 @@ export function setSavedPatterns(obj) {
 // Let go of the open phrase before replacing the grid with something else, so
 // nothing (auto-save, Save) can write the new content under the old name
 export function detachOpenPhrase() {
-  const patternSelect = document.getElementById('patternSelect');
+  const patternSelect = byId('patternSelect', HTMLSelectElement);
   if (patternSelect) patternSelect.value = '';
   syncPhraseNameDisplay();
 }
@@ -201,14 +202,14 @@ export function showUnsavedPhrase(name) {
 }
 
 export function getSelectedPatternName() {
-  const patternSelect = document.getElementById('patternSelect');
+  const patternSelect = byId('patternSelect', HTMLSelectElement);
   return patternSelect ? (patternSelect.value || '') : '';
 }
 
 export function updatePatternButtons() {
-  const patternSelect = document.getElementById('patternSelect');
-  const renameBtn = document.getElementById('renameBtn');
-  const deleteBtn = document.getElementById('deleteBtn');
+  const patternSelect = byId('patternSelect', HTMLSelectElement);
+  const renameBtn = byId('renameBtn', HTMLButtonElement);
+  const deleteBtn = byId('deleteBtn', HTMLButtonElement);
 
   if (!patternSelect) return;
 
@@ -218,7 +219,7 @@ export function updatePatternButtons() {
 }
 
 export async function refreshPatternSelect(selectedName = '') {
-  const patternSelect = document.getElementById('patternSelect');
+  const patternSelect = byId('patternSelect', HTMLSelectElement);
   if (!patternSelect) return;
 
   try {

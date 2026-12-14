@@ -11,7 +11,7 @@ import { Modal } from '../../ui/modal.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { escapeHtml, extractYouTubeId } from '../../core/utils.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { show, hide, setVisible } from '../../core/dom.js';
+import { show, hide, setVisible, byId } from '../../core/dom.js';
 
 // ===== CONSTANTS =====
 
@@ -341,7 +341,7 @@ function renderDetail() {
 
   // Footer buttons
   const saveBtn = document.getElementById('studentInboxSaveBtn');
-  const submitBtn = document.getElementById('studentInboxSubmitBtn');
+  const submitBtn = byId('studentInboxSubmitBtn', HTMLButtonElement);
   setVisible(saveBtn, !isLocked);
   if (submitBtn) {
     setVisible(submitBtn, !isLocked);
@@ -598,8 +598,8 @@ async function handleSubmit() {
 // ===== SAVE / SUBMIT =====
 
 async function saveResponses(isSubmit) {
-  const saveBtn = document.getElementById('studentInboxSaveBtn');
-  const submitBtn = document.getElementById('studentInboxSubmitBtn');
+  const saveBtn = byId('studentInboxSaveBtn', HTMLButtonElement);
+  const submitBtn = byId('studentInboxSubmitBtn', HTMLButtonElement);
   const statusEl = document.getElementById('studentInboxSaveStatus');
 
   if (saveBtn) saveBtn.disabled = true;

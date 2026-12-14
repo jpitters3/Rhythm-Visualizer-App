@@ -16,6 +16,7 @@
 
 import { activeGrid } from '../../engine/grid-context.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { qsa } from '../../core/dom.js';
 
 const STORAGE_KEY = 'groovepan_zoom_cellsAcross';
 const TARGET_DEFAULT_ACROSS = 8; // "comfortably fit 8 across" on first load
@@ -128,8 +129,8 @@ export function zoomOut(ctx) { stepZoom(ctx, 1); }
 // can safely go before hitting this floor).
 function syncZoomButtonStates(ctx) {
   // Controls tiles and the mobile notation header both carry these
-  const zoomInBtns = document.querySelectorAll('[data-zoom-in]');
-  const zoomOutBtns = document.querySelectorAll('[data-zoom-out]');
+  const zoomInBtns = qsa('[data-zoom-in]', document, HTMLButtonElement);
+  const zoomOutBtns = qsa('[data-zoom-out]', document, HTMLButtonElement);
   if (!zoomInBtns.length && !zoomOutBtns.length) return;
 
   const c = ctx || activeGrid;

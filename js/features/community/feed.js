@@ -6,6 +6,7 @@ import { applyPattern, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { releaseOpenPhrase } from '../studio/controls.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { navigate } from '../../core/router.js';
+import { qsa } from '../../core/dom.js';
 
 // Community Feed Logic
 
@@ -38,7 +39,7 @@ export function initFeed() {
   discussionView = document.getElementById('discussionView');
 
   // Any element with data-action="open-community" navigates to the community route
-  document.querySelectorAll('[data-action="open-community"]').forEach(btn => {
+  qsa('[data-action="open-community"]').forEach(btn => {
     if (!btn.dataset.listenerAttached) {
       btn.addEventListener('click', () => navigate('community'));
       btn.dataset.listenerAttached = 'true';

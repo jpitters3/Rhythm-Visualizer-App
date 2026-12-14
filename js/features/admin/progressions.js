@@ -14,6 +14,7 @@ import { currentUser } from '../../core/state.js';
 import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-crud.js';
 import { SCALES } from '../../core/config.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { qs, targetEl, byId } from '../../core/dom.js';
 
 let progressionsModal = null;
 let allPhraseNames = [];
@@ -26,7 +27,7 @@ export function initProgressions() {
   if (!modalEl || progressionsModal) return;
 
   progressionsModal = new Modal(modalEl);
-  modalEl.querySelector('.close-modal-btn').onclick = () => progressionsModal.close();
+  qs('.close-modal-btn', modalEl).onclick = () => progressionsModal.close();
 
   populateScaleSelect();
 
@@ -35,7 +36,7 @@ export function initProgressions() {
   document.getElementById('progSaveBtn').onclick = saveProgression;
   document.getElementById('progDeleteBtn').onclick = deleteProgression;
   document.getElementById('progGenerateCourseBtn').onclick = generateMiniCourse;
-  document.getElementById('progPhraseSearch').oninput = (e) => renderPhrasePicker(e.target.value);
+  document.getElementById('progPhraseSearch').oninput = (e) => renderPhrasePicker(targetEl(e, HTMLInputElement).value);
 }
 
 export async function openProgressions() {
@@ -71,7 +72,7 @@ function effectivePreviewName() {
 }
 
 function readLevelField() {
-  const raw = document.getElementById('progLevel').value;
+  const raw = byId('progLevel', HTMLInputElement).value;
   return raw ? parseInt(raw, 10) : null;
 }
 
@@ -138,12 +139,12 @@ async function openEditor(progressionId) {
   selectedPhraseNames = [];
   previewPhraseName = null;
 
-  document.getElementById('progName').value = '';
-  document.getElementById('progLevel').value = '';
-  document.getElementById('progScale').selectedIndex = 0;
-  document.getElementById('progCategory').value = '';
-  document.getElementById('progTags').value = '';
-  document.getElementById('progPhraseSearch').value = '';
+  byId('progName', HTMLInputElement).value = '';
+  byId('progLevel', HTMLInputElement).value = '';
+  byId('progScale', HTMLSelectElement).selectedIndex = 0;
+  byId('progCategory', HTMLInputElement).value = '';
+  byId('progTags', HTMLInputElement).value = '';
+  byId('progPhraseSearch', HTMLInputElement).value = '';
   document.getElementById('progGenerateStatus').textContent = '';
   document.getElementById('progDeleteBtn').style.display = progressionId ? '' : 'none';
   document.getElementById('progGenerateCourseBtn').style.display = progressionId ? '' : 'none';
@@ -169,11 +170,11 @@ async function openEditor(progressionId) {
       return;
     }
 
-    document.getElementById('progName').value = progression.name || '';
-    document.getElementById('progLevel').value = progression.level ?? '';
-    document.getElementById('progCategory').value = progression.category || '';
-    document.getElementById('progTags').value = (progression.tags || []).join(', ');
-    const scaleSelectEl = document.getElementById('progScale');
+    byId('progName', HTMLInputElement).value = progression.name || '';
+    byId('progLevel', HTMLInputElement).value = progression.level ?? '';
+    byId('progCategory', HTMLInputElement).value = progression.category || '';
+    byId('progTags', HTMLInputElement).value = (progression.tags || []).join(', ');
+    const scaleSelectEl = byId('progScale', HTMLSelectElement);
     // Falls back to the first option if the saved scale no longer exists
     // (e.g. it was a custom scale from before this was restricted to system scales).
     if (progression.intended_scale && Object.keys(SCALES).includes(progression.intended_scale)) {
@@ -237,7 +238,7 @@ function renderPhrasePicker(searchQuery) {
     starBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       previewPhraseName = name;
-      renderPhrasePicker(document.getElementById('progPhraseSearch').value);
+      renderPhrasePicker(byId('progPhraseSearch', HTMLInputElement).value);
     });
     pickerEl.appendChild(row);
   }
@@ -251,7 +252,7 @@ function togglePhrase(name) {
   } else {
     selectedPhraseNames.push(name);
   }
-  renderPhrasePicker(document.getElementById('progPhraseSearch').value);
+  renderPhrasePicker(byId('progPhraseSearch', HTMLInputElement).value);
 }
 
 // Keeps any course(s) already linked to this progression (via progression_id
@@ -289,16 +290,16 @@ async function syncPreviewLessonForLinkedCourses(progressionId, previewPhraseNam
 }
 
 async function saveProgression() {
-  const name = document.getElementById('progName').value.trim();
+  const name = byId('progName', HTMLInputElement).value.trim();
   if (!name) {
     await alert('Give this progression a name first.');
     return;
   }
 
   const level = readLevelField();
-  const intendedScale = document.getElementById('progScale').value.trim();
-  const category = document.getElementById('progCategory').value.trim();
-  const tags = document.getElementById('progTags').value.split(',').map(t => t.trim()).filter(Boolean);
+  const intendedScale = byId('progScale', HTMLSelectElement).value.trim();
+  const category = byId('progCategory', HTMLInputElement).value.trim();
+  const tags = byId('progTags', HTMLInputElement).value.split(',').map(t => t.trim()).filter(Boolean);
   const previewPhrase = effectivePreviewName();
 
   try {
@@ -374,11 +375,11 @@ async function generateMiniCourse() {
   }
 
   const statusEl = document.getElementById('progGenerateStatus');
-  const name = document.getElementById('progName').value.trim() || 'Untitled Progression';
+  const name = byId('progName', HTMLInputElement).value.trim() || 'Untitled Progression';
   const level = readLevelField();
-  const intendedScale = document.getElementById('progScale').value.trim();
-  const category = document.getElementById('progCategory').value.trim();
-  const tags = document.getElementById('progTags').value.split(',').map(t => t.trim()).filter(Boolean);
+  const intendedScale = byId('progScale', HTMLSelectElement).value.trim();
+  const category = byId('progCategory', HTMLInputElement).value.trim();
+  const tags = byId('progTags', HTMLInputElement).value.split(',').map(t => t.trim()).filter(Boolean);
   const previewPhrase = effectivePreviewName();
   statusEl.textContent = 'Generating…';
 

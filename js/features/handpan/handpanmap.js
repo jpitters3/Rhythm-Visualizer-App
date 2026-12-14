@@ -23,6 +23,7 @@ import { importHandpanFromLink } from './handpan-import.js';
 import { updateNoteMap, withPositions } from './note-map.js';
 import { perimeterArc, perimeterArcRadius, dragAroundPerimeter } from '../calibration/perimeter-arc.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
+import { byId, targetEl, qs, qsa, closestEl } from '../../core/dom.js';
 
 // DOM Elements (previously globals)
 let handpanImg, scaleSelect, scaleStatus, handpanColorSelect, showOctaveCheck, showOctaveRow, ghostBtn, ghostBackBtn, ghostFwdBtn, handpanSection, handpanOverlay;
@@ -626,8 +627,8 @@ function openHandpanForm(data = null) {
     // Create Mode
     editingHandpanId = null;
     document.getElementById('hpCreationTitle').textContent = 'Create New Handpan';
-    document.getElementById('hpBuilderName').value = '';
-    document.getElementById('hpScaleName').value = '';
+    byId('hpBuilderName', HTMLInputElement).value = '';
+    byId('hpScaleName', HTMLInputElement).value = '';
 
     resetFormPhotos();
     document.getElementById('hpTopCurrent').style.display = 'none';
@@ -638,8 +639,8 @@ function openHandpanForm(data = null) {
     // Edit Mode
     editingHandpanId = data.id;
     document.getElementById('hpCreationTitle').textContent = 'Edit Handpan Details';
-    document.getElementById('hpBuilderName').value = data.builder || '';
-    document.getElementById('hpScaleName').value = data.scale_name || '';
+    byId('hpBuilderName', HTMLInputElement).value = data.builder || '';
+    byId('hpScaleName', HTMLInputElement).value = data.scale_name || '';
 
     // Reset file inputs for edit mode
     resetFormPhotos();
@@ -667,7 +668,7 @@ function showFormPhoto(id, url, rotation = 0, caption = 'Current photo. Choose a
 // Preview a newly chosen photo in place of the current one
 ['Top', 'Bottom'].forEach(side => {
   document.getElementById(`hp${side}Image`)?.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
+    const file = targetEl(e, HTMLInputElement).files?.[0];
     if (file) showFormPhoto(`hp${side}Current`, URL.createObjectURL(file), 0, 'New photo, saved when you save.');
   });
 });
@@ -716,8 +717,8 @@ function addFromLinkRow() {
     </div>`;
   row.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const input = row.querySelector('#hpAddLinkInput');
-    const btn = row.querySelector('#hpAddLinkBtn');
+    const input = qs('#hpAddLinkInput', row, HTMLInputElement);
+    const btn = qs('#hpAddLinkBtn', row, HTMLButtonElement);
     btn.disabled = true;
     btn.textContent = 'Adding…';
     try {
@@ -1167,7 +1168,7 @@ function buildPerimeterSvg(perimeterNotes) {
   // Click handler — play note (skip when calibrating; mousedown handles selection)
   svg.addEventListener('click', (e) => {
     if (calibrating) return;
-    const arcNote = e.target.dataset?.note;
+    const arcNote = targetEl(e).dataset?.note;
     if (!arcNote) return;
     playNoteByLabel(arcNote, null);
     highlightHandpan(arcNote, null);
@@ -1205,7 +1206,7 @@ function buildPerimeterSvg(perimeterNotes) {
   // Mousedown — start drag in calibration mode
   svg.addEventListener('mousedown', (e) => {
     if (!calibrating) return;
-    const arcNote = e.target.dataset?.note;
+    const arcNote = targetEl(e).dataset?.note;
     if (!arcNote || !HANDPAN_MAP[arcNote]) return;
     e.preventDefault();
     selectHpDot(arcNote);
@@ -1539,7 +1540,7 @@ export function syncStateFromStorage() {
   currentLabelPref = val;
 
   // Sync the numbers/pitches toggle
-  document.querySelectorAll('#labelModeToggle button').forEach(b => {
+  qsa('#labelModeToggle button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.label === (val === 'Pitches' ? 'Pitches' : 'Numbers')));
   });
 
@@ -1664,8 +1665,8 @@ function setFormPhoto(side, blob) {
 }
 
 function resetFormPhotos() {
-  document.getElementById('hpTopImage').value = '';
-  document.getElementById('hpBottomImage').value = '';
+  byId('hpTopImage', HTMLInputElement).value = '';
+  byId('hpBottomImage', HTMLInputElement).value = '';
   setFormPhoto('top', null);
   setFormPhoto('bottom', null);
 }
@@ -1686,8 +1687,8 @@ async function cropFormPhoto(side, blob, options) {
 
 function attachCreationListeners() {
   saveNewHandpanBtn?.addEventListener('click', async () => {
-    const builder = document.getElementById('hpBuilderName').value.trim();
-    const scaleName = document.getElementById('hpScaleName').value.trim();
+    const builder = byId('hpBuilderName', HTMLInputElement).value.trim();
+    const scaleName = byId('hpScaleName', HTMLInputElement).value.trim();
     // Validation:
     // If creating new (no ID), need Top Image.
     // If editing (has ID), Top Image is optional (keep existing).
@@ -1922,7 +1923,7 @@ export function initHandpanMap() {
 
   handpanOverlayBottom?.addEventListener('mousedown', (e) => {
     if (!calibrating) return;
-    const dot = e.target.closest('.hp-dot');
+    const dot = closestEl(targetEl(e), '.hp-dot');
     if (!dot) return;
     e.preventDefault();
     const note = dot.dataset.note;
@@ -1938,7 +1939,7 @@ export function initHandpanMap() {
 
   handpanOverlay?.addEventListener('mousedown', (e) => {
     if (!calibrating) return;
-    const dot = e.target.closest('.hp-dot');
+    const dot = closestEl(targetEl(e), '.hp-dot');
     if (!dot) return;
     e.preventDefault();
     const note = dot.dataset.note;
@@ -2000,7 +2001,7 @@ export function initHandpanMap() {
 
   handpanOverlay?.addEventListener('touchstart', (e) => {
     if (!calibrating) return;
-    const dot = e.target.closest('.hp-dot');
+    const dot = closestEl(targetEl(e), '.hp-dot');
     if (!dot) return;
     e.preventDefault();
     const note = dot.dataset.note;
@@ -2015,7 +2016,7 @@ export function initHandpanMap() {
 
   handpanOverlayBottom?.addEventListener('touchstart', (e) => {
     if (!calibrating) return;
-    const dot = e.target.closest('.hp-dot');
+    const dot = closestEl(targetEl(e), '.hp-dot');
     if (!dot) return;
     e.preventDefault();
     const note = dot.dataset.note;
@@ -2196,12 +2197,12 @@ export function initHandpanMap() {
   // Set from elsewhere (the profile on sign-in, a song import): applied, not saved back
   Bus.on(BUS_EVENT.SET_LABEL_PREF, (e) => { if (e.detail?.value) applyLabelPref(e.detail.value, false); });
   document.getElementById('labelModeToggle')?.addEventListener('click', (e) => {
-    const val = e.target.closest('button[data-label]')?.dataset.label;
+    const val = closestEl(targetEl(e), 'button[data-label]')?.dataset.label;
     if (val) applyLabelPref(val, true);
   });
 
   const CHORD_SHAPE_KEY = 'handpanChordShapeView';
-  const chordShapeToggle = document.getElementById('chordShapeToggle');
+  const chordShapeToggle = byId('chordShapeToggle', HTMLInputElement);
   if (chordShapeToggle) {
     const savedChordShape = localStorage.getItem(CHORD_SHAPE_KEY) === 'true';
     chordShapeToggle.checked = savedChordShape;
@@ -2394,12 +2395,12 @@ function buildScaleSelect() {
 
 function initCameraUI() {
   const cameraModal = document.getElementById('cameraModal');
-  const video = document.getElementById('cameraVideo');
+  const video = byId('cameraVideo', HTMLVideoElement);
   const shutterBtn = document.getElementById('shutterBtn');
   const closeCameraBtn = document.getElementById('closeCameraBtn');
   const flipCameraBtn = document.getElementById('flipCameraBtn');
 
-  document.querySelectorAll('[data-action="take-photo"]').forEach(btn => {
+  qsa('[data-action="take-photo"]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       currentCaptureType = btn.dataset.type;
@@ -2409,7 +2410,7 @@ function initCameraUI() {
 
   // A picked photo goes straight to the crop screen; cancelling forgets it
   for (const side of ['top', 'bottom']) {
-    const input = document.getElementById(side === 'top' ? 'hpTopImage' : 'hpBottomImage');
+    const input = byId(side === 'top' ? 'hpTopImage' : 'hpBottomImage', HTMLInputElement);
     input?.addEventListener('change', async () => {
       const file = input.files[0];
       if (!file) return;

@@ -74,6 +74,7 @@ import { initMethod, wireMethodEvents } from '../features/method/method.js';
 import { initExercises } from '../features/practice/exercises.js';
 import { initFlashCards } from '../features/practice/technique-flash-cards.js';
 import { trackAppWork } from './app-ready.js';
+import { byId } from './dom.js';
 
 /**
  * Main application initializer
@@ -370,7 +371,7 @@ function safeInit() {
       await refreshPatternSelect();
 
       // Synchronous Pattern Load — skip if a shared pattern was already loaded
-      const patternSelect = document.getElementById('patternSelect');
+      const patternSelect = byId('patternSelect', HTMLSelectElement);
       let selected = (patternSelect) ? patternSelect.value : '';
 
       // If not signed in and there are no saved patterns, do nothing

@@ -8,6 +8,7 @@ import { releaseOpenPhrase, saveAsNewPhrase } from './controls.js';
 import { guardBeforeReplacingGrid } from '../courses/lesson-settings.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
 import { detectBpm } from '../../audio/tempo-detect.js';
+import { targetEl, byId, qsa, closestEl } from '../../core/dom.js';
 
 const BUFSIZE = 2048;
 const buf = new Float32Array(BUFSIZE);
@@ -87,21 +88,21 @@ const timeline      = document.getElementById('frTimeline');
 const timelineOuter = document.getElementById('frTimelineOuter');
 const playhead      = document.getElementById('frPlayhead');
 const recordBtn     = document.getElementById('frRecordBtn');
-const playBtn       = document.getElementById('frPlayBtn');
-const saveBtn       = document.getElementById('frSaveBtn');
-const discardBtn    = document.getElementById('frDiscardBtn');
+const playBtn       = byId('frPlayBtn', HTMLButtonElement);
+const saveBtn       = byId('frSaveBtn', HTMLButtonElement);
+const discardBtn    = byId('frDiscardBtn', HTMLButtonElement);
 const snapBtn           = document.getElementById('frSnapBtn');
-const sendToStudioBtn   = document.getElementById('frSendToStudioBtn');
-const frFileInput       = document.getElementById('frFileInput');
+const sendToStudioBtn   = byId('frSendToStudioBtn', HTMLButtonElement);
+const frFileInput       = byId('frFileInput', HTMLInputElement);
 const frUploadBtn       = document.getElementById('frUploadBtn');
 const frFileNameEl      = document.getElementById('frFileName');
-const nudgeLeftBtn      = document.getElementById('frNudgeLeft');
-const nudgeRightBtn     = document.getElementById('frNudgeRight');
+const nudgeLeftBtn      = byId('frNudgeLeft', HTMLButtonElement);
+const nudgeRightBtn     = byId('frNudgeRight', HTMLButtonElement);
 const savedList         = document.getElementById('frSavedList');
 const backBtn           = document.getElementById('frBackBtn');
 const openBtn           = document.getElementById('freeRecordBtn');
-const frTsBeatsEl       = document.getElementById('frTsBeats');
-const frTsSubEl         = document.getElementById('frTsSub');
+const frTsBeatsEl       = byId('frTsBeats', HTMLSelectElement);
+const frTsSubEl         = byId('frTsSub', HTMLSelectElement);
 const frHandpanSlot     = document.getElementById('frHandpanSlot');
 const handpanWrapEl     = document.getElementById('handpanWrap');
 const handpanOverlayEl  = document.getElementById('handpanOverlay');
@@ -162,7 +163,7 @@ function stopFrMetro() {
 
 // Intercept fr-transport play button before TransportUI handles it
 document.getElementById('frTransport')?.addEventListener('click', e => {
-  const btn = e.target.closest('.t-play-btn');
+  const btn = targetEl(e).closest('.t-play-btn');
   if (!btn) return;
   e.stopImmediatePropagation();
   unlockAudio();
@@ -756,15 +757,15 @@ function loadRecording(rec) {
 }
 
 savedList?.addEventListener('click', e => {
-  if (e.target.closest('[data-action="delete"]')) {
-    const id = e.target.closest('[data-action="delete"]').dataset.id;
+  if (targetEl(e).closest('[data-action="delete"]')) {
+    const id = closestEl(targetEl(e), '[data-action="delete"]').dataset.id;
     const updated = getSaved().filter(r => r.id !== id);
     localStorage.setItem('freeRecordings', JSON.stringify(updated));
     renderSavedList();
     return;
   }
 
-  const playActionBtn = e.target.closest('[data-action="play"]');
+  const playActionBtn = closestEl(targetEl(e), '[data-action="play"]');
   if (playActionBtn) {
     if (isPlaying && activePlayBtn === playActionBtn) { stopPlayback(); return; }
     const rec = getSaved().find(r => r.id === playActionBtn.dataset.id);
@@ -774,7 +775,7 @@ savedList?.addEventListener('click', e => {
     return;
   }
 
-  const row = e.target.closest('.fr-saved-row');
+  const row = closestEl(targetEl(e), '.fr-saved-row');
   if (row) {
     const rec = getSaved().find(r => r.id === row.dataset.id);
     if (rec) loadRecording(rec);
@@ -826,7 +827,7 @@ export function closeFreeRecordView() {
 timeline.addEventListener('click', e => {
   if (wasDragging) { wasDragging = false; return; }
   if (isPlaying || isRecording) return;
-  const cell = e.target.closest('.fr-cell');
+  const cell = closestEl(targetEl(e), '.fr-cell');
   if (!cell) return;
   const id = parseInt(cell.dataset.eventId);
   if (isNaN(id)) return;
@@ -892,20 +893,20 @@ function nudgeSelected(direction) {
 
 view?.addEventListener('pointerdown', e => {
   if (isPlaying || isRecording) return;
-  const isRealCell = !!e.target.closest('.fr-cell:not(.fr-cell-placeholder)');
-  const isOnTimeline = !!e.target.closest('#frTimeline');
-  const isOnActionBar = !!e.target.closest('.fr-action-bar');
+  const isRealCell = !!targetEl(e).closest('.fr-cell:not(.fr-cell-placeholder)');
+  const isOnTimeline = !!targetEl(e).closest('#frTimeline');
+  const isOnActionBar = !!targetEl(e).closest('.fr-action-bar');
   if (!isRealCell && !isOnActionBar && selectedIds.size) {
     selectedIds.clear();
     lastSelectedId = null;
     rerenderCells();
     updateNudgeBtns();
   }
-  if (!isOnTimeline && !e.target.closest('#frHandpanSlot')) clearPlaceholder();
+  if (!isOnTimeline && !targetEl(e).closest('#frHandpanSlot')) clearPlaceholder();
 });
 
 timeline.addEventListener('pointerdown', e => {
-  const cell = e.target.closest('.fr-cell:not(.fr-cell-placeholder)');
+  const cell = closestEl(targetEl(e), '.fr-cell:not(.fr-cell-placeholder)');
   if (!cell) {
     if (!isPlaying && !isRecording) setPlaceholder(clientPosToTime(e.clientX, e.clientY));
     return;
@@ -948,7 +949,7 @@ document.addEventListener('pointermove', e => {
   });
   rerenderCells();
 
-  Array.from(timeline.querySelectorAll('.fr-cell')).forEach(c => {
+  Array.from(qsa('.fr-cell', timeline)).forEach(c => {
     if (dragEventIds.has(parseInt(c.dataset.eventId))) c.classList.add('fr-cell-dragging');
   });
 });
@@ -1202,9 +1203,9 @@ sendToStudioBtn?.addEventListener('click', sendToStudio);
 
 frUploadBtn?.addEventListener('click', () => frFileInput?.click());
 frFileInput?.addEventListener('change', e => {
-  const file = e.target.files[0];
+  const file = targetEl(e, HTMLInputElement).files[0];
   if (file) loadAudioFile(file);
-  e.target.value = '';
+  targetEl(e, HTMLInputElement).value = '';
 });
 frFileNameEl?.addEventListener('click', clearAudioFile);
 
@@ -1252,7 +1253,7 @@ if (typeof ResizeObserver !== 'undefined') {
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'KeyN') return;
   if (!view || view.style.display === 'none' || view.style.display === '') return;
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (targetEl(e).tagName === 'INPUT' || targetEl(e).tagName === 'TEXTAREA') return;
   if (selectedIds.size) snapSelected();
 });
 
@@ -1271,7 +1272,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'Space') return;
   if (!view || view.style.display === 'none' || view.style.display === '') return;
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (targetEl(e).tagName === 'INPUT' || targetEl(e).tagName === 'TEXTAREA') return;
   e.preventDefault();
   e.stopImmediatePropagation();
   if (isPlaying) stopPlayback();

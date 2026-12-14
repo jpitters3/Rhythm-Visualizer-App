@@ -1,5 +1,6 @@
 import { serializePattern, applyPattern } from './pattern-crud.js';
 import { Bus, BUS_EVENT } from '../core/bus.js';
+import { qsa, byId } from '../core/dom.js';
 
 export const HistoryManager = {
   undoStack: [],
@@ -92,9 +93,9 @@ export const HistoryManager = {
   },
 
   updateUI() {
-    const redoBtn = document.getElementById('redoBtn');
+    const redoBtn = byId('redoBtn', HTMLButtonElement);
 
-    document.querySelectorAll('[data-undo]').forEach(b => { b.disabled = this.undoStack.length === 0; });
+    qsa('[data-undo]', document, HTMLButtonElement).forEach(b => { b.disabled = this.undoStack.length === 0; });
     if (redoBtn) redoBtn.disabled = (this.redoStack.length === 0);
   }
 };

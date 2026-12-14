@@ -8,6 +8,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { loadCourseToEdit } from './course-creator.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert } from '../../ui/alert.js';
+import { targetEl, byId } from '../../core/dom.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let allAdminCourses = [];   // Full course list (admin sees everything)
@@ -26,15 +27,15 @@ export async function initCourseCopier() {
   // Search bar — renders rich results panel
   document.getElementById('copierSearch')
     ?.addEventListener('input', (e) => {
-      const term = e.target.value.trim();
+      const term = targetEl(e, HTMLInputElement).value.trim();
       renderSearchResults(term);
     });
 
   // Course selects
   document.getElementById('copierSelectLeft')
-    ?.addEventListener('change', (e) => loadSide('left', e.target.value));
+    ?.addEventListener('change', (e) => loadSide('left', targetEl(e, HTMLSelectElement).value));
   document.getElementById('copierSelectRight')
-    ?.addEventListener('change', (e) => loadSide('right', e.target.value));
+    ?.addEventListener('change', (e) => loadSide('right', targetEl(e, HTMLSelectElement).value));
 
   // Edit Course buttons
   document.getElementById('copierEditLeft')
@@ -49,7 +50,7 @@ export async function initCourseCopier() {
 export async function openCourseCopier() {
   allAdminCourses = await fetchAllCourses();
   populateDropdowns(allAdminCourses);
-  const searchEl = document.getElementById('copierSearch');
+  const searchEl = byId('copierSearch', HTMLInputElement);
   if (searchEl) searchEl.value = '';
   renderSearchResults(''); // clear any previous results
 
@@ -142,12 +143,12 @@ function renderSearchResults(term) {
     titleRow.title = 'Click to load this course';
     titleRow.addEventListener('click', () => {
       // Select in dropdown and load on the left
-      const sel = document.getElementById('copierSelectLeft');
+      const sel = byId('copierSelectLeft', HTMLSelectElement);
       if (sel) {
         // Restore dropdown visibility and select value
         sel.style.display = '';
         panel.style.display = 'none';
-        document.getElementById('copierSearch').value = '';
+        byId('copierSearch', HTMLInputElement).value = '';
         sel.value = course.id;
         loadSide('left', course.id);
         populateDropdowns(allAdminCourses);
@@ -195,7 +196,7 @@ function renderSearchResults(term) {
 
 function populateDropdowns(courses = allAdminCourses) {
   ['Left', 'Right'].forEach(side => {
-    const sel = document.getElementById(`copierSelect${side}`);
+    const sel = byId(`copierSelect${side}`, HTMLSelectElement);
     if (!sel) return;
     const currentVal = sel.value; // preserve current selection if possible
     sel.innerHTML = courses.length === 0

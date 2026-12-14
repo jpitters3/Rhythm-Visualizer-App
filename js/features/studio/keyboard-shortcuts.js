@@ -10,11 +10,12 @@ import { TransportRegistry } from '../../engine/transport-ui.js';
 import { writeToSession, getAutoAdvance } from './compose-mode.js';
 import { Modal } from '../../ui/modal.js';
 import { Sidepanel } from '../../ui/sidepanel.js';
+import { targetEl } from '../../core/dom.js';
 
 export function initShortcuts() {
   document.addEventListener('keydown', (e) => {
-    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+    const tag = (e.target && targetEl(e).tagName) ? targetEl(e).tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || targetEl(e).isContentEditable) return;
 
     // Esc
     if (e.key === 'Escape') {
@@ -186,17 +187,17 @@ export function initShortcuts() {
     // on the beat cells, or on the handpan notes while Auto-advance is on
     let shouldClear = true;
 
-    if (ev.target.closest('.cell')) shouldClear = false;
+    if (targetEl(ev).closest('.cell')) shouldClear = false;
 
     // Compose logic
-    if (getAutoAdvance() && ev.target.closest('.hp-dot')) shouldClear = false;
+    if (getAutoAdvance() && targetEl(ev).closest('.hp-dot')) shouldClear = false;
 
     // Also don't clear if interacting with key UI elements
-    if (ev.target.closest('#aiFab') || ev.target.closest('#aiChatContainer')) shouldClear = false;
-    if (ev.target.closest('.sel-bar')) shouldClear = false; // Add selection bar protection
+    if (targetEl(ev).closest('#aiFab') || targetEl(ev).closest('#aiChatContainer')) shouldClear = false;
+    if (targetEl(ev).closest('.sel-bar')) shouldClear = false; // Add selection bar protection
 
     // Don't clear if clicking transport controls
-    if (ev.target.closest('button')) shouldClear = false;
+    if (targetEl(ev).closest('button')) shouldClear = false;
 
     if (shouldClear) {
       clearRange(activeGrid);

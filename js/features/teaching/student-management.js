@@ -16,6 +16,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { escapeHtml } from '../../core/utils.js';
 import { openAuthModal } from '../../core/auth.js';
 import { viewStudentDashboard } from '../dashboard/dashboard.js';
+import { qsa, byId } from '../../core/dom.js';
 
 const APP_URL = 'https://panafide.com';
 
@@ -467,7 +468,7 @@ async function renderSessions(studentId) {
   `;
 
   // Circle click handlers
-  el.querySelectorAll('.stmgmt-session-circle').forEach(btn => {
+  qsa('.stmgmt-session-circle', el, HTMLButtonElement).forEach(btn => {
     btn.addEventListener('click', async () => {
       const rowId = btn.dataset.id;
       const ci = parseInt(btn.dataset.circle, 10);
@@ -497,8 +498,8 @@ async function renderSessions(studentId) {
 
   // Add group handler
   document.getElementById('stmgmtSessionAddBtn')?.addEventListener('click', async () => {
-    const addBtn = document.getElementById('stmgmtSessionAddBtn');
-    const count = parseInt(document.getElementById('stmgmtSessionCount').value, 10);
+    const addBtn = byId('stmgmtSessionAddBtn', HTMLButtonElement);
+    const count = parseInt(byId('stmgmtSessionCount', HTMLSelectElement).value, 10);
     addBtn.disabled = true;
 
     const { error } = await supabase
@@ -551,7 +552,7 @@ async function openDetail(studentId) {
 }
 
 async function removeStudent(studentId, studentName) {
-  const btn = document.getElementById('stmgmtRemoveBtn');
+  const btn = byId('stmgmtRemoveBtn', HTMLButtonElement);
 
   if (btn.dataset.confirm !== 'true') {
     btn.dataset.confirm = 'true';

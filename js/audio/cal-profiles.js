@@ -4,6 +4,7 @@
 // Activating a profile writes its data into those same keys and signals transcription.js to reload.
 
 import { openAdvancedCalibrationModal } from './transcription.js';
+import { byId, targetEl, closestEl } from '../core/dom.js';
 
 const PROFILES_KEY = 'cal_profiles';
 const ACTIVE_KEY   = 'cal_active_profile';
@@ -171,8 +172,8 @@ function openNameModal(id = null) {
   editingId = id;
   const modal = document.getElementById('cpNameModal');
   const title = document.getElementById('cpNameModalTitle');
-  const micIn = document.getElementById('cpMicInput');
-  const locIn = document.getElementById('cpLocInput');
+  const micIn = byId('cpMicInput', HTMLInputElement);
+  const locIn = byId('cpLocInput', HTMLInputElement);
   if (!modal) return;
 
   if (id) {
@@ -198,8 +199,8 @@ function closeNameModal() {
 }
 
 function confirmNameModal() {
-  const micName  = document.getElementById('cpMicInput').value.trim();
-  const location = document.getElementById('cpLocInput').value.trim();
+  const micName  = byId('cpMicInput', HTMLInputElement).value.trim();
+  const location = byId('cpLocInput', HTMLInputElement).value.trim();
   if (!micName) { document.getElementById('cpMicInput').focus(); return; }
   if (!location) { document.getElementById('cpLocInput').focus(); return; }
 
@@ -233,7 +234,7 @@ export function initCalProfiles() {
   document.getElementById('closeCalProfilesBtn')
     ?.addEventListener('click', closeCalProfilesModal);
   document.getElementById('calProfilesModal')
-    ?.addEventListener('pointerdown', e => { if (e.target.id === 'calProfilesModal') closeCalProfilesModal(); });
+    ?.addEventListener('pointerdown', e => { if (targetEl(e).id === 'calProfilesModal') closeCalProfilesModal(); });
 
   // "Save current settings as profile" button
   document.getElementById('calProfileCreateBtn')
@@ -242,12 +243,12 @@ export function initCalProfiles() {
   // Delegated events on the list
   document.getElementById('calProfilesList')
     ?.addEventListener('click', e => {
-      const id = e.target.closest('[data-id]')?.dataset.id;
+      const id = closestEl(targetEl(e), '[data-id]')?.dataset.id;
       if (!id) return;
-      if (e.target.closest('.cp-use-btn')) {
+      if (targetEl(e).closest('.cp-use-btn')) {
         activateProfile(id);
         renderList();
-      } else if (e.target.closest('.cp-adjust-btn')) {
+      } else if (targetEl(e).closest('.cp-adjust-btn')) {
         // Activate so Advanced Cal reads this profile's data, then open it
         if (id !== getActiveProfileId()) {
           activateProfile(id);
@@ -255,12 +256,12 @@ export function initCalProfiles() {
         }
         closeCalProfilesModal();
         openAdvancedCalibrationModal();
-      } else if (e.target.closest('.cp-rename-btn')) {
+      } else if (targetEl(e).closest('.cp-rename-btn')) {
         openNameModal(id);
-      } else if (e.target.closest('.cp-dup-btn')) {
+      } else if (targetEl(e).closest('.cp-dup-btn')) {
         duplicateProfile(id);
         renderList();
-      } else if (e.target.closest('.cp-del-btn')) {
+      } else if (targetEl(e).closest('.cp-del-btn')) {
         if (window.confirm('Delete this calibration profile?')) {
           deleteProfile(id);
           renderList();
@@ -272,7 +273,7 @@ export function initCalProfiles() {
   document.getElementById('cpNameCancelBtn')?.addEventListener('click', closeNameModal);
   document.getElementById('cpNameSaveBtn')?.addEventListener('click', confirmNameModal);
   document.getElementById('cpNameModal')
-    ?.addEventListener('pointerdown', e => { if (e.target.id === 'cpNameModal') closeNameModal(); });
+    ?.addEventListener('pointerdown', e => { if (targetEl(e).id === 'cpNameModal') closeNameModal(); });
   ['cpMicInput', 'cpLocInput'].forEach(id =>
     document.getElementById(id)?.addEventListener('keydown', e => {
       if (e.key === 'Enter') confirmNameModal();

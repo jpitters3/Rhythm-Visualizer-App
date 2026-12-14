@@ -4,6 +4,7 @@
  */
 import { getBeats, getSubdivision } from './rhythm-core.js';
 import { setGridA, setGridB, setActiveGrid } from '../core/state.js';
+import { byId } from '../core/dom.js';
 
 export function cloneSections(list) {
   return Array.isArray(list) ? list.map(sec => (sec ? { ...sec } : null)) : [];
@@ -81,7 +82,7 @@ export class GridContext {
     this.bpm = bpm;
 
     // Sync UI
-    const bpmInput = document.getElementById(`bpmInput-${this.id}`);
+    const bpmInput = byId(`bpmInput-${this.id}`, HTMLInputElement);
     const bpmVal = document.getElementById(`bpmVal-${this.id}`);
     if (bpmInput) bpmInput.value = bpm;
     if (bpmVal) bpmVal.textContent = bpm;

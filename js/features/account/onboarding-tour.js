@@ -371,19 +371,19 @@ function showStep(index) {
   if (pendingScrollCleanup) { pendingScrollCleanup(); pendingScrollCleanup = null; }
 
   const targetSel = resolveTarget(step);
-  const targetEl = targetSel ? document.querySelector(targetSel) : null;
+  const stepTarget = targetSel ? document.querySelector(targetSel) : null;
 
   // Overlay + ring visibility (geometry is positioned below, once any scroll settles)
-  if (step.clickToAdvance && targetEl) {
+  if (step.clickToAdvance && stepTarget) {
     // Passthrough overlay so the user can actually click the target
     overlayEl.classList.remove('tour-overlay--dim');
     overlayEl.classList.add('tour-overlay--passthrough');
     ringEl.hidden = false;
     // Complete this section's tour when they click the highlighted element
     const handler = () => completeTour();
-    targetEl.addEventListener('click', handler, { once: true });
-    advanceCleanup = () => targetEl.removeEventListener('click', handler);
-  } else if (targetEl) {
+    stepTarget.addEventListener('click', handler, { once: true });
+    advanceCleanup = () => stepTarget.removeEventListener('click', handler);
+  } else if (stepTarget) {
     overlayEl.classList.remove('tour-overlay--dim', 'tour-overlay--passthrough');
     ringEl.hidden = false;
   } else {
@@ -460,14 +460,14 @@ function showStep(index) {
   // that scroll (if any) has actually settled — scrollIntoView({smooth}) has
   // no completion callback, so measuring geometry right away (even a frame
   // later) captures the pre-scroll position and puts both off-target.
-  if (targetEl) {
-    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (stepTarget) {
+    stepTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
     pendingScrollCleanup = afterScrollSettles(() => {
-      if (ringEl && !ringEl.hidden) positionRing(targetEl);
-      positionTooltip(targetEl, step.position);
+      if (ringEl && !ringEl.hidden) positionRing(stepTarget);
+      positionTooltip(stepTarget, step.position);
     });
   } else {
-    positionTooltip(targetEl, step.position);
+    positionTooltip(stepTarget, step.position);
   }
 
   document.getElementById('tourNextBtn')?.addEventListener('click', () => {
@@ -523,7 +523,7 @@ function positionRing(el) {
   });
 }
 
-function positionTooltip(targetEl, position) {
+function positionTooltip(stepTarget, position) {
   const GAP = 18;
   const TW  = 320;
 
@@ -533,11 +533,11 @@ function positionTooltip(targetEl, position) {
     const vh = window.innerHeight;
 
     let top, left;
-    if (!targetEl || position === 'center') {
+    if (!stepTarget || position === 'center') {
       top  = (vh - th) / 2;
       left = (vw - TW) / 2;
     } else {
-      const rect = targetEl.getBoundingClientRect();
+      const rect = stepTarget.getBoundingClientRect();
       if (position === 'bottom') {
         top  = rect.bottom + GAP;
         left = rect.left + rect.width / 2 - TW / 2;

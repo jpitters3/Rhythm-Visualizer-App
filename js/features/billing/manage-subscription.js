@@ -5,6 +5,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
 import { alert } from '../../ui/alert.js';
 import { showToast } from '../../ui/toast.js';
+import { qsa } from '../../core/dom.js';
 
 const LIVE_STATUSES = ['active', 'canceling', 'paused'];
 
@@ -25,11 +26,11 @@ export function initManageSubscription() {
   document.getElementById('closeManageSubBtn')?.addEventListener('click', () => panel.close());
   document.querySelectorAll('[data-open-manage-sub]').forEach(btn =>
     btn.addEventListener('click', openManageSubscription));
-  modalEl.querySelectorAll('[data-sub-view-open]').forEach(btn =>
+  qsa('[data-sub-view-open]', modalEl).forEach(btn =>
     btn.addEventListener('click', () => showView(btn.dataset.subViewOpen)));
-  modalEl.querySelectorAll('[data-sub-action]').forEach(btn =>
+  qsa('[data-sub-action]', modalEl).forEach(btn =>
     btn.addEventListener('click', () => runAction(btn.dataset.subAction, btn)));
-  modalEl.querySelectorAll('[data-pause-months]').forEach(btn =>
+  qsa('[data-pause-months]', modalEl).forEach(btn =>
     btn.addEventListener('click', () => selectPauseMonths(Number(btn.dataset.pauseMonths))));
 
   Bus.on(BUS_EVENT.SHOW_MANAGE_SUBSCRIPTION, openManageSubscription);

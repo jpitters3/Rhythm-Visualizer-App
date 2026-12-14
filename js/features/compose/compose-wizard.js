@@ -11,6 +11,7 @@ import { saveAudioClip, getAudioClip, deleteAudioClip, getAllCompositionsLocal, 
 import { startRawAudioRecording, stopRawAudioRecording } from '../../audio/audio-recorder.js';
 import { compositionManager } from './composition-manager.js';
 import { alert } from '../../ui/alert.js';
+import { qsa, targetEl, byId } from '../../core/dom.js';
 
 let wizardState = {
   currentStep: 1,
@@ -431,7 +432,7 @@ async function showLoadCompositionModal() {
 
   document.getElementById('cw-load-cancel').onclick = () => cwLoadPanel.close();
 
-  const items = modalOverlay.querySelectorAll('.cw-load-item');
+  const items = qsa('.cw-load-item', modalOverlay);
   items.forEach(item => {
     item.onmouseenter = () => item.style.background = 'rgba(255,255,255,0.05)';
     item.onmouseleave = () => item.style.background = 'transparent';
@@ -544,13 +545,13 @@ async function renderArrangeView() {
     saveBtn.textContent = 'Saving...';
 
     // Go track by track and extract clip offsets
-    const tracks = arrangeContainer.querySelectorAll('.cw-arrange-track');
+    const tracks = qsa('.cw-arrange-track', arrangeContainer);
     tracks.forEach((track, idx) => {
       // Find matching step index
       const stepIndex = parseInt(track.dataset.stepIndex, 10);
       if (isNaN(stepIndex) || !comp.steps[stepIndex]) return;
 
-      const clips = track.querySelectorAll('.cw-arrange-clip');
+      const clips = qsa('.cw-arrange-clip', track);
       const positions = Array.from(clips).map(clip => parseInt(clip.style.left || '0', 10));
 
       comp.steps[stepIndex].arrangement = positions;
@@ -574,8 +575,8 @@ async function renderArrangeView() {
   let initialLeft = 0;
 
   arrangeContainer.onmousedown = (e) => {
-    const clip = e.target.closest('.cw-arrange-clip');
-    if (clip && !e.target.closest('.cw-duplicate-btn')) {
+    const clip = targetEl(e).closest('.cw-arrange-clip');
+    if (clip && !targetEl(e).closest('.cw-duplicate-btn')) {
       draggingClip = clip;
       startX = e.clientX;
       initialLeft = parseInt(draggingClip.style.left || '0', 10);
@@ -964,7 +965,7 @@ function renderStep4() {
  * @returns 
  */
 function bindNextButtonToGrid() {
-  const btn = document.getElementById(`cw-step-next`);
+  const btn = byId(`cw-step-next`, HTMLButtonElement);
   if (!btn) return;
 
   btn.disabled = true;

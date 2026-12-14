@@ -23,6 +23,7 @@
 //     below clears its inline styles so that CSS takes back over.
 
 import { Bus, BUS_EVENT } from '../core/bus.js';
+import { byId, qs } from '../core/dom.js';
 
 const MOBILE_QUERY = '(max-width: 900px)';
 const MIN_PANEL_HEIGHT = 160; // matches .handpan-panel's min-height in CSS
@@ -39,12 +40,12 @@ const MIN_PAN_WIDTH = 180;
 
 export function initPanelResize() {
   const handle = document.getElementById('panelResizeHandle');
-  const panel = document.querySelector('.handpan-panel');
+  const panel = qs('.handpan-panel');
   const main = document.getElementById('main');
   const left = main?.querySelector(':scope > .left'); // not the first .left on the page
   const measuresEl = document.getElementById('measures');
   const wrap = document.getElementById('handpanWrap');
-  const img = document.getElementById('handpanImg');
+  const img = byId('handpanImg', HTMLImageElement);
   if (!handle || !panel || !main || !wrap) return;
 
   const mq = window.matchMedia(MOBILE_QUERY);

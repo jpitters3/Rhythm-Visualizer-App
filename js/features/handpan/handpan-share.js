@@ -8,6 +8,7 @@ import { Modal } from '../../ui/modal.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
 import { useThumbnail } from './handpan-photo.js';
+import { qs, qsa, targetEl } from '../../core/dom.js';
 
 const TAP_LABELS = ['T_R', 'T_L', 'S_R', 'S_L'];
 const COPY_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -84,8 +85,8 @@ function renderShareBody(state, save) {
         <button type="button" class="secondary-btn" data-close>Cancel</button>
         <button type="button" class="primary-btn active" id="hpShareCreateBtn">Create link</button>
       </div>`;
-    body.querySelector('#hpShareCreateBtn').onclick = async () => {
-      const ok = await save(startSharingFields(body.querySelector('#hpShareSounds')?.checked));
+    qs('#hpShareCreateBtn', body, HTMLButtonElement).onclick = async () => {
+      const ok = await save(startSharingFields(qs('#hpShareSounds', body, HTMLInputElement)?.checked));
       if (ok) {
         renderShareBody(state, save);
         navigator.clipboard?.writeText(handpanShareUrl(state.share_token)).catch(() => {});
@@ -105,14 +106,14 @@ function renderShareBody(state, save) {
         <button type="button" class="secondary-btn danger-text" id="hpShareStopBtn">Stop sharing</button>
         <button type="button" class="primary-btn active" data-close>Done</button>
       </div>`;
-    const input = body.querySelector('#hpShareLinkInput');
+    const input = qs('#hpShareLinkInput', body, HTMLInputElement);
     input.onfocus = () => input.select();
-    body.querySelector('#hpShareCopyBtn').onclick = (e) => {
+    qs('#hpShareCopyBtn', body, HTMLButtonElement).onclick = (e) => {
       navigator.clipboard?.writeText(input.value).catch(() => {});
       e.currentTarget.classList.add('copied');
     };
-    body.querySelector('#hpShareSounds').onchange = (e) => save({ is_audio_shared: e.target.checked });
-    body.querySelector('#hpShareStopBtn').onclick = async () => {
+    qs('#hpShareSounds', body, HTMLInputElement).onchange = (e) => save({ is_audio_shared: targetEl(e, HTMLInputElement).checked });
+    qs('#hpShareStopBtn', body, HTMLButtonElement).onclick = async () => {
       const warning = added
         ? `${added} ${added === 1 ? 'person has' : 'people have'} already added this handpan. They keep their copies.\n\nThe link will stop working.`
         : 'The link will stop working.';
@@ -120,7 +121,7 @@ function renderShareBody(state, save) {
       if (await save({ share_token: null, shared_at: null, is_scale_shared: false })) renderShareBody(state, save);
     };
   }
-  body.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => shareModal.close(); });
+  qsa('[data-close]', body).forEach(b => { b.onclick = () => shareModal.close(); });
 }
 
 // ── Anyone: preview from a link ────────────────────────────────────────────
@@ -179,8 +180,8 @@ export async function showSharedHandpanPreview(token, { onAdd, onUseOwn } = {}) 
       <button type="button" class="secondary-btn" data-close>Not now</button>
       <button type="button" class="primary-btn active" id="sharedHpAddBtn">${hp.is_own ? 'Use it' : 'Add to my handpans'}</button>
     </div>`;
-  body.querySelector('[data-close]').onclick = () => previewModal.close();
-  const addBtn = body.querySelector('#sharedHpAddBtn');
+  qs('[data-close]', body).onclick = () => previewModal.close();
+  const addBtn = qs('#sharedHpAddBtn', body, HTMLButtonElement);
   addBtn.onclick = async () => {
     addBtn.disabled = true;
     try {

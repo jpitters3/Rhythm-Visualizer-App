@@ -2,17 +2,17 @@ import { activeGrid } from '../../engine/grid-context.js';
 import { cells, setInnerLabel, clearSelection } from '../../engine/notegrid.js';
 import { alert } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
+import { byId } from '../../core/dom.js';
 
-const groovePanel = new Modal(document.getElementById('grooveModal'));
-const byId = (id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+const groovePanel = new Modal(byId('grooveModal'));
 const grooveBtn = byId('grooveBtn');
 const grooveCancel = byId('grooveCancel');
 const grooveGo = byId('grooveGo');
 const grooveHint = byId('grooveHint');
-const dingCount = byId('dingCount');
-const takCount = byId('takCount');
-const slapCount = byId('slapCount');
-const complexitySelect = /** @type {HTMLSelectElement} */ (document.getElementById('complexitySelect'));
+const dingCount = byId('dingCount', HTMLInputElement);
+const takCount = byId('takCount', HTMLInputElement);
+const slapCount = byId('slapCount', HTMLInputElement);
+const complexitySelect = byId('complexitySelect', HTMLSelectElement);
 
 // HELPER FUNTIONS
 

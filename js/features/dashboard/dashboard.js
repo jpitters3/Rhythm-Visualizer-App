@@ -8,6 +8,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { startTour, TOUR_KEY } from '../account/onboarding-tour.js';
 import { togglePracticeSidebar } from '../practice/practice.js';
 import { refreshRemindersButton } from '../account/practice-reminders.js';
+import { byId, qsa } from '../../core/dom.js';
 
 // ── Module state ──────────────────────────────────────────────────────────────
 
@@ -339,8 +340,8 @@ function renderGoals(goals) {
   }
 
   // Pre-fill modal inputs
-  const dreamInput = document.getElementById('dashDreamGoalInput');
-  const shortInput = document.getElementById('dashShortGoalInput');
+  const dreamInput = byId('dashDreamGoalInput', HTMLTextAreaElement);
+  const shortInput = byId('dashShortGoalInput', HTMLTextAreaElement);
   if (dreamInput) dreamInput.value = dream;
   if (shortInput) shortInput.value = shortTerm;
 }
@@ -393,7 +394,7 @@ async function renderCourses(courseIds) {
     </div>`
   ).join('');
 
-  el.querySelectorAll('.dash-list-item').forEach(row => {
+  qsa('.dash-list-item', el).forEach(row => {
     row.addEventListener('click', async () => {
       const { openSidebar, setActiveCourse } = await import('../courses/courses.js');
       openSidebar();
@@ -415,8 +416,8 @@ function closeGoalsModal() {
 async function saveGoals() {
   if (!currentUser) return;
 
-  const dreamGoal = document.getElementById('dashDreamGoalInput')?.value.trim() ?? '';
-  const shortGoal = document.getElementById('dashShortGoalInput')?.value.trim() ?? '';
+  const dreamGoal = byId('dashDreamGoalInput', HTMLTextAreaElement)?.value.trim() ?? '';
+  const shortGoal = byId('dashShortGoalInput', HTMLTextAreaElement)?.value.trim() ?? '';
   const saveBtn = document.getElementById('dashGoalsSaveBtn');
   if (saveBtn) saveBtn.textContent = 'Saving…';
 

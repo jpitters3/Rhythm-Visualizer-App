@@ -2,6 +2,7 @@
 import { Modal } from '../../ui/modal.js';
 import { FREE_LIMIT, activeTierRank } from '../../core/gated-feature.js';
 import { hasStripeSubscription } from './manage-subscription.js';
+import { qsa } from '../../core/dom.js';
 
 const YES = true;
 const NO = false;
@@ -50,7 +51,7 @@ export function initPlans({ onUpgrade }) {
     btn.addEventListener('click', openPlansModal));
 
   let interval = 'month';
-  plansModal.querySelectorAll('[data-plan-interval]').forEach(btn => btn.addEventListener('click', () => {
+  qsa('[data-plan-interval]', plansModal).forEach(btn => btn.addEventListener('click', () => {
     interval = btn.dataset.planInterval;
     plansModal.querySelectorAll('[data-plan-interval]').forEach(b =>
       b.setAttribute('aria-pressed', String(b === btn)));

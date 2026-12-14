@@ -5,10 +5,11 @@ import { getProfileById } from '../../core/profile.js';
 import { saveCurrentPatternAs } from './controls.js';
 import { serializePattern, applyPattern, updatePatternButtons, getSelectedPatternName, setPhraseNameOverride } from '../../engine/pattern-crud.js';
 import { clearSelection } from '../../engine/notegrid.js';
+import { byId } from '../../core/dom.js';
 
 const shareBtn = document.getElementById('shareBtn');
-const renameBtn = document.getElementById('renameBtn');
-const deleteBtn = document.getElementById('deleteBtn');
+const renameBtn = byId('renameBtn', HTMLButtonElement);
+const deleteBtn = byId('deleteBtn', HTMLButtonElement);
 
 export function genShareId(len = 10) {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -20,7 +21,7 @@ export function genShareId(len = 10) {
 export function showShareLinkModal(url, { isPublic, onPublish } = {}) {
   return new Promise(resolve => {
     const modal     = document.getElementById('shareLinkModal');
-    const input     = document.getElementById('shareLinkInput');
+    const input     = byId('shareLinkInput', HTMLInputElement);
     const copyBtn   = document.getElementById('shareLinkCopyBtn');
     const closeBtn  = document.getElementById('shareLinkCloseBtn');
     const publishBtn = document.getElementById('shareLinkPublishBtn');

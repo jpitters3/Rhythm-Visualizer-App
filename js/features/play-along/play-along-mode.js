@@ -10,7 +10,7 @@ import { getEffectiveHand } from '../../engine/notegrid.js';
 import { resolveTakSlapNote } from '../handpan/handpanmap.js';
 import { borrowPan, keepPerimeterFace, measurePanBoxes, tonefieldScreenPos } from '../handpan/pinned-pan.js';
 import { stepNotes, soundKind, chipText, countFor, chordName } from './play-along-model.js';
-import { show, hide } from '../../core/dom.js';
+import { show, hide, qsa, byId } from '../../core/dom.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
@@ -142,7 +142,7 @@ function ensureDom() {
   overlayEl.querySelector('#playAlongExit').addEventListener('click', closePlayAlong);
   playBtn.addEventListener('click', togglePlayback);
 
-  overlayEl.querySelectorAll('[data-tempo-step]').forEach(btn => {
+  qsa('[data-tempo-step]', overlayEl).forEach(btn => {
     btn.addEventListener('click', () => setTempo(shownBpm() + Number(btn.dataset.tempoStep) * BPM_STEP));
   });
   tempoEl.addEventListener('change', () => setTempo(Number(tempoEl.value)));
@@ -399,7 +399,7 @@ function setTempo(bpm) {
     resumeAfterTempo = true;
   }
   gridA.bpm = clamped * meter().sub / (gridA.subdivision || 1);
-  const studioInput = document.getElementById('bpmInput-A');
+  const studioInput = byId('bpmInput-A', HTMLInputElement);
   if (studioInput) studioInput.value = gridA.bpm;
   TransportRegistry.updateAll(gridA);
   tempoEl.value = clamped;

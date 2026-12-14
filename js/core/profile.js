@@ -5,6 +5,7 @@ import { renderAllMeasures } from '../engine/notegrid.js';
 import { Bus, BUS_EVENT } from './bus.js';
 import { setAccentPreset } from './brand.js';
 import { trackAppWork } from './app-ready.js';
+import { byId } from './dom.js';
 
 // ===== USER PROFILES =====
 // Handles fetching, updating, and caching user profiles
@@ -231,14 +232,14 @@ export async function getProfileById(userId) {
 
 const profileModal = document.getElementById('profileModal');
 const profilePanel = new Modal(profileModal);
-const profileUsernameInput = document.getElementById('profileUsername');
-const profileFirstNameInput = document.getElementById('profileFirstName');
-const profileLastNameInput = document.getElementById('profileLastName');
-const profileBioInput = document.getElementById('profileBio');
+const profileUsernameInput = byId('profileUsername', HTMLInputElement);
+const profileFirstNameInput = byId('profileFirstName', HTMLInputElement);
+const profileLastNameInput = byId('profileLastName', HTMLInputElement);
+const profileBioInput = byId('profileBio', HTMLTextAreaElement);
 const profileError = document.getElementById('profileError');
 const openProfileBtn = document.getElementById('openProfileBtn');
 const closeProfileBtn = document.getElementById('closeProfileBtn');
-const saveProfileBtn = document.getElementById('saveProfileBtn');
+const saveProfileBtn = byId('saveProfileBtn', HTMLButtonElement);
 
 async function showError(msg) {
   if (profileError) {
@@ -364,7 +365,7 @@ export function initSubscriptionBanner(profile) {
   const btn          = document.getElementById('subscriptionBannerBtn');
   const closeBtn     = document.getElementById('subscriptionBannerCloseBtn');
   const dismissLabel = document.getElementById('subscriptionBannerDismissLabel');
-  const dismissCheck = document.getElementById('subscriptionBannerDismiss');
+  const dismissCheck = byId('subscriptionBannerDismiss', HTMLInputElement);
   if (!banner || !title || !sub || !btn) return;
 
   const tier      = profile?.subscription_tier;

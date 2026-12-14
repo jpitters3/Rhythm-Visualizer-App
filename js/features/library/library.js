@@ -10,6 +10,7 @@ import { startRawAudioRecording, stopRawAudioRecording } from '../../audio/audio
 import { uploadClip, clipTitle, clipSignedUrl } from './clips.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { renderThumbnail } from '../../ui/pattern-thumbnail.js';
+import { qsa, byId, qs, targetEl } from '../../core/dom.js';
 
 let currentTab = 'phrases';
 let sortAscending = false;
@@ -40,13 +41,13 @@ export function initLibrary() {
     if (e.detail.route === 'library') renderLibrary();
   });
 
-  document.querySelectorAll('.library-tab').forEach(btn => {
+  qsa('.library-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       currentTab = btn.dataset.tab;
       currentFolderId = null;
       currentFolderName = null;
       searchQuery = '';
-      const searchEl = document.getElementById('librarySearch');
+      const searchEl = byId('librarySearch', HTMLInputElement);
       if (searchEl) searchEl.value = '';
       document.querySelectorAll('.library-tab').forEach(b =>
         b.classList.toggle('active', b === btn)
@@ -57,13 +58,13 @@ export function initLibrary() {
 
   // Another view asks for a tab, e.g. Chord listen's "Open Clips"
   Bus.on(BUS_EVENT.OPEN_LIBRARY_TAB, (e) => {
-    document.querySelector(`.library-tab[data-tab="${e.detail?.tab}"]`)?.click();
+    qs(`.library-tab[data-tab="${e.detail?.tab}"]`)?.click();
   });
 
   document.getElementById('librarySearch')?.addEventListener('input', (e) => {
     clearTimeout(searchDebounce);
     searchDebounce = setTimeout(() => {
-      searchQuery = e.target.value.trim();
+      searchQuery = targetEl(e, HTMLInputElement).value.trim();
       renderLibrary();
     }, 250);
   });
@@ -86,8 +87,8 @@ export function initLibrary() {
   document.addEventListener('click', (e) => {
     if (
       contextMenuEl &&
-      !e.target.closest('#libContextMenu') &&
-      !e.target.closest('.lib-menu-btn')
+      !targetEl(e).closest('#libContextMenu') &&
+      !targetEl(e).closest('.lib-menu-btn')
     ) {
       hideContextMenu();
     }
@@ -244,7 +245,7 @@ async function renderLibrary() {
   const hideFolderBtn = currentTab === 'archive' || currentTab === 'shared' || currentTab === 'clips';
   if (newFolderBtn) newFolderBtn.style.visibility = hideFolderBtn ? 'hidden' : '';
 
-  const searchRow = document.querySelector('.library-search-row');
+  const searchRow = qs('.library-search-row');
   if (searchRow) searchRow.style.visibility = (currentTab === 'archive' || currentTab === 'clips') ? 'hidden' : '';
 
   // Breadcrumb
@@ -699,7 +700,7 @@ function buildFolderCard(folder, itemCount, tab) {
   `;
 
   card.addEventListener('click', (e) => {
-    if (e.target.closest('.lib-menu-btn')) return;
+    if (targetEl(e).closest('.lib-menu-btn')) return;
     currentFolderId = folder.id;
     currentFolderName = folder.name;
     renderLibrary();
@@ -783,7 +784,7 @@ function buildCard({ title, date, patternData, onClick, dragPayload, menuItems =
 
   if (onClick) {
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.lib-menu-btn')) return;
+      if (targetEl(e).closest('.lib-menu-btn')) return;
       onClick();
     });
     card.style.cursor = 'pointer';

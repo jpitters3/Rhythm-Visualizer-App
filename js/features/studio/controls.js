@@ -25,6 +25,7 @@ import { Modal } from '../../ui/modal.js';
 import { escapeHtml } from '../../core/utils.js';
 import { showProcess } from '../../ui/process-status.js';
 import { autoSaveHandles, flushAutoSave } from '../../engine/autosave.js';
+import { byId, qsa, targetEl } from '../../core/dom.js';
 
 // Global references assigned in initControls
 let patternSelect, handBtn, presentBtn, exitPresent, micBtn, saveBtn, renameBtn, deleteBtn, exportBtn, navDashboardBtn, importBtn, loadBtn;
@@ -62,7 +63,7 @@ function setupDropdown(btn, menu) {
 
 function setupGridControls(ctx) {
   const pBtn = document.getElementById(`playBtn-${ctx.id}`);
-  const bInput = document.getElementById(`bpm-${ctx.id}`);
+  const bInput = byId(`bpm-${ctx.id}`, HTMLInputElement);
   const bVal = document.getElementById(`bpmVal-${ctx.id}`);
   const mBtn = document.getElementById(`muteBtn-${ctx.id}`);
 
@@ -466,7 +467,7 @@ async function showOpenPhraseModal() {
   overlayEl.querySelector('.close-modal-btn')?.addEventListener('click', () => modal.close(), { once: true });
 
   const listEl = document.getElementById('phraseList');
-  const searchInput = document.getElementById('phraseSearchInput');
+  const searchInput = byId('phraseSearchInput', HTMLInputElement);
   if (searchInput) searchInput.value = '';
 
   const createBtn = document.getElementById('openPhraseCreateBtn');
@@ -683,7 +684,7 @@ export function initControls() {
 
   // Light/dark toggles (controls bar, account menu); same storage as Account Settings' switch.
   // Icon and label name the mode each one switches to.
-  const themeToggles = document.querySelectorAll('[data-theme-toggle]');
+  const themeToggles = qsa('[data-theme-toggle]');
   if (themeToggles.length) {
     const syncThemeToggles = () => {
       const dark = document.body.classList.contains('dark');
@@ -797,8 +798,8 @@ export function initControls() {
     if (
       phraseContextMenuEl &&
       phraseContextMenuEl.classList.contains('open') &&
-      !e.target.closest('#gridPhraseContextMenu') &&
-      !e.target.closest('#gridPhraseNameBtn')
+      !targetEl(e).closest('#gridPhraseContextMenu') &&
+      !targetEl(e).closest('#gridPhraseNameBtn')
     ) {
       hidePhraseContextMenu();
     }
@@ -992,8 +993,8 @@ export function initControls() {
 
   // 8. Transports Logic
   const setupAllTransports = () => {
-    const containers = document.querySelectorAll('.transport-container');
-    const template = document.getElementById('transport-template');
+    const containers = qsa('.transport-container');
+    const template = byId('transport-template', HTMLTemplateElement);
     if (!template) return;
     containers.forEach(container => {
       if (container.querySelector('.t-play-btn')) return;

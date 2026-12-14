@@ -8,6 +8,7 @@ import { alert, confirm, prompt } from '../../ui/alert.js';
 import { showToast } from '../../ui/toast.js';
 import { uploadFileWithProgress } from '../../core/storage-upload.js';
 import { playSuccessChime, warmAudioContext } from '../../audio/ui-sound.js';
+import { targetEl, byId, qs } from '../../core/dom.js';
 
 /**
  * Community Posts (Discussion)
@@ -63,63 +64,63 @@ function setupCommunityEventListeners() {
   // Global Event Delegation for Dynamic Content
   document.body.addEventListener('click', async (e) => {
     // 1. Media Upload Triggers
-    if (e.target.matches('[data-action="upload-media"]')) {
-      const type = e.target.dataset.type;
+    if (targetEl(e).matches('[data-action="upload-media"]')) {
+      const type = targetEl(e).dataset.type;
       triggerMediaUpload(type);
       return;
     }
 
     // 2. Attach Current Pattern
-    if (e.target.matches('[data-action="attach-pattern"]')) {
+    if (targetEl(e).matches('[data-action="attach-pattern"]')) {
       attachCurrentPattern();
       return;
     }
 
     // 3. Delete Post
-    if (e.target.matches('[data-action="delete-post"]')) {
-      const id = e.target.dataset.id;
+    if (targetEl(e).matches('[data-action="delete-post"]')) {
+      const id = targetEl(e).dataset.id;
       deletePost(id, e.target);
       return;
     }
 
     // 4. Like Post
-    if (e.target.matches('[data-action="like-post"]')) {
-      const id = e.target.dataset.id;
+    if (targetEl(e).matches('[data-action="like-post"]')) {
+      const id = targetEl(e).dataset.id;
       togglePostLike(id, e.target);
       return;
     }
 
     // 5. Toggle Comments
-    if (e.target.matches('[data-action="toggle-comments"]')) {
-      const id = e.target.dataset.id;
+    if (targetEl(e).matches('[data-action="toggle-comments"]')) {
+      const id = targetEl(e).dataset.id;
       toggleComments(id);
       return;
     }
 
     // 6. Submit Comment
-    if (e.target.matches('[data-action="submit-comment"]')) {
-      const id = e.target.dataset.id;
+    if (targetEl(e).matches('[data-action="submit-comment"]')) {
+      const id = targetEl(e).dataset.id;
       submitComment(id);
       return;
     }
 
     // 7. Clear Attachment
-    if (e.target.matches('[data-action="clear-attachment"]')) {
+    if (targetEl(e).matches('[data-action="clear-attachment"]')) {
       clearDraftAttachment();
       return;
     }
 
     // 8. Retry a failed background post
-    if (e.target.matches('[data-action="retry-pending"]')) {
-      const tempId = e.target.dataset.tempId;
+    if (targetEl(e).matches('[data-action="retry-pending"]')) {
+      const tempId = targetEl(e).dataset.tempId;
       const pending = pendingUploads.get(tempId);
       if (pending) processPostUpload(tempId, pending.content, pending.attachment);
       return;
     }
 
     // 9. Discard a failed background post
-    if (e.target.matches('[data-action="discard-pending"]')) {
-      const tempId = e.target.dataset.tempId;
+    if (targetEl(e).matches('[data-action="discard-pending"]')) {
+      const tempId = targetEl(e).dataset.tempId;
       pendingUploads.delete(tempId);
       document.getElementById(tempId)?.remove();
       maybeShowEmptyState();
@@ -127,8 +128,8 @@ function setupCommunityEventListeners() {
     }
 
     // 10. Toggle a reply-to-comment input
-    if (e.target.matches('[data-action="toggle-reply"]')) {
-      const commentId = e.target.dataset.commentId;
+    if (targetEl(e).matches('[data-action="toggle-reply"]')) {
+      const commentId = targetEl(e).dataset.commentId;
       const area = document.getElementById(`reply-input-${commentId}`);
       if (area) {
         const showing = area.style.display !== 'none';
@@ -139,16 +140,16 @@ function setupCommunityEventListeners() {
     }
 
     // 11. Submit a reply to a comment
-    if (e.target.matches('[data-action="submit-reply"]')) {
-      const postId = e.target.dataset.postId;
-      const parentId = e.target.dataset.parentId;
+    if (targetEl(e).matches('[data-action="submit-reply"]')) {
+      const postId = targetEl(e).dataset.postId;
+      const parentId = targetEl(e).dataset.parentId;
       submitComment(postId, parentId);
       return;
     }
 
     // 12. Start editing a comment
-    if (e.target.matches('[data-action="toggle-edit-comment"]')) {
-      const commentId = e.target.dataset.commentId;
+    if (targetEl(e).matches('[data-action="toggle-edit-comment"]')) {
+      const commentId = targetEl(e).dataset.commentId;
       const bubble = document.getElementById(`bubble-${commentId}`);
       const editArea = document.getElementById(`edit-input-${commentId}`);
       if (bubble && editArea) {
@@ -160,8 +161,8 @@ function setupCommunityEventListeners() {
     }
 
     // 13. Cancel editing a comment
-    if (e.target.matches('[data-action="cancel-edit-comment"]')) {
-      const commentId = e.target.dataset.commentId;
+    if (targetEl(e).matches('[data-action="cancel-edit-comment"]')) {
+      const commentId = targetEl(e).dataset.commentId;
       const bubble = document.getElementById(`bubble-${commentId}`);
       const editArea = document.getElementById(`edit-input-${commentId}`);
       if (bubble && editArea) {
@@ -172,17 +173,17 @@ function setupCommunityEventListeners() {
     }
 
     // 14. Save a comment edit
-    if (e.target.matches('[data-action="save-edit-comment"]')) {
-      const commentId = e.target.dataset.commentId;
-      const postId = e.target.dataset.postId;
+    if (targetEl(e).matches('[data-action="save-edit-comment"]')) {
+      const commentId = targetEl(e).dataset.commentId;
+      const postId = targetEl(e).dataset.postId;
       saveCommentEdit(postId, commentId);
       return;
     }
 
     // 15. Delete a comment
-    if (e.target.matches('[data-action="delete-comment"]')) {
-      const commentId = e.target.dataset.commentId;
-      const postId = e.target.dataset.postId;
+    if (targetEl(e).matches('[data-action="delete-comment"]')) {
+      const commentId = targetEl(e).dataset.commentId;
+      const postId = targetEl(e).dataset.postId;
       deleteComment(postId, commentId);
       return;
     }
@@ -222,8 +223,8 @@ function renderCreatePostArea() {
   `;
 
   // Listeners
-  const input = document.getElementById('newPostContent');
-  const btn = document.getElementById('publishPostBtn');
+  const input = byId('newPostContent', HTMLTextAreaElement);
+  const btn = byId('publishPostBtn', HTMLButtonElement);
 
   if (isLoggedIn) {
     if (input) {
@@ -247,7 +248,7 @@ async function triggerMediaUpload(type) {
     await alert('Please sign in.');
     return;
   }
-  const fileInput = document.getElementById('mediaInput');
+  const fileInput = byId('mediaInput', HTMLInputElement);
 
   // Set accept types
   if (type === 'image') fileInput.accept = 'image/*';
@@ -255,7 +256,7 @@ async function triggerMediaUpload(type) {
   if (type === 'audio') fileInput.accept = 'audio/*';
 
   fileInput.onchange = async (e) => {
-    const file = e.target.files[0];
+    const file = targetEl(e, HTMLInputElement).files[0];
     if (!file) return;
 
     const reader = new FileReader();
@@ -301,7 +302,7 @@ async function attachCurrentPattern() {
 function setDraftAttachment(att) {
   currentDraftAttachment = att;
   renderAttachmentsPreview();
-  const btn = document.getElementById('publishPostBtn');
+  const btn = byId('publishPostBtn', HTMLButtonElement);
   if (btn) btn.disabled = false;
 }
 
@@ -338,8 +339,8 @@ function renderAttachmentsPreview() {
 function clearDraftAttachment() {
   currentDraftAttachment = null;
   renderAttachmentsPreview();
-  const input = document.getElementById('newPostContent');
-  const btn = document.getElementById('publishPostBtn');
+  const input = byId('newPostContent', HTMLTextAreaElement);
+  const btn = byId('publishPostBtn', HTMLButtonElement);
   if (input && btn) {
     btn.disabled = input.value.trim() === '';
   }
@@ -349,7 +350,7 @@ function clearDraftAttachment() {
 const pendingUploads = new Map();
 
 function submitPost() {
-  const input = document.getElementById('newPostContent');
+  const input = byId('newPostContent', HTMLTextAreaElement);
   if (!input) return;
 
   const content = input.value.trim();
@@ -477,7 +478,7 @@ function updatePendingProgress(tempId, fraction) {
   const card = document.getElementById(tempId);
   if (!card) return;
   const pct = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
-  const fill = card.querySelector('.pending-progress-fill');
+  const fill = qs('.pending-progress-fill', card);
   const label = card.querySelector('.pending-progress-pct');
   const overlayPct = card.querySelector('.pending-overlay-pct');
   if (fill) fill.style.width = `${pct}%`;
@@ -672,7 +673,7 @@ function createPostCard(post, likedPostIds = new Set()) {
     `;
 
   if (post.shared_pattern_id) {
-    const pCard = card.querySelector('.post-pattern-card');
+    const pCard = qs('.post-pattern-card', card);
     if (pCard) {
       // Keep this as regular listener or delegation? Regular is fine for internal card logic
       pCard.onclick = () => fetchAndLoadPattern(post.shared_pattern_id);
@@ -813,13 +814,13 @@ async function loadComments(postId) {
 // Turns a flat, chronologically-ordered comment list into a tree of
 // { ...comment, children: [...] } nodes, nesting replies under their parent.
 function buildCommentTree(flat) {
-  const byId = new Map();
-  flat.forEach(c => byId.set(c.id, { ...c, children: [] }));
+  const nodesById = new Map();
+  flat.forEach(c => nodesById.set(c.id, { ...c, children: [] }));
 
   const roots = [];
   flat.forEach(c => {
-    const node = byId.get(c.id);
-    const parent = c.parent_comment_id && byId.get(c.parent_comment_id);
+    const node = nodesById.get(c.id);
+    const parent = c.parent_comment_id && nodesById.get(c.parent_comment_id);
     if (parent) parent.children.push(node);
     else roots.push(node);
   });

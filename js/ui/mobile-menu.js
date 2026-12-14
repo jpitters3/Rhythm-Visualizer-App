@@ -1,4 +1,5 @@
 // Mobile UI Logic (Hamburger and Controls)
+import { qs, targetEl } from '../core/dom.js';
 export function initMobileMenu() {
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const mobileControlsBtn = document.getElementById('mobileControlsBtn');
@@ -16,7 +17,7 @@ export function initMobileMenu() {
   function openControls() {
     if (!primaryControlsWrapper) return;
     if (closeTimer) finishClose(); // reopened mid-close
-    const panel = document.querySelector('.handpan-panel');
+    const panel = qs('.handpan-panel');
     const slot = document.getElementById('panelControlsSlot');
     if (panel && slot && primaryControlsWrapper.parentElement !== slot) {
       // Pin the ghost row (and its controls toggle) where it is, so the toggle stays under the thumb.
@@ -47,7 +48,7 @@ export function initMobileMenu() {
   function finishClose() {
     clearTimeout(closeTimer);
     closeTimer = null;
-    const panel = document.querySelector('.handpan-panel');
+    const panel = qs('.handpan-panel');
     primaryControlsWrapper.classList.remove('mobile-open');
     if (origParent) {
       origParent.insertBefore(primaryControlsWrapper, origNext);
@@ -61,7 +62,7 @@ export function initMobileMenu() {
 
   // Tiles that open something over the pan (Chords, Pan Hero, Flip) close the card
   primaryControlsWrapper?.addEventListener('click', (e) => {
-    if (e.target.closest('[data-closes-controls]')) closeControls();
+    if (targetEl(e).closest('[data-closes-controls]')) closeControls();
   });
 
   mobileMenuBtn.addEventListener('click', (e) => {
@@ -85,7 +86,7 @@ export function initMobileMenu() {
   }
 
   appNav.addEventListener('click', (e) => {
-    const btn = e.target.closest('button, a');
+    const btn = targetEl(e).closest('button, a');
     if (!btn) return;
     if (btn.id === 'accountBtn' || btn.id === 'adminMenuBtn') return;
     appNav.classList.remove('open');

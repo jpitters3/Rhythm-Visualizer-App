@@ -13,6 +13,7 @@ import { confirm } from '../ui/alert.js';
 import { getNoteX } from '../features/handpan/handpanmap.js';
 import { getCurrentZoomLevel } from '../features/studio/grid-zoom-controls.js';
 import { createChordShapeDiagramEl, updateChordShapeDiagram } from '../features/chords/chord-shape-diagram.js';
+import { byId, targetEl } from '../core/dom.js';
 
 export const cells = (ctx) => (ctx || activeGrid).cells;
 export let activeSubIndex = null;
@@ -494,7 +495,7 @@ export function copySelection(ctx = activeGrid) {
   }
 
   beatClipboard = { type: 'beats', steps: steps };
-  const btn = document.getElementById('selPasteBtn');
+  const btn = byId('selPasteBtn', HTMLButtonElement);
   if (btn) btn.disabled = false;
 }
 
@@ -1090,14 +1091,14 @@ Bus.on(BUS_EVENT.GRID_ZOOM_CHANGED, ({ detail } = {}) => {
 window.addEventListener('click', (e) => {
   if (
     (activeGrid.caretIndex !== null || hasRange(activeGrid)) &&
-    !e.target.closest('.cell') &&
-    !e.target.closest('.measure-tools') &&
-    !e.target.closest('.sel-bar') &&
-    !e.target.closest('.hp-dot') &&
-    !e.target.closest('.hp-overlay') &&
-    !e.target.closest('.handpan-tabs') &&
-    !e.target.closest('#ghostNoteSection') &&
-    !e.target.closest('.modal-overlay')
+    !targetEl(e).closest('.cell') &&
+    !targetEl(e).closest('.measure-tools') &&
+    !targetEl(e).closest('.sel-bar') &&
+    !targetEl(e).closest('.hp-dot') &&
+    !targetEl(e).closest('.hp-overlay') &&
+    !targetEl(e).closest('.handpan-tabs') &&
+    !targetEl(e).closest('#ghostNoteSection') &&
+    !targetEl(e).closest('.modal-overlay')
   ) {
     clearSelection(activeGrid);
   }

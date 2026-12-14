@@ -40,6 +40,8 @@ const test = base.test.extend({
     }, MARK);
     page.on('console', (m) => {
       if (m.type() === 'error' && m.text().startsWith(MARK)) note(m.text().slice(MARK.length));
+      // js/core/dom.js: a typed lookup found a different kind of element (dev server only)
+      if (m.type() === 'warning' && m.text().startsWith('[dom] ')) note(m.text());
     });
 
     await use();

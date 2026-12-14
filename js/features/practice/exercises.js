@@ -4,7 +4,7 @@ import { currentProfile } from '../../core/profile.js';
 import { extractYouTubeId, escapeHtml } from '../../core/utils.js';
 import { togglePracticeItem, isItemInPractice, fetchPracticeItems } from './practice.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { show, hide, setVisible, isHidden } from '../../core/dom.js';
+import { show, hide, setVisible, isHidden, targetEl, qsa, byId, qs } from '../../core/dom.js';
 
 let exercises = [];
 let categoryOrder = [];      // [{name, sort_order}] from exercise_categories
@@ -92,7 +92,7 @@ export function initExercises() {
   editorPhraseInput?.addEventListener('keydown', onPhraseKeydown);
   editorPhraseClearX?.addEventListener('click', clearPhraseSearch);
   document.addEventListener('click', e => {
-    if (!e.target.closest('#exEdPhraseSearch')) hidePhraseDropdown();
+    if (!targetEl(e).closest('#exEdPhraseSearch')) hidePhraseDropdown();
   });
 
   document.getElementById('addExerciseBtn')?.addEventListener('click', () => openEditor(null));
@@ -127,7 +127,7 @@ function syncAddToPlanBtn(inPlan) {
 // practiceItems changes anywhere (this page's own toggle, or the Practice
 // sidebar's remove button) so this page never shows stale checkmarks.
 function syncPlanButtons() {
-  document.querySelectorAll('.exercise-plan-btn').forEach(btn => {
+  qsa('.exercise-plan-btn').forEach(btn => {
     const inPlan = isItemInPractice('exercise', btn.dataset.id);
     btn.textContent = inPlan ? '✓' : '+';
     btn.title = inPlan ? 'Remove from plan' : 'Add to plan';
@@ -787,7 +787,7 @@ async function saveExercise() {
     studio_pattern_json: editorPatternJson,
   };
 
-  const saveBtn = document.getElementById('exEdSaveBtn');
+  const saveBtn = byId('exEdSaveBtn', HTMLButtonElement);
   saveBtn.disabled = true;
   saveBtn.textContent = 'Saving…';
 
@@ -840,7 +840,7 @@ function statusLabel(status) {
 }
 
 function updateCardUI(exerciseId, status) {
-  const card  = document.querySelector(`.exercise-card[data-id="${exerciseId}"]`);
+  const card  = qs(`.exercise-card[data-id="${exerciseId}"]`);
   const badge = card?.querySelector('.exercise-status-btn');
   if (!card || !badge) return;
 

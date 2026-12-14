@@ -6,6 +6,7 @@ import { checkCellIsMultiMode } from '../../engine/notegrid.js';
 import { BASE_PATH } from '../../core/config.js';
 import { playGhostNotes, setPlayGhostNotes, setGhostHandsShown, freePlay } from '../../core/state.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { targetEl } from '../../core/dom.js';
 
 // BASE_PATH (Vite's import.meta.env.BASE_URL), not a literal './public/...'
 // path — public/ is copied to the site root at build time (its own prefix is
@@ -62,7 +63,7 @@ class VirtualHands {
     this.toggleBtn = document.getElementById('vHandsToggle');
     if (this.toggleBtn) {
       this.toggleBtn.checked = this.enabled;
-      this.toggleBtn.addEventListener('change', (e) => this.setEnabled(e.target.checked));
+      this.toggleBtn.addEventListener('change', (e) => this.setEnabled(targetEl(e, HTMLInputElement).checked));
     }
 
     // Style: illustrated hands (default) or orb markers. Anyone who never
@@ -73,7 +74,7 @@ class VirtualHands {
     this.styleRow = document.getElementById('vHandsStyleRow');
     if (this.styleSelect) {
       this.styleSelect.value = this.style;
-      this.styleSelect.addEventListener('change', (e) => this.setStyle(e.target.value));
+      this.styleSelect.addEventListener('change', (e) => this.setStyle(targetEl(e, HTMLSelectElement).value));
     }
     this.updateStyle();
 
@@ -83,7 +84,7 @@ class VirtualHands {
     this.ghostNotesToggle = document.getElementById('ghostNotesToggle');
     if (this.ghostNotesToggle) {
       this.ghostNotesToggle.checked = playGhostNotes;
-      this.ghostNotesToggle.addEventListener('change', (e) => setPlayGhostNotes(e.target.checked));
+      this.ghostNotesToggle.addEventListener('change', (e) => setPlayGhostNotes(targetEl(e, HTMLInputElement).checked));
     }
 
     this.updateVisibility();

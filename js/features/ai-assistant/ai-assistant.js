@@ -5,6 +5,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { SCALES } from '../../core/config.js';
 import { renderAllMeasures } from '../../engine/notegrid.js';
 import { Sidepanel } from '../../ui/sidepanel.js';
+import { byId } from '../../core/dom.js';
 
 class AiAssistant {
   constructor() {
@@ -150,7 +151,7 @@ class AiAssistant {
 
     try {
       // 1. Gather Context
-      const scaleSelect = document.getElementById('scaleSelect');
+      const scaleSelect = byId('scaleSelect', HTMLSelectElement);
       const scaleName = scaleSelect ? scaleSelect.value : "D Kurd";
       // Ensure SCALES is available
       const scaleData = (typeof SCALES !== 'undefined') ? SCALES[scaleName] : null;
