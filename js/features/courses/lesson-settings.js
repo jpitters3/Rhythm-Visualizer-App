@@ -180,7 +180,7 @@ async function savePhraseForLesson(lesson) {
   const ok = await dbSavePattern(trimmed, serializePattern(), 'manual', { replace: trimmed === getOpenPhraseName() });
   if (!ok) return false; // user declined an overwrite-confirm, or save failed
 
-  await upsertOverride(lesson.id, { custom_pattern_name: trimmed, custom_bpm: null });
+  await upsertOverride(lesson.id, { custom_pattern_name: ok.name, custom_bpm: null });
   return true;
 }
 

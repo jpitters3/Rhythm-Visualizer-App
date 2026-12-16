@@ -19,15 +19,23 @@ function ensureContainer() {
 
 /**
  * @param {string} message
- * @param {{ type?: 'success'|'error'|'info', duration?: number }} [opts]
+ * @param {{ type?: 'success'|'error'|'info', duration?: number, action?: { label: string, onClick: () => void } }} [opts]
  */
 export function showToast(message, opts = {}) {
-  const { type = 'info', duration = 5000 } = opts;
+  const { type = 'info', duration = 5000, action } = opts;
   const el = ensureContainer();
 
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
   toast.textContent = message;
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.addEventListener('click', action.onClick);
+    toast.append(btn);
+  }
   el.appendChild(toast);
   keepAboveDialogs(el);
 

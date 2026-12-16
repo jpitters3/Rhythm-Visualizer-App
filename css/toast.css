@@ -41,6 +41,17 @@
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
+.toast-action {
+  margin-left: 12px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .toast-show {
   opacity: 1;
   transform: translateY(0);

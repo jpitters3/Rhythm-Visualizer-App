@@ -10,3 +10,14 @@ export const openPhrase = writable(null);
 export function getOpenPhraseName() {
   return get(openPhrase)?.name ?? '';
 }
+
+// The name for a copy: "Groove" → "Groove v2", "Groove v2" → "Groove v3",
+// skipping names already taken
+/** @param {string} name @param {string[]} taken */
+export function nextVersionName(name, taken) {
+  const m = name.match(/^(.*) v(\d+)$/);
+  const base = m ? m[1] : name;
+  let n = m ? Number(m[2]) + 1 : 2;
+  while (taken.includes(`${base} v${n}`)) n++;
+  return `${base} v${n}`;
+}

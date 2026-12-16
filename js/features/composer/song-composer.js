@@ -738,13 +738,14 @@ async function addPhraseFromGrid(compositionId) {
           const stateToSave = { ...base, labels, hands, measures: Math.ceil(labels.length / base.steps) };
           const saved = await dbSavePattern(existingName, stateToSave, 'manual', { replace: true });
           if (!saved) return;
+          phraseName = saved.name; // a copy, if the phrase changed elsewhere
         } catch (e) {
           await alert('Could not save phrase. Make sure you are signed in.');
           return;
         }
       }
     }
-    phraseName = existingName;
+    phraseName ??= existingName;
   } else {
     // No pattern loaded — ask for a name
     const rangeLabel = range ? ` (beats ${range.start + 1} – ${range.end + 1})` : '';

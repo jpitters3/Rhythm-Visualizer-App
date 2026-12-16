@@ -114,7 +114,7 @@ export interface BusEvents {
   'course:data-changed': undefined;
   'playback:start': undefined;
   'playback:stop': undefined;
-  'pattern:refresh-needed': { selectedName?: string } | undefined;
+  'pattern:refresh-needed': undefined;
   'profile:load-needed': undefined;
   'profile:loaded': { profile: Profile | null };
   'coaching:evaluate': any; // listened for, never emitted
@@ -124,6 +124,7 @@ export interface BusEvents {
   'grid:rendered': { gridId: string };
   'grid:changed': undefined;
   'pattern:saved': { name: string; fromSave?: boolean };
+  'pattern:kept-as-copy': { from: string; to: string };
   'pattern:autosave-toggled': { on: boolean };
   'pattern:autosave-failed': { name: string };
   'library:open-tab': { tab: string };

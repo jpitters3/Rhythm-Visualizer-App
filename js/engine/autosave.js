@@ -53,8 +53,8 @@ async function doSave() {
   try {
     // The name is the phrase being edited, which may no longer be the selected one
     // mid-switch; the state is the Studio copy, never whatever the grid holds now
-    await dbSavePattern(name, state, 'manual', { replace: true });
-    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name, fromSave: true });
+    const saved = await dbSavePattern(name, state, 'manual', { replace: true });
+    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: saved ? saved.name : name, fromSave: true });
   } catch (err) {
     console.error('Auto-save failed', err);
     Bus.emit(BUS_EVENT.AUTOSAVE_FAILED, { name });
@@ -92,6 +92,10 @@ export function initAutoSave() {
       pendingName = '';
       pendingState = null;
     }
+  });
+  // The phrase changed elsewhere and edits went to a copy: so do later ones
+  Bus.on(BUS_EVENT.PHRASE_KEPT_AS_COPY, ({ detail }) => {
+    if (pendingName === detail.from) pendingName = detail.to;
   });
   // Back in the Studio with the grid unchanged from the saved phrase: safe again
   addEventListener('routeChanged', (e) => {

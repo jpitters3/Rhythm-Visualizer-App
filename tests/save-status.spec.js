@@ -258,3 +258,71 @@ test('work done before signing in stays on screen and never saves over a phrase'
     await deleteTestUser(user.user.id);
   }
 });
+
+// A phrase changed elsewhere (another tab or device) since it was opened here:
+// saving must not write over that version, so the edits go to a copy.
+test('a phrase changed elsewhere is never saved over: edits go to a v2 copy', { tag: '@core' }, async ({ page }) => {
+  const user = await createTestUser();
+  try {
+    const { error } = await supabaseAdmin.from('patterns').insert({ user_id: user.user.id, name: 'Warriors', data: warriors, source: 'manual' });
+    if (error) throw error;
+    await signInToStudio(page, user);
+    await expect(page.locator('#patternSelect')).toHaveValue('Warriors');
+
+    const rows = async () => (await supabaseAdmin.from('patterns').select('name, data').eq('user_id', user.user.id)).data ?? [];
+    /** @param {string} name @param {string} label */
+    const changeElsewhere = async (name, label) => {
+      const row = (await rows()).find(r => r.name === name);
+      const data = { ...row.data, labels: row.data.labels.map((l, i) => (i === 2 ? label : l)) };
+      await supabaseAdmin.from('patterns').update({ data, updated_at: new Date().toISOString() })
+        .eq('user_id', user.user.id).eq('name', name);
+      return data;
+    };
+
+    // First time: the explanation
+    const other = await changeElsewhere('Warriors', '9');
+    await page.locator('.measure-row .cell').nth(1).click();
+    await page.keyboard.press('7');
+    await expect(page.locator('#confirmModal.open')).toContainText('saved as a copy: "Warriors v2"', { timeout: 15000 });
+    await page.click('#confirmOkBtn');
+    expect((await rows()).find(r => r.name === 'Warriors').data).toEqual(other); // untouched
+    expect((await rows()).find(r => r.name === 'Warriors v2').data.labels[1]).toBe('7');
+    await expect(page.locator('#patternSelect')).toHaveValue('Warriors v2');
+
+    // Later edits save into the copy, as normal
+    await page.locator('.measure-row .cell').nth(3).click();
+    await page.keyboard.press('8');
+    await expect.poll(async () => (await rows()).find(r => r.name === 'Warriors v2').data.labels[3], { timeout: 15000 }).toBe('8');
+
+    // Second time: just a notice, and a v3
+    await changeElsewhere('Warriors v2', '1');
+    await page.locator('.measure-row .cell').nth(5).click();
+    await page.keyboard.press('6');
+    await expect(page.locator('.toast', { hasText: 'Saved as "Warriors v3"' })).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#confirmModal.open')).toHaveCount(0);
+    expect((await rows()).map(r => r.name).sort()).toEqual(['Warriors', 'Warriors v2', 'Warriors v3']);
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});
+
+test('a phrase deleted elsewhere is saved again as a copy', { tag: '@core' }, async ({ page }) => {
+  const user = await createTestUser();
+  try {
+    const { error } = await supabaseAdmin.from('patterns').insert({ user_id: user.user.id, name: 'Warriors', data: warriors, source: 'manual' });
+    if (error) throw error;
+    await signInToStudio(page, user);
+    await expect(page.locator('#patternSelect')).toHaveValue('Warriors');
+
+    await supabaseAdmin.from('patterns').delete().eq('user_id', user.user.id);
+    await page.locator('.measure-row .cell').nth(1).click();
+    await page.keyboard.press('7');
+    await expect(page.locator('#confirmModal.open')).toContainText('"Warriors v2"', { timeout: 15000 });
+
+    const { data: rows } = await supabaseAdmin.from('patterns').select('name, data').eq('user_id', user.user.id);
+    expect(rows.map(r => r.name)).toEqual(['Warriors v2']);
+    expect(rows[0].data.labels.slice(0, 3)).toEqual(['3', '7', '4']); // the phrase, plus the edit
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});

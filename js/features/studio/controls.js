@@ -29,6 +29,7 @@ import { autoSaveHandles, flushAutoSave } from '../../engine/autosave.js';
 import { byId, qsa, targetEl, qs } from '../../core/dom.js';
 import { getCurrentRoute } from '../../core/router.js';
 import { trackAppWork } from '../../core/app-ready.js';
+import { showToast } from '../../ui/toast.js';
 
 // Global references assigned in initControls
 /** @type {HTMLSelectElement} */
@@ -313,10 +314,10 @@ export async function saveCurrentPatternAs(name, source = 'manual') {
 
     const saved = await dbSavePattern(trimmed, patternSnapshot, source, { replace: trimmed === getOpenPhraseName() });
     if (!saved) return false; // an overwrite was declined
-    openPhrase.set({ name: trimmed, id: saved.id, updatedAt: saved.updated_at });
-    localStorage.setItem(LAST_USED_KEY, trimmed);
+    openPhrase.set({ name: saved.name, id: saved.id, updatedAt: saved.updated_at });
+    localStorage.setItem(LAST_USED_KEY, saved.name);
     await refreshPatternSelect();
-    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: trimmed, fromSave: true });
+    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: saved.name, fromSave: true });
     Bus.emit(BUS_EVENT.GRID_CHANGED);
     return true;
   } catch (err) {
@@ -387,6 +388,15 @@ function closeAccountDropdown() {
   document.getElementById('accountDropdownMenu')?.classList.remove('show');
   document.getElementById('adminSubmenu')?.classList.remove('open');
   document.getElementById('adminMenuBtn')?.setAttribute('aria-expanded', 'false');
+}
+
+const COPY_EXPLAINED_KEY = 'panafide_copy_explained';
+
+/** @param {string} name */
+async function openOriginal(name) {
+  if (!await guardBeforeReplacingGrid('You have unsaved changes. Discard them and open the original?')) return;
+  await loadPatternByName(name);
+  updatePatternButtons();
 }
 
 // Opens the phrase used last (or the first listed) when none is open and the
@@ -740,6 +750,22 @@ export function initControls() {
     }
     syncPhraseNameDisplay(); // back to the open phrase if it wasn't loaded
     updatePatternButtons();
+  });
+
+  // The phrase changed elsewhere, so edits were saved as a copy: explain the
+  // first time, then just a short notice
+  Bus.on(BUS_EVENT.PHRASE_KEPT_AS_COPY, ({ detail: { from, to } }) => {
+    if (!localStorage.getItem(COPY_EXPLAINED_KEY)) {
+      localStorage.setItem(COPY_EXPLAINED_KEY, '1');
+      alert(`"${from}" was changed in another tab or on another device since you opened it here. `
+        + `So that neither version is lost, your edits were saved as a copy: "${to}".\n\n`
+        + 'If it happens again, you\'ll just see a short notice.', 'Saved as a copy');
+      return;
+    }
+    showToast(`Saved as "${to}": "${from}" was changed elsewhere`, {
+      duration: 8000,
+      action: { label: 'Open original', onClick: () => openOriginal(from) },
+    });
   });
 
   // Signing in: open the last-used phrase if the Studio grid is untouched

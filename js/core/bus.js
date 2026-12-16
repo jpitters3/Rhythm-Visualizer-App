@@ -20,6 +20,7 @@ export const BUS_EVENT = /** @type {const} */ ({
   GRID_RENDERED: 'grid:rendered',
   GRID_CHANGED: 'grid:changed',
   PATTERN_SAVED: 'pattern:saved',
+  PHRASE_KEPT_AS_COPY: 'pattern:kept-as-copy', // the phrase changed elsewhere, so edits went to a copy
   AUTOSAVE_TOGGLED: 'pattern:autosave-toggled',
   AUTOSAVE_FAILED: 'pattern:autosave-failed',
   OPEN_LIBRARY_TAB: 'library:open-tab', // { tab: 'clips' | 'phrases' | … }
