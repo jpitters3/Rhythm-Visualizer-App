@@ -10,7 +10,7 @@ import { loadSharedCompositionFromURL, resumePendingSharedComp } from '../featur
 import { refreshPatternSelect, updatePatternButtons, snapshotCurrentState } from '../engine/pattern-crud.js';
 import { initCourseCreator } from '../features/courses/course-creator.js';
 import { alert } from '../ui/alert.js';
-import { initControls, loadPatternByName, syncVirtualHandpanControls } from '../features/studio/controls.js';
+import { initControls, openLastUsedPhrase, syncVirtualHandpanControls } from '../features/studio/controls.js';
 import { updateAutoAdvanceUI } from '../features/studio/compose-mode.js';
 import { setPresentation, initPresentation } from '../features/studio/presentation-mode.js';
 import { initAuth } from './auth.js';
@@ -367,23 +367,8 @@ function safeInit() {
 
       // After login, open any composition the user was trying to view before auth
       Bus.on(BUS_EVENT.PROFILE_LOADED, resumePendingSharedComp);
-      // refreshPatternSelect imported from pattern-crud.js
-      await refreshPatternSelect();
-
-      // Synchronous Pattern Load — skip if a shared pattern was already loaded
-      const patternSelect = byId('patternSelect', HTMLSelectElement);
-      let selected = (patternSelect) ? patternSelect.value : '';
-
-      // If not signed in and there are no saved patterns, do nothing
-      if (selected && !loadedShared) {
-        // Fallback: If dropdown is empty, try to get last used directly
-        // We use imported controls logic or pattern-crud Logic
-        // But here we rely on refreshPatternSelect having populated it.
-
-        if (selected) {
-          await loadPatternByName(selected);
-        }
-      }
+      const names = await refreshPatternSelect();
+      if (!loadedShared) await openLastUsedPhrase(names);
 
       await setPresentation(localStorage.getItem('groovepan_presentation_mode') === 'on'); // Use implicit key or import PRESENT_KEY? String literal is safe.
 

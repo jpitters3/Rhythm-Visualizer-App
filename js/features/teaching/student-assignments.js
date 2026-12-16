@@ -248,11 +248,13 @@ async function openDetail(sa) {
       `;
       phraseRefEl.querySelector('[data-action="load-ref-phrase"]')
         ?.addEventListener('click', async () => {
-          const { applyPattern, syncPhraseNameDisplay } = await import('../../engine/pattern-crud.js');
+          const { applyPattern, showUnsavedPhrase } = await import('../../engine/pattern-crud.js');
+          const { releaseOpenPhrase } = await import('../studio/controls.js');
           inboxPanel?.close();
+          await releaseOpenPhrase(); // opens unsaved: never into (or over) the open phrase
           window.location.hash = '#studio';
           await applyPattern(sa.phrase_json);
-          syncPhraseNameDisplay(sa.phrase_name);
+          showUnsavedPhrase(sa.phrase_name);
         });
     } else {
       hide(phraseRefEl);
@@ -521,11 +523,13 @@ async function loadPhraseInStudio(item) {
   const patternJson = item.config?.pattern_json;
   if (!patternJson) return;
 
-  const { applyPattern, syncPhraseNameDisplay } = await import('../../engine/pattern-crud.js');
+  const { applyPattern, showUnsavedPhrase } = await import('../../engine/pattern-crud.js');
+  const { releaseOpenPhrase } = await import('../studio/controls.js');
   inboxPanel?.close();
+  await releaseOpenPhrase(); // opens unsaved: never into (or over) the open phrase
   window.location.hash = '#studio';
   await applyPattern(patternJson);
-  syncPhraseNameDisplay(item.title);
+  showUnsavedPhrase(item.title);
 }
 
 function handleItemsChange(e) {

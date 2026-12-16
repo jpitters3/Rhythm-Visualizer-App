@@ -12,7 +12,6 @@ import { TransportRegistry } from '../../engine/transport-ui.js';
 import { CoachingDiagnostics } from './coaching-diagnostics.js';
 import { setInnerLabel, renderAllMeasures, cells } from '../../engine/notegrid.js';
 import { CoachingSession } from './coaching-session.js';
-import { getSelectedPatternName } from '../../engine/pattern-crud.js';
 import { loadCalibrationProfile, hasCalibrationForCurrentScale, turnOnMic, micStream, turnOffMic } from '../../audio/transcription.js';
 import { closeSidebar } from '../courses/courses.js';
 import { alert } from '../../ui/alert.js';
@@ -21,6 +20,7 @@ import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { targetEl, qsa, qs, byId, closestEl } from '../../core/dom.js';
 
 import { Modal } from '../../ui/modal.js';
+import { getOpenPhraseName } from '../../engine/open-phrase.js';
 // Session state
 let coachingSession = null;
 let isCoachingActive = false;
@@ -1037,7 +1037,7 @@ export async function saveCoachingSession() {
       .from('practice_history')
       .insert({
         user_id: currentUser.id,
-        pattern_name: getSelectedPatternName() || 'Unknown Pattern',
+        pattern_name: getOpenPhraseName() || 'Unknown Pattern',
         bpm: coachingSession.bpm,
         total_notes: coachingSession.totalNotes,
         correct_notes: coachingSession.correctNotes,
@@ -1651,7 +1651,7 @@ export async function copyLogsForStep(targetStep) {
   const header = `--- COACHING SESSION DEBUG LOGS ---
 Target Step: ${targetStep}
 Target Note: ${targetNotes}
-Pattern: ${getSelectedPatternName() || 'Unknown'}
+Pattern: ${getOpenPhraseName() || 'Unknown'}
 BPM: ${activeGrid.bpm}
 ----------------------------------
 `;

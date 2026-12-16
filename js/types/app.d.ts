@@ -36,6 +36,14 @@ export type PhraseState = GridState & {
   composition_id?: string;
 };
 
+/** The saved phrase the Studio grid holds (js/engine/open-phrase.js). id and
+ *  updatedAt are null for a signed-out phrase kept in localStorage. */
+export type OpenPhrase = {
+  name: string;
+  id: string | null;
+  updatedAt: string | null;
+};
+
 /** One note on a calibrated handpan map */
 export type Tonefield = {
   id: number;

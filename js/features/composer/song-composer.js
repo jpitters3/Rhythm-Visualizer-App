@@ -12,8 +12,9 @@ import { currentUser, getScale } from '../../core/state.js';
 import { openAuthModal } from '../../core/auth.js';
 import {
   dbLoadPatternByName, dbSavePattern, applyPattern, serializePattern,
-  dbListPatternNames, hasUnsavedChanges, getSelectedPatternName,
+  dbListPatternNames, hasUnsavedChanges, syncPhraseNameDisplay, showUnsavedPhrase,
 } from '../../engine/pattern-crud.js';
+import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { getRange } from '../../engine/range-selection.js';
 import { addTickObserver, removeTickObserver, start, stop } from '../../engine/noteplayer.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
@@ -23,7 +24,7 @@ import { spellNote } from '../../core/utils.js';
 import { closeSidebar } from '../courses/courses.js';
 import { setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
 import { openTrimUI, closeTrimUI } from '../../audio/recording-trim.js';
-import { updateCurrentPhraseName, createNewPhrase } from '../studio/controls.js';
+import { createNewPhrase, releaseOpenPhrase } from '../studio/controls.js';
 import { resetGridToDefault } from '../../engine/notegrid.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -723,7 +724,7 @@ async function addPhraseFromGrid(compositionId) {
   }
 
   // Use the current pattern name if one is loaded, otherwise ask for a name
-  const existingName = getSelectedPatternName();
+  const existingName = getOpenPhraseName();
   let phraseName;
 
   if (existingName) {
@@ -1102,7 +1103,7 @@ async function playSingleSection(comp, section) {
   updatePlaybarSection();
   highlightCurrentSection();
   applyGridSectionColors(playback.boundaries);
-  updateCurrentPhraseName(section.phrase_name ?? null);
+  syncPhraseNameDisplay(section.phrase_name);
 
   await start(gridA);
   renderCompositions();
@@ -1130,7 +1131,7 @@ async function startPlayback(compositionId, fromSectionIdx = 0) {
   const phraseNameForBoundary = (idx) =>
     sectionById[boundaries[idx]?.sectionId]?.phrase_name ?? null;
 
-  updateCurrentPhraseName(phraseNameForBoundary(0));
+  syncPhraseNameDisplay(phraseNameForBoundary(0));
 
   // ── Tick observer: track section + stop at end ───────────────
   const lastStep = boundaries[boundaries.length - 1].end;
@@ -1143,7 +1144,7 @@ async function startPlayback(compositionId, fromSectionIdx = 0) {
       playback.currentSectionIdx = idx;
       highlightCurrentSection();
       updatePlaybarSection();
-      updateCurrentPhraseName(phraseNameForBoundary(idx));
+      syncPhraseNameDisplay(phraseNameForBoundary(idx));
     }
 
     if (step === lastStep) stopPlayback();
@@ -1748,10 +1749,11 @@ async function editSection(sectionId) {
   activeSectionId = null;
   const state = await loadSectionPattern(section);
   if (state) {
+    await releaseOpenPhrase(); // edits save to the section, not to a phrase
     isLoadingSection = true;
     await applyPattern(state, gridA);
     isLoadingSection = false;
-    updateCurrentPhraseName(section.phrase_name);
+    showUnsavedPhrase(section.phrase_name);
     activeSectionId = sectionId;
   } else {
     await alert('Could not load this phrase — the pattern data may be missing or corrupted.');
@@ -1786,7 +1788,7 @@ async function saveActiveSectionAsPhrase(sectionId) {
   if (!error) {
     section.phrase_name = name.trim();
     section.title = name.trim();
-    if (activeSectionId === sectionId) updateCurrentPhraseName(name.trim());
+    if (activeSectionId === sectionId) syncPhraseNameDisplay(name.trim());
     renderCompositions();
   }
 }
@@ -2044,10 +2046,11 @@ composerEl?.addEventListener('click', async (e) => {
         activeSectionId = null;
         const state = await loadSectionPattern(section);
         if (state) {
+          await releaseOpenPhrase(); // edits save to the section, not to a phrase
           isLoadingSection = true;
           await applyPattern(state, gridA);
           isLoadingSection = false;
-          updateCurrentPhraseName(section.phrase_name);
+          showUnsavedPhrase(section.phrase_name);
           activeSectionId = sectionId;
           const onFreeplay = document.getElementById('view-studio')?.classList.contains('active');
           if (!onFreeplay) window.location.hash = '#studio';
@@ -2112,8 +2115,9 @@ composerEl?.addEventListener('click', async (e) => {
     case 'add-section': {
       await flushPendingSectionSave();
       activeSectionId = null;
+      await releaseOpenPhrase(); // a new section, never written into the open phrase
       resetGridToDefault(gridA);
-      updateCurrentPhraseName(null);
+      showUnsavedPhrase('');
       const sectionCount = compositions.find(c => c.id === comp)?.sections.filter(s => s.type === 'phrase').length ?? 0;
       const section = await addSection(comp, 'phrase', {
         title: `Section ${sectionCount + 1}`,

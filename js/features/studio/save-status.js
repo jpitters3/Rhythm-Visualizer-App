@@ -2,7 +2,8 @@
    last confirmed save (pattern-crud's snapshot), never optimistically. It flashes
    after a save and fades; unsaved states stay visible as a warning. */
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { hasUnsavedChanges, getSelectedPatternName } from '../../engine/pattern-crud.js';
+import { hasUnsavedChanges } from '../../engine/pattern-crud.js';
+import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { autoSaveHandles } from '../../engine/autosave.js';
 import { byId } from '../../core/dom.js';
 
@@ -43,7 +44,7 @@ function showSaveFailed() {
 
 function update({ justSaved = false } = {}) {
   if (!statusEl) return;
-  const named = !!getSelectedPatternName();
+  const named = !!getOpenPhraseName();
   const changed = hasUnsavedChanges();
   if (changed && named && autoSaveHandles()) {
     if (statusEl.dataset.state !== 'saved') hide(); // auto-save will flash "Saved"

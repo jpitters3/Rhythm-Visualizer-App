@@ -192,3 +192,69 @@ test('importing a phrase never auto-saves over the open one', { tag: '@core' }, 
     await deleteTestUser(user.user.id);
   }
 });
+
+// Signing in used to select the last-used phrase's name without loading it, so
+// the next edit auto-saved the (empty) signed-out grid over that phrase.
+async function signInFromStudio(page, user) {
+  await page.evaluate(() => document.getElementById('authBtn')?.click());
+  await page.locator('#authEmail').fill(user.email);
+  await page.click('#authContinueBtn');
+  await page.locator('#authPasswordRow').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#authPass').fill(user.password);
+  await page.click('#authLogin');
+  await page.locator('#accountBtn').waitFor({ state: 'visible', timeout: 15000 });
+  await waitForAppReady(page);
+}
+
+const warriors = { version: 'v1.0', beats: 4, subdivision: 2, bpm: 90, steps: 8, measures: 1, labels: ['3', '', '4', '', '5', '', '6', ''], hands: Array(8).fill(null) };
+
+test('signing in opens the last phrase before an edit can save over it', { tag: '@core' }, async ({ page }) => {
+  const user = await createTestUser();
+  try {
+    const { error } = await supabaseAdmin.from('patterns').insert({ user_id: user.user.id, name: 'Warriors', data: warriors, source: 'manual' });
+    if (error) throw error;
+    await gotoStudio(page);
+    await waitForAppReady(page);
+    await signInFromStudio(page, user);
+
+    await expect(page.locator('#patternSelect')).toHaveValue('Warriors');
+    await expect(page.locator('.measure-row .cell').first()).toContainText('3');
+    await page.locator('.measure-row .cell').nth(1).click();
+    await page.keyboard.press('7');
+
+    const saved = async () => (await supabaseAdmin.from('patterns').select('data').eq('user_id', user.user.id).single()).data?.data;
+    await expect.poll(async () => (await saved()).labels[1], { timeout: 15000 }).toBe('7');
+    expect((await saved()).labels[0]).toBe('3'); // the phrase, plus the edit
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});
+
+test('work done before signing in stays on screen and never saves over a phrase', { tag: '@core' }, async ({ page }) => {
+  const user = await createTestUser();
+  try {
+    const { error } = await supabaseAdmin.from('patterns').insert({ user_id: user.user.id, name: 'Warriors', data: warriors, source: 'manual' });
+    if (error) throw error;
+    await gotoStudio(page);
+    await waitForAppReady(page);
+    await page.locator('.measure-row .cell').first().click();
+    await page.keyboard.press('1');
+    // The first note opens a "make an account" notice. gotoStudio's handler
+    // dismisses it; make sure it's gone before the sign-in dialog opens over it.
+    await expect(page.locator('.measure-row .cell').first()).toContainText('1');
+    await expect(page.locator('#confirmModal.open')).toHaveCount(0);
+    await signInFromStudio(page, user);
+
+    await expect(page.locator('#patternSelect')).toHaveValue('');
+    await page.locator('.measure-row .cell').nth(1).click();
+    await page.keyboard.press('2');
+    await page.waitForTimeout(3500); // past the auto-save delay
+
+    await expect(page.locator('.measure-row .cell').first()).toContainText('1');
+    const { data: rows } = await supabaseAdmin.from('patterns').select('name, data').eq('user_id', user.user.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].data).toEqual(warriors); // untouched
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});

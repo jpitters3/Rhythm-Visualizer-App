@@ -1,7 +1,8 @@
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentUser } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
-import { applyPattern, syncPhraseNameDisplay } from '../../engine/pattern-crud.js';
+import { applyPattern, showUnsavedPhrase } from '../../engine/pattern-crud.js';
+import { releaseOpenPhrase } from '../studio/controls.js';
 import { openLessonSidebar, closeSidebar } from '../courses/courses.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
 import { navigate } from '../../core/router.js';
@@ -303,8 +304,9 @@ async function loadPracticeItem(type, id) {
       .single();
 
     if (data && data.pattern_json) {
+      await releaseOpenPhrase(); // opens unsaved: never into (or over) the open phrase
       await applyPattern(data.pattern_json);
-      syncPhraseNameDisplay(data.name);
+      showUnsavedPhrase(data.name);
 
       // Show in player panel
       const titleEl = document.getElementById('activeLessonTitle');

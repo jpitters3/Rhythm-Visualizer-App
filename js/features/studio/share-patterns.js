@@ -3,7 +3,8 @@ import { supabase } from '../../core/supabase-client.js';
 import { currentUser } from '../../core/state.js';
 import { getProfileById } from '../../core/profile.js';
 import { saveCurrentPatternAs } from './controls.js';
-import { serializePattern, applyPattern, updatePatternButtons, getSelectedPatternName, setPhraseNameOverride } from '../../engine/pattern-crud.js';
+import { serializePattern, applyPattern, updatePatternButtons, setPhraseNameOverride } from '../../engine/pattern-crud.js';
+import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { clearSelection } from '../../engine/notegrid.js';
 import { byId } from '../../core/dom.js';
 import { Modal } from '../../ui/modal.js';
@@ -83,7 +84,7 @@ async function upsertSharedPattern() {
     return null;
   }
 
-  const fallback = getSelectedPatternName() || `Shared ${new Date().toLocaleString()}`;
+  const fallback = getOpenPhraseName() || `Shared ${new Date().toLocaleString()}`;
   const name = await prompt('Share pattern name:', fallback);
   if (!name) return null;
 

@@ -10,8 +10,9 @@ import { Bus, BUS_EVENT } from '../core/bus.js';
 import { currentUser, currentLesson } from '../core/state.js';
 import {
   dbSavePattern, serializePattern, hasUnsavedChanges,
-  getSelectedPatternName, getPhraseNameOverride,
+  getPhraseNameOverride,
 } from './pattern-crud.js';
+import { getOpenPhraseName } from './open-phrase.js';
 import { currentProfile, updateAutoSavePref } from '../core/profile.js';
 import { getCurrentRoute } from '../core/router.js';
 
@@ -40,7 +41,7 @@ export function setAutoSaveOn(on) {
 // True when auto-save covers the phrase on screen, so no manual save UI is needed
 export function autoSaveHandles() {
   return isAutoSaveOn() && !!currentUser && !currentLesson && !borrowed
-    && !getPhraseNameOverride() && !!getSelectedPatternName();
+    && !getPhraseNameOverride() && !!getOpenPhraseName();
 }
 
 async function doSave() {
@@ -70,11 +71,11 @@ export function flushAutoSave() {
 function schedule() {
   if (!onStudio()) {
     // Something else is using the grid: it no longer holds the open phrase
-    if (getSelectedPatternName() && hasUnsavedChanges()) borrowed = true;
+    if (getOpenPhraseName() && hasUnsavedChanges()) borrowed = true;
     return;
   }
   if (!autoSaveHandles() || !hasUnsavedChanges()) return;
-  pendingName = getSelectedPatternName();
+  pendingName = getOpenPhraseName();
   pendingState = serializePattern();
   clearTimeout(timer);
   timer = setTimeout(flushAutoSave, IDLE_MS);

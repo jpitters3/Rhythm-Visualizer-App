@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
-    "fix-webm-duration": "^1.0.6"
+    "fix-webm-duration": "^1.0.6",
+    "svelte": "^5.61.1"
   }
 }

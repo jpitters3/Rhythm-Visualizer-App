@@ -12,6 +12,7 @@ import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
 import { trackAppWork } from '../core/app-ready.js';
 import { byId } from '../core/dom.js';
+import { openPhrase, getOpenPhraseName } from './open-phrase.js';
 
 export const STORAGE_KEY = 'groovepan_patterns';
 export const LAST_USED_KEY = 'groovepan_last_pattern';
@@ -28,21 +29,15 @@ export function getPhraseNameOverride() {
   return phraseNameOverride;
 }
 
-/** @param {string} [name] */
+// Shows the open phrase's name, or a name for what's on screen (a composition
+// section, a lesson phrase). Showing a name never opens that phrase.
+/** @param {string | null} [name] */
 export function syncPhraseNameDisplay(name) {
-  if (phraseNameOverride) {
-    const ids = ['currentProjectName', 'currentPhraseName', 'gridPhraseName'];
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = phraseNameOverride;
-    }
-    return;
-  }
+  const openName = getOpenPhraseName();
   const patternSelect = byId('patternSelect', HTMLSelectElement);
-  if (name !== undefined && patternSelect) patternSelect.value = name;
-  const label = (patternSelect?.value || name) || 'Untitled';
-  const ids = ['currentProjectName', 'currentPhraseName', 'gridPhraseName'];
-  for (const id of ids) {
+  if (patternSelect) patternSelect.value = openName;
+  const label = phraseNameOverride || name || openName || 'Untitled';
+  for (const id of ['currentProjectName', 'currentPhraseName', 'gridPhraseName']) {
     const el = document.getElementById(id);
     if (el) el.textContent = label;
   }
@@ -90,6 +85,19 @@ export async function dbListPatternsWithData() {
   return data || [];
 }
 
+/** @param {string} name The row, for opening the phrase; null if there's none */
+export async function dbLoadPatternRow(name) {
+  const { data, error } = await supabase
+    .from('patterns')
+    .select('id, data, updated_at')
+    .eq('name', name)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
 /** @returns {Promise<import('../types/app').PhraseState | null>} */
 export async function dbLoadPatternByName(name) {
   const { data, error } = await supabase
@@ -103,7 +111,11 @@ export async function dbLoadPatternByName(name) {
   return /** @type {import('../types/app').PhraseState | null} */ (data?.data || null);
 }
 
-/** @param {string} name @param {import('../types/app').PhraseState} stateObj */
+/**
+ * @param {string} name
+ * @param {import('../types/app').PhraseState} stateObj
+ * @returns {Promise<false | { id: string, updated_at: string }>} false if an overwrite was declined
+ */
 export async function dbSavePattern(name, stateObj, source = 'manual', { replace = false } = {}) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
@@ -130,13 +142,18 @@ export async function dbSavePattern(name, stateObj, source = 'manual', { replace
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from('patterns')
-    .upsert(row, { onConflict: 'user_id,name' });
+    .upsert(row, { onConflict: 'user_id,name' })
+    .select('id, updated_at')
+    .single();
 
   if (error) throw error;
   lastSavedState = JSON.stringify(stateObj);
-  return true;
+  if (name === getOpenPhraseName()) {
+    openPhrase.set({ name, id: saved.id, updatedAt: saved.updated_at });
+  }
+  return saved;
 }
 
 /** @param {Promise<boolean> | Promise<string[]>} promise */
@@ -192,26 +209,15 @@ export function setSavedPatterns(obj) {
 // Let go of the open phrase before replacing the grid with something else, so
 // nothing (auto-save, Save) can write the new content under the old name
 export function detachOpenPhrase() {
-  const patternSelect = byId('patternSelect', HTMLSelectElement);
-  if (patternSelect) patternSelect.value = '';
+  openPhrase.set(null);
   syncPhraseNameDisplay();
 }
 
-// Names content that isn't a saved phrase. Unlike syncPhraseNameDisplay, never
-// selects a saved phrase of the same name (auto-save would write over it).
-/** @param {string} name */
+// Names content that isn't a saved phrase, letting go of the open one
+/** @param {string | null} [name] */
 export function showUnsavedPhrase(name) {
-  detachOpenPhrase();
-  if (phraseNameOverride) return;
-  ['currentProjectName', 'currentPhraseName', 'gridPhraseName'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = name || 'Untitled';
-  });
-}
-
-export function getSelectedPatternName() {
-  const patternSelect = byId('patternSelect', HTMLSelectElement);
-  return patternSelect ? (patternSelect.value || '') : '';
+  openPhrase.set(null);
+  syncPhraseNameDisplay(name);
 }
 
 export function updatePatternButtons() {
@@ -226,9 +232,11 @@ export function updatePatternButtons() {
   if (deleteBtn) deleteBtn.disabled = !hasSelection;
 }
 
-export async function refreshPatternSelect(selectedName = '') {
+// Rebuilds the phrase list. Never changes which phrase is open.
+/** @returns {Promise<string[]>} the names listed */
+export async function refreshPatternSelect() {
   const patternSelect = byId('patternSelect', HTMLSelectElement);
-  if (!patternSelect) return;
+  if (!patternSelect) return [];
 
   try {
     /** @type {string[]} */
@@ -254,7 +262,8 @@ export async function refreshPatternSelect(selectedName = '') {
           // showing an empty local list that looks like their saves vanished.
           console.warn('Cloud pattern list failed or timed out, keeping current list:', e);
           names = [...patternSelect.options].map(o => o.value).filter(Boolean);
-          if (selectedName && !names.includes(selectedName)) names.push(selectedName);
+          const openName = getOpenPhraseName();
+          if (openName && !names.includes(openName)) names.push(openName);
         }
       }
     }
@@ -273,7 +282,7 @@ export async function refreshPatternSelect(selectedName = '') {
       patternSelect.appendChild(opt);
       updatePatternButtons();
       syncPhraseNameDisplay();
-      return;
+      return names;
     }
 
     for (const name of names) {
@@ -283,15 +292,12 @@ export async function refreshPatternSelect(selectedName = '') {
       patternSelect.appendChild(opt);
     }
 
-    const lastUsed = localStorage.getItem(LAST_USED_KEY) || '';
-    if (selectedName && names.includes(selectedName)) patternSelect.value = selectedName;
-    else if (lastUsed && names.includes(lastUsed)) patternSelect.value = lastUsed;
-    else patternSelect.value = names[0];
-
-    updatePatternButtons();
     syncPhraseNameDisplay();
+    updatePatternButtons();
+    return names;
   } catch (err) {
     console.error('refreshPatternSelect error:', err);
+    return [];
   }
 }
 
@@ -368,12 +374,15 @@ function normalizeMobileSubdivision(state) {
   state.subdivision = 1;
 }
 
-/** @param {Partial<import('../types/app').PhraseState>} state Stored phrase data, any version (validated and migrated here) */
+/**
+ * @param {Partial<import('../types/app').PhraseState>} state Stored phrase data, any version (validated and migrated here)
+ * @returns {Promise<boolean>} false if the data wasn't a phrase (the grid is unchanged)
+ */
 export async function applyPattern(state, ctx = gridA) {
   if (!state || !Array.isArray(state.labels)) {
     console.error('Invalid pattern state:', state);
     await alert('That pattern JSON does not look valid.');
-    return;
+    return false;
   }
 
   // migratePatternState/normalizeMobileSubdivision mutate top-level fields
@@ -460,10 +469,11 @@ export async function applyPattern(state, ctx = gridA) {
   clearSelection(ctx);
 
   if (wasPlaying) start(ctx);
+  return true;
 }
 
 export async function ensureHasSelection() {
-  const name = getSelectedPatternName();
+  const name = getOpenPhraseName();
   if (!name) {
     await alert('Select a saved pattern first.');
     return false;
@@ -472,4 +482,4 @@ export async function ensureHasSelection() {
 }
 
 // Event Bus Listener: Pattern Refresh
-Bus.on(BUS_EVENT.PATTERN_REFRESH_NEEDED, ({ detail }) => trackAppWork(refreshPatternSelect(detail?.selectedName)));
+Bus.on(BUS_EVENT.PATTERN_REFRESH_NEEDED, () => trackAppWork(refreshPatternSelect()));

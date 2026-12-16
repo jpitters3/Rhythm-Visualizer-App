@@ -2,14 +2,13 @@ import { alert, prompt } from '../../ui/alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener, toggleLastSidebar } from '../../ui/sidepanel.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentUser, isAdminUser, setCurrentLesson, requireUser } from '../../core/state.js';
-import { applyPattern, serializePattern, dbSavePattern, refreshPatternSelect, snapshotCurrentState } from '../../engine/pattern-crud.js';
+import { applyPattern, serializePattern, dbSavePattern, refreshPatternSelect, snapshotCurrentState, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { stop } from '../../engine/noteplayer.js';
 import { supabase } from '../../core/supabase-client.js';
 import { updateAdminUI } from '../../core/auth.js';
 import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
 import { isItemInPractice, togglePracticeItem, closePracticeSidebar } from '../practice/practice.js';
 import { loadCourseToEdit } from './course-creator.js';
-import { updateCurrentPhraseName } from '../studio/controls.js';
 import { openMarketplace } from './course-marketplace.js';
 import { autoLinkText } from './glossary.js';
 import { openAuthModal } from '../../core/auth.js';
@@ -446,18 +445,18 @@ export async function loadLesson(lessonId) {
     const appliedOverride = await applyLessonOverride(lesson, override);
 
     if (appliedOverride) {
-      updateCurrentPhraseName(lesson.title || 'Lesson');
+      showUnsavedPhrase(lesson.title || 'Lesson');
       captureLessonBaseline();
       snapshotCurrentState();
     } else if (lesson.pattern_json) {
       await applyPattern(lesson.pattern_json);
-      updateCurrentPhraseName(lesson.title || 'Lesson');
+      showUnsavedPhrase(lesson.title || 'Lesson');
       // Update last saved state to prevent false dirty check
       captureLessonBaseline();
       snapshotCurrentState();
     } else {
       clearGrid();
-      updateCurrentPhraseName('- No Phrase Loaded -');
+      showUnsavedPhrase('- No Phrase Loaded -');
       captureLessonBaseline();
       snapshotCurrentState();
     }
@@ -978,7 +977,7 @@ export async function updateLessonPhrase(lessonId) {
   try {
     const pattern_json = serializePattern();
     await dbSavePattern(trimmedName, pattern_json);
-    await refreshPatternSelect(trimmedName);
+    await refreshPatternSelect();
 
     const { error } = await supabase
       .from('lessons')

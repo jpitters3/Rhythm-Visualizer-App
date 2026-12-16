@@ -6,11 +6,12 @@ import { start, stop, addTickObserver } from '../../engine/noteplayer.js';
 import { renderAllMeasures, invertRange, invertFollowing, setDualGrid, clearGrid, resetGridToDefault } from '../../engine/notegrid.js';
 import { TransportRegistry, TransportUI } from '../../engine/transport-ui.js';
 import {
-  dbSavePattern, dbDeletePattern, dbRenamePattern, dbLoadPatternByName, dbListPatternNames,
+  dbSavePattern, dbDeletePattern, dbRenamePattern, dbLoadPatternRow, dbListPatternNames,
   serializePattern, applyPattern, getSavedPatterns, setSavedPatterns,
-  getSelectedPatternName, refreshPatternSelect, updatePatternButtons, ensureHasSelection,
+  refreshPatternSelect, updatePatternButtons, ensureHasSelection,
   LAST_USED_KEY, hasUnsavedChanges, syncPhraseNameDisplay, detachOpenPhrase, showUnsavedPhrase
 } from '../../engine/pattern-crud.js';
+import { openPhrase, getOpenPhraseName } from '../../engine/open-phrase.js';
 import { setPresentation } from './presentation-mode.js';
 import { getRange } from '../../engine/range-selection.js';
 import { exportAudioWav } from '../../audio/audio-export.js';
@@ -26,9 +27,11 @@ import { escapeHtml } from '../../core/utils.js';
 import { showProcess } from '../../ui/process-status.js';
 import { autoSaveHandles, flushAutoSave } from '../../engine/autosave.js';
 import { byId, qsa, targetEl, qs } from '../../core/dom.js';
+import { getCurrentRoute } from '../../core/router.js';
+import { trackAppWork } from '../../core/app-ready.js';
 
 // Global references assigned in initControls
-/** @type {HTMLElement} */
+/** @type {HTMLSelectElement} */
 let patternSelect;
 /** @type {HTMLElement} */
 let handBtn;
@@ -166,7 +169,7 @@ export async function saveAsNewPhrase(baseName) {
 export async function deleteCurrentPhrase() {
   if (!await ensureHasSelection()) return;
 
-  const name = getSelectedPatternName();
+  const name = getOpenPhraseName();
   const ok = await showCustomModal({
     title: 'Delete Pattern',
     message: `Are you sure you want to delete "${name}"? This cannot be undone.`,
@@ -184,6 +187,7 @@ export async function deleteCurrentPhrase() {
       setSavedPatterns(saved);
     }
     if (localStorage.getItem(LAST_USED_KEY) === name) localStorage.removeItem(LAST_USED_KEY);
+    if (name === getOpenPhraseName()) detachOpenPhrase();
     await refreshPatternSelect();
   } catch (err) {
     console.error(err);
@@ -198,7 +202,7 @@ export async function deleteCurrentPhrase() {
 export async function renameCurrentPhrase() {
   if (!await ensureHasSelection()) return;
 
-  const oldName = document.getElementById('currentPhraseName')?.textContent?.trim() || getSelectedPatternName();
+  const oldName = document.getElementById('currentPhraseName')?.textContent?.trim() || getOpenPhraseName();
   const nextName = await showCustomModal({
     title: 'Rename Pattern',
     message: `Enter new name for "${oldName}":`,
@@ -215,8 +219,8 @@ export async function renameCurrentPhrase() {
     if (await isAuthed()) {
       await dbRenamePattern(oldName, trimmed);
       localStorage.setItem(LAST_USED_KEY, trimmed);
-      await refreshPatternSelect(trimmed);
-      updateCurrentPhraseName(trimmed);
+      openPhrase.update(p => p && { ...p, name: trimmed });
+      await refreshPatternSelect();
     } else {
       // local
       const saved = getSavedPatterns();
@@ -235,8 +239,8 @@ export async function renameCurrentPhrase() {
       delete saved[oldName];
       localStorage.setItem(LAST_USED_KEY, trimmed);
       setSavedPatterns(saved);
-      await refreshPatternSelect(trimmed);
-      updateCurrentPhraseName(trimmed);
+      openPhrase.update(p => p && { ...p, name: trimmed });
+      await refreshPatternSelect();
     }
   } catch (err) {
     console.error(err);
@@ -251,7 +255,7 @@ export async function renameCurrentPhrase() {
 export async function moveCurrentPhrase() {
   if (!await ensureHasSelection()) return;
 
-  const name = document.getElementById('currentPhraseName')?.textContent?.trim() || getSelectedPatternName();
+  const name = document.getElementById('currentPhraseName')?.textContent?.trim() || getOpenPhraseName();
   if (!name) return;
 
   const { showFolderPicker } = await import('../library/library.js');
@@ -307,10 +311,11 @@ export async function saveCurrentPatternAs(name, source = 'manual') {
       return false;
     }
 
-    await dbSavePattern(trimmed, patternSnapshot, source, { replace: trimmed === getSelectedPatternName() });
+    const saved = await dbSavePattern(trimmed, patternSnapshot, source, { replace: trimmed === getOpenPhraseName() });
+    if (!saved) return false; // an overwrite was declined
+    openPhrase.set({ name: trimmed, id: saved.id, updatedAt: saved.updated_at });
     localStorage.setItem(LAST_USED_KEY, trimmed);
-    await refreshPatternSelect(trimmed);
-    updateCurrentPhraseName(trimmed);
+    await refreshPatternSelect();
     Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: trimmed, fromSave: true });
     Bus.emit(BUS_EVENT.GRID_CHANGED);
     return true;
@@ -334,8 +339,8 @@ export async function loadPatternByName(pattern) {
     // CLOUD MODE
     if (await isAuthed()) {
       if (!pattern) return;
-      const state = await dbLoadPatternByName(pattern);
-      if (!state) {
+      const row = await dbLoadPatternRow(pattern);
+      if (!row) {
         await showCustomModal({
           title: 'Load Failed',
           message: 'Could not load that pattern.',
@@ -343,9 +348,10 @@ export async function loadPatternByName(pattern) {
         });
         return;
       }
-      await applyPattern(state);
+      if (!await applyPattern(/** @type {import('../../types/app').PhraseState} */ (row.data))) return;
+      openPhrase.set({ name: pattern, id: row.id, updatedAt: row.updated_at });
+      syncPhraseNameDisplay();
       localStorage.setItem(LAST_USED_KEY, pattern);
-      updateCurrentPhraseName(pattern);
       Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: pattern });
       return;
     }
@@ -355,13 +361,11 @@ export async function loadPatternByName(pattern) {
     const names = Object.keys(saved);
     if (names.length === 0) return;
 
-    let name = pattern || getSelectedPatternName();
-    if (!name) return;
-
-    if (!saved[name]) return;
-    await applyPattern(saved[name]);
-    localStorage.setItem(LAST_USED_KEY, name);
-    updateCurrentPhraseName(name);
+    if (!pattern || !saved[pattern]) return;
+    if (!await applyPattern(saved[pattern])) return;
+    openPhrase.set({ name: pattern, id: null, updatedAt: null });
+    syncPhraseNameDisplay();
+    localStorage.setItem(LAST_USED_KEY, pattern);
   } catch (err) {
     console.error(err);
     await showCustomModal({
@@ -385,8 +389,13 @@ function closeAccountDropdown() {
   document.getElementById('adminMenuBtn')?.setAttribute('aria-expanded', 'false');
 }
 
-export function updateCurrentPhraseName(name) {
-  syncPhraseNameDisplay(name);
+// Opens the phrase used last (or the first listed) when none is open and the
+// grid holds no unsaved work, since it replaces the grid
+/** @param {string[]} names */
+export async function openLastUsedPhrase(names) {
+  if (!names.length || getOpenPhraseName() || hasUnsavedChanges()) return;
+  const last = localStorage.getItem(LAST_USED_KEY);
+  await loadPatternByName(last && names.includes(last) ? last : names[0]);
 }
 
 // ── Phrase name context menu ────────────────────────────────────────────────
@@ -515,7 +524,7 @@ async function showOpenPhraseModal() {
       names = Object.keys(saved).sort((a, b) => a.localeCompare(b));
     }
 
-    const current = getSelectedPatternName();
+    const current = getOpenPhraseName();
 
     function renderList(filter = '') {
       const filtered = filter
@@ -555,7 +564,6 @@ async function showOpenPhraseModal() {
           modal.close();
           if (!await guardBeforeReplacingGrid('You have unsaved changes. Discard and open this phrase?')) return;
           await loadPatternByName(name);
-          updateCurrentPhraseName(name);
           updatePatternButtons();
         });
         listEl.appendChild(btn);
@@ -588,7 +596,7 @@ async function exportAudio() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        const name = patternSelect?.value || 'Pattern';
+        const name = getOpenPhraseName() || 'Pattern';
         a.download = `${name}.wav`;
         document.body.appendChild(a);
         a.click();
@@ -634,7 +642,7 @@ export function initControls() {
   if (quickSaveBtn) {
     const updateQuickSave = () => {
       quickSaveBtn.classList.toggle('visible',
-        hasUnsavedChanges() && !!getSelectedPatternName() && !autoSaveHandles());
+        hasUnsavedChanges() && !!getOpenPhraseName() && !autoSaveHandles());
     };
     Bus.on(BUS_EVENT.GRID_CHANGED, updateQuickSave);
     Bus.on(BUS_EVENT.GRID_RENDERED, updateQuickSave);
@@ -642,7 +650,7 @@ export function initControls() {
     Bus.on(BUS_EVENT.PATTERN_SAVED, () => requestAnimationFrame(updateQuickSave));
     // Saves the open phrase under its name, no prompt
     quickSaveBtn.addEventListener('click', () => {
-      const name = getSelectedPatternName();
+      const name = getOpenPhraseName();
       if (name) saveCurrentPatternAs(name);
     });
   }
@@ -725,13 +733,18 @@ export function initControls() {
 
   // 4. Pattern Select
   patternSelect?.addEventListener('change', async () => {
-    const selected = getSelectedPatternName();
-    if (!selected) return;
-
-    if (!await guardBeforeReplacingGrid('You have unsaved changes. Discard them and load the new pattern?')) return;
-    await loadPatternByName(selected);
-    updateCurrentPhraseName(selected);
+    const picked = patternSelect.value;
+    if (picked && picked !== getOpenPhraseName()
+      && await guardBeforeReplacingGrid('You have unsaved changes. Discard them and load the new pattern?')) {
+      await loadPatternByName(picked);
+    }
+    syncPhraseNameDisplay(); // back to the open phrase if it wasn't loaded
     updatePatternButtons();
+  });
+
+  // Signing in: open the last-used phrase if the Studio grid is untouched
+  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
+    if (getCurrentRoute() === 'studio') trackAppWork(refreshPatternSelect().then(openLastUsedPhrase));
   });
 
   // 5. Save / Load / Rename / Delete
@@ -758,7 +771,7 @@ export function initControls() {
       title: 'Save Phrase',
       message: 'Enter a name for your pattern:',
       mode: 'prompt',
-      defaultValue: (displayedName && displayedName !== 'Untitled') ? displayedName : (getSelectedPatternName() || defaultName)
+      defaultValue: (displayedName && displayedName !== 'Untitled') ? displayedName : (getOpenPhraseName() || defaultName)
     });
 
     if (name) {
@@ -769,7 +782,7 @@ export function initControls() {
   loadBtn?.addEventListener('click', async (e) => {
     if (e) e.stopPropagation();
 
-    const selected = getSelectedPatternName();
+    const selected = patternSelect?.value;
     if (!selected) {
       await showCustomModal({
         title: 'Notice',
@@ -901,22 +914,7 @@ export function initControls() {
           defaultValue: suggested
         });
 
-        if (name) {
-          // PRO Gating: check count for NEW patterns
-          const existingNames = await dbListPatternNames();
-          const isNew = !existingNames.includes(name);
-
-          if (isNew && !canAccess(FEATURE.UNLIMITED_PATTERNS, { count: existingNames.length })) {
-            Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, {
-              feature: FEATURE.UNLIMITED_PATTERNS,
-              featureId: 'feat-storage'
-            });
-            return;
-          }
-
-          await dbSavePattern(name, obj);
-          await refreshPatternSelect(name);
-        }
+        if (name) await saveCurrentPatternAs(name);
       }
     } catch {
       await showCustomModal({

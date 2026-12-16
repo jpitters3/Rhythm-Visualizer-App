@@ -18,8 +18,9 @@ import { currentUser, currentLesson, requireUser } from '../../core/state.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
 import {
   serializePattern, applyPattern, hasUnsavedChanges, snapshotCurrentState,
-  dbSavePattern, dbLoadPatternByName, dbListPatternNames, getSelectedPatternName,
+  dbSavePattern, dbLoadPatternByName, dbListPatternNames,
 } from '../../engine/pattern-crud.js';
+import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert, confirm, prompt } from '../../ui/alert.js';
@@ -176,7 +177,7 @@ async function savePhraseForLesson(lesson) {
     return false;
   }
 
-  const ok = await dbSavePattern(trimmed, serializePattern(), 'manual', { replace: trimmed === getSelectedPatternName() });
+  const ok = await dbSavePattern(trimmed, serializePattern(), 'manual', { replace: trimmed === getOpenPhraseName() });
   if (!ok) return false; // user declined an overwrite-confirm, or save failed
 
   await upsertOverride(lesson.id, { custom_pattern_name: trimmed, custom_bpm: null });
