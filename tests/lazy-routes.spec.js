@@ -73,3 +73,32 @@ test('an exercise in the practice plan opens before the Practice screen has load
     await deleteTestUser(user.user.id);
   }
 });
+
+test('admin tools load for admins only, on signing in', async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'admin tools are desktop-first; one browser is enough');
+  const adminCode = /\/(features\/admin\/admin\.js|assets\/admin-[\w-]+\.js)/; // dev / build
+  /** @param {import('@playwright/test').Page} p */
+  const watch = (p) => {
+    /** @type {string[]} */
+    const urls = [];
+    p.on('request', r => { if (adminCode.test(r.url())) urls.push(r.url()); });
+    return urls;
+  };
+
+  const player = await createTestUser(false);
+  const admin = await createTestUser(true);
+  const adminPage = await browser.newPage();
+  try {
+    const playerRequests = watch(page);
+    await loginAsTestUser(page, player); // signs in after the page has loaded
+    expect(playerRequests).toEqual([]);
+
+    const adminRequests = watch(adminPage);
+    await loginAsTestUser(adminPage, admin);
+    await expect(adminPage.locator('#adminSection')).not.toHaveCSS('display', 'none');
+    expect(adminRequests.length).toBeGreaterThan(0);
+  } finally {
+    await adminPage.close();
+    for (const u of [player, admin]) await deleteTestUser(u.user.id);
+  }
+});

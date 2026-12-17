@@ -2,6 +2,11 @@
 // is pending: edits made before then can be overwritten. Tests wait for it.
 let pending = 0;
 
+/**
+ * @template T
+ * @param {Promise<T>} promise
+ * @returns {Promise<T>}
+ */
 export function trackAppWork(promise) {
   pending++;
   delete document.documentElement.dataset.appReady;

@@ -85,7 +85,6 @@ import './js/features/games/games.js';
 import './js/features/composer/song-composer.css';
 import './js/features/composer/song-composer.js';
 import './js/features/admin/admin.css'; // Admin Styles
-import './js/features/admin/admin.js';   // Admin Logic
 import './js/features/teaching/assignments.js';
 import './js/features/practice/exercises.css';
 import './js/features/practice/technique-flash-cards.css';

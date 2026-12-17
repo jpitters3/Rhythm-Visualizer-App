@@ -1,6 +1,6 @@
 // ===== INIT =====
 import { gridA } from '../engine/grid-context.js';
-import { currentUser, activeGrid } from './state.js';
+import { currentUser, activeGrid, isAdminUser } from './state.js';
 import { cells, renderAllMeasures, initNoteGrid } from '../engine/notegrid.js';
 import { ADMIN_EMAILS } from './config.js';
 import { TransportRegistry } from '../engine/transport-ui.js';
@@ -45,7 +45,6 @@ import { initHandpanGames } from '../features/games/handpan-games.js';
 import { preferMediaPlayback } from '../audio/ios-audio.js';
 import { initCourseLinks, openCourseFromURL } from '../features/courses/course-links.js';
 import { initPracticeReminders } from '../features/account/practice-reminders.js';
-import { initAdmin } from '../features/admin/admin.js';
 import { initNotifications } from '../features/community/notifications.js';
 import { initNotificationSettings } from '../features/account/notification-settings.js';
 import { initAccountSettings } from '../features/account/account-settings.js';
@@ -117,8 +116,7 @@ async function init() {
     initCourses();
 
 
-    // Admin Tools (Async check inside)
-    initAdmin();
+    loadAdminToolsForAdmins();
     initNotificationSettings();
     initNotifications();
     initAccountSettings();
@@ -146,6 +144,20 @@ async function init() {
   } catch (err) {
     showFatalError(err);
   }
+}
+
+/** @type {Promise<void> | null} */
+let adminToolsLoad = null;
+
+// Admin tools load only once an admin is signed in; initAdmin then follows later sign-ins itself
+function loadAdminToolsForAdmins() {
+  const load = () => {
+    if (adminToolsLoad || !isAdminUser(currentUser)) return;
+    adminToolsLoad = trackAppWork(import('../features/admin/admin.js').then(m => m.initAdmin()))
+      .catch(err => console.error('Could not load admin tools', err));
+  };
+  Bus.on(BUS_EVENT.AUTH_LOGIN, load);
+  load();
 }
 
 function updateMetroUI() {
