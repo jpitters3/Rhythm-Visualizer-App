@@ -116,18 +116,6 @@ function handleHashChange() {
     Sidepanel.closeAll();
   }
 
-  // Body class
-  document.body.classList.forEach(cls => {
-    if (cls.startsWith('route-')) document.body.classList.remove(cls);
-  });
-  document.body.classList.add(`route-${hash}`);
-
-  // Show/hide views via class only (CSS handles display)
-  qsa('.route-view').forEach(view => {
-    view.classList.toggle('active', view.id === `view-${hash}`);
-    view.style.display = '';
-  });
-
   // Sync nav link active states (data-also-route lets one link cover two routes)
   qsa('.nav-link[data-route]').forEach(link => {
     const alsoRoutes = (link.dataset.alsoRoute || '').split(',').map(s => s.trim());
@@ -135,9 +123,11 @@ function handleHashChange() {
   });
 
   if (LAZY_ROUTES[hash]) {
+    // Shown once its code and styles are in, so it never appears unstyled
     trackAppWork(loadRouteCode(hash).then(
-      () => { if (currentRoute === hash) announceRoute(hash); }, // not if the user moved on meanwhile
+      () => { if (currentRoute === hash) { showView(hash); announceRoute(hash); } }, // not if the user moved on meanwhile
       async (err) => {
+        if (currentRoute === hash) showView(hash);
         console.error(`Could not load the ${hash} screen`, err);
         // The browser keeps a failed module load failed until the page reloads
         if (await confirmCustom('This page could not load. Check your connection, then reload.', 'Could not load', 'Reload', 'Not now')) {
@@ -146,8 +136,22 @@ function handleHashChange() {
       },
     ));
   } else {
+    showView(hash);
     announceRoute(hash);
   }
+}
+
+/** @param {string} route */
+function showView(route) {
+  document.body.classList.forEach(cls => {
+    if (cls.startsWith('route-')) document.body.classList.remove(cls);
+  });
+  document.body.classList.add(`route-${route}`);
+  // CSS handles display
+  qsa('.route-view').forEach(view => {
+    view.classList.toggle('active', view.id === `view-${route}`);
+    view.style.display = '';
+  });
 }
 
 /** @param {string} route */

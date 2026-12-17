@@ -6,6 +6,7 @@ import { RELEASES } from './release-notes-data.js';
 import { BASE_PATH } from '../../core/config.js';
 import { escapeHtml } from '../../core/utils.js';
 import { qs, byId } from '../../core/dom.js';
+import './release-notes.css';
 
 const ROUTE = 'release-notes';
 const DETAILED_KEY = 'panafide_release_notes_detailed';

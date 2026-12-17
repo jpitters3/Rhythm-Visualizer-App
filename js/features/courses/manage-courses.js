@@ -14,6 +14,7 @@ import { loadCourseToEdit } from './course-creator.js';
 import { openCourseCopier } from './course-copier.js';
 import { courseLink, courseSlug, isProduction, productionEditLink, PRODUCTION_APP_URL } from './course-links.js';
 import { qsa, qs } from '../../core/dom.js';
+import './manage-courses.css';
 
 const ROUTE = 'manage-courses';
 const FILTERS = [

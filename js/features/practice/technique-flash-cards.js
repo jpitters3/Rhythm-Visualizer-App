@@ -5,6 +5,7 @@ import { confirm } from '../../ui/alert.js';
 import { byId } from '../../core/dom.js';
 
 import { Modal } from '../../ui/modal.js';
+import './technique-flash-cards.css';
 const SETTINGS_KEY = 'panafide_flash_card_settings';
 const INTERVALS = [3, 5, 10, 15];
 const METRO_SOUNDS = [ 'Shaker', 'Click', 'Off'];

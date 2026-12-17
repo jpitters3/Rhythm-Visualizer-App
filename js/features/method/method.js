@@ -26,6 +26,7 @@ import { HistoryManager } from '../../engine/history.js';
 import { releaseOpenPhrase, saveAsNewPhrase } from '../studio/controls.js';
 import { guardBeforeReplacingGrid } from '../courses/lesson-settings.js';
 import { byId, targetEl, qsa, qs } from '../../core/dom.js';
+import './method.css';
 
 // ── State ──────────────────────────────────────────────────
 let rhythms = [];

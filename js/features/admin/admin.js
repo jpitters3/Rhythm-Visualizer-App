@@ -15,6 +15,7 @@ import { initAssignments, openAssignments, prefetchAssignmentsData } from '../te
 import { initProgressions, openProgressions } from './progressions.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { qsa, qs, targetEl, closestEl, byId } from '../../core/dom.js';
+import './admin.css';
 
 let isAdmin = false;
 let adminInitialized = false;

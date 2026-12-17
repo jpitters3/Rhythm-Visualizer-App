@@ -28,7 +28,6 @@ import './js/features/calibration/calibration.css';
 import './css/error.css';
 import './js/features/practice/pattern-of-the-week.css';
 import './js/features/games/games.css';
-import './js/features/calibration/calibration.css';
 import './js/features/compose/compose-wizard.css';
 import './js/features/courses/glossary.css';
 import './js/features/teaching/assignments.css';
@@ -84,10 +83,8 @@ import './js/features/studio/song-library.js';
 import './js/features/games/games.js';
 import './js/features/composer/song-composer.css';
 import './js/features/composer/song-composer.js';
-import './js/features/admin/admin.css'; // Admin Styles
 import './js/features/teaching/assignments.js';
 import './js/features/practice/exercises.css';
-import './js/features/practice/technique-flash-cards.css';
 import './js/features/studio/free-record.css';
 import './js/features/studio/free-record.js';
 

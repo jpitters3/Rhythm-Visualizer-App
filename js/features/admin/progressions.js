@@ -15,6 +15,7 @@ import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-cr
 import { SCALES } from '../../core/config.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { qs, targetEl, byId } from '../../core/dom.js';
+import './progressions.css';
 
 let progressionsModal = null;
 let allPhraseNames = [];
