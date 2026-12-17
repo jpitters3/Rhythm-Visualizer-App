@@ -43,7 +43,6 @@ import { initCoachingMode } from '../features/coaching/coaching-mode.js';
 import { initCalProfiles } from '../audio/cal-profiles.js';
 import { initGames } from '../features/games/games.js';
 import { initHandpanGames } from '../features/games/handpan-games.js';
-import { initChordListen } from '../features/listen/chord-listen.js';
 import { preferMediaPlayback } from '../audio/ios-audio.js';
 import { initCourseLinks, openCourseFromURL } from '../features/courses/course-links.js';
 import { initPracticeReminders } from '../features/account/practice-reminders.js';
@@ -114,7 +113,6 @@ async function init() {
     initLibrary();
     initGames();
     initHandpanGames();
-    initChordListen();
     initCourseLinks();
     initPracticeReminders();
     initCourseMarketplace();

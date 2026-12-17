@@ -23,6 +23,7 @@ const LAZY_ROUTES = {
   compose: () => import('../features/compose/compose-wizard.js').then(m => m.initComposeWizard()),
   community: () => import('../features/community/feed.js').then(m => m.initFeed()),
   method: () => import('../features/method/method.js').then(m => { m.initMethod(); m.wireMethodEvents(); }),
+  listen: () => import('../features/listen/chord-listen.js').then(m => m.initChordListen()),
 };
 /** @type {Map<string, Promise<void>>} */
 const routeLoads = new Map();
@@ -38,7 +39,7 @@ function loadRouteCode(route) {
 }
 
 /**
- * Resolves once a screen's code has loaded and run its init (at once for screens that aren't lazy)
+ * Loads a screen's code if it hasn't yet; resolves once its init has run (at once for screens that aren't lazy)
  * @param {string} route
  */
 export function whenRouteReady(route) {

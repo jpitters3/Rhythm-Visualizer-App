@@ -9,6 +9,7 @@ import { showShareLinkModal } from '../studio/share-patterns.js';
 import { startRawAudioRecording, stopRawAudioRecording } from '../../audio/audio-recorder.js';
 import { uploadClip, clipTitle, clipSignedUrl } from './clips.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { navigate, whenRouteReady } from '../../core/router.js';
 import { renderThumbnail } from '../../ui/pattern-thumbnail.js';
 import { qsa, byId, qs, targetEl } from '../../core/dom.js';
 
@@ -926,10 +927,11 @@ function buildClipRow(clip) {
 }
 
 // Chord listen plays the clip through its listening engine (js/features/listen/chord-listen.js)
-function openClipInListen(clip) {
+async function openClipInListen(clip) {
   if (clipAudio && !clipAudio.paused) clipAudio.pause();
-  Bus.emit(BUS_EVENT.OPEN_CLIP_IN_LISTEN, { clip });
-  window.location.hash = '#listen';
+  // Listen must be listening before the clip is sent; a failed load is reported once we navigate
+  if (await whenRouteReady('listen').then(() => true, () => false)) Bus.emit(BUS_EVENT.OPEN_CLIP_IN_LISTEN, { clip });
+  navigate('listen');
 }
 
 async function startClipRecording() {

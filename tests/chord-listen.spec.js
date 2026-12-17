@@ -528,6 +528,7 @@ test.describe('record a flow as a Clip', () => {
       // And from the Library
       await page.locator('.cl-clip-close').click();
       await page.goto('/#library');
+      await page.reload(); // fresh: Listen's code isn't loaded when the clip is sent to it
       await page.locator('.library-tab[data-tab="clips"]').click();
       await page.locator('.clip-menu-btn').first().click();
       await page.getByText('Build notation in Listen').click();

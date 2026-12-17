@@ -261,5 +261,4 @@ export function initChordListen() {
     if (document.body.classList.contains('route-listen')) onEnter();
   });
   onChordShapeLayout(() => { if (els.view.firstElementChild) applyNoteNames(); });
-  if (document.body.classList.contains('route-listen')) onEnter();
 }
