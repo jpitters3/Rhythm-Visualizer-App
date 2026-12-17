@@ -11,6 +11,10 @@ export function getOpenPhraseName() {
   return get(openPhrase)?.name ?? '';
 }
 
+export function getOpenPhraseId() {
+  return get(openPhrase)?.id ?? null;
+}
+
 // The name for a copy: "Groove" → "Groove v2", "Groove v2" → "Groove v3",
 // skipping names already taken
 /** @param {string} name @param {string[]} taken */

@@ -167,7 +167,7 @@ test('Chord Wheel: spin, reorder, click-to-play, Any Chords mode, send to Studio
 
     // Phrase name reflects the sent chords, and pre-populates the Save modal.
     await expect(page.locator('#currentPhraseName')).toHaveText(expectedPhraseName);
-    await phraseAction(page, 'Save phrase');
+    await phraseAction(page, 'Save As…');
     await expect(page.locator('#confirmInput')).toHaveValue(expectedPhraseName);
     await page.click('#confirmCancelBtn');
 

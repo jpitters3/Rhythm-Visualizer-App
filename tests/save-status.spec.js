@@ -40,11 +40,11 @@ async function saveNewPhrase(page, prefix) {
   const name = `${prefix} ${Date.now()}`;
   await page.locator('.measure-row .cell').first().click();
   await page.keyboard.press('1');
-  await expect(page.locator('#phraseSaveStatus')).toHaveText('Not saved');
-  await phraseAction(page, 'Save phrase');
+  await expect(page.locator('#phraseSaveStatus')).toHaveAttribute('aria-label', 'Not saved');
+  await phraseAction(page, 'Save As…');
   await page.fill('#confirmInput', name);
   await page.click('#confirmOkBtn');
-  await expect(page.locator('#phraseSaveStatus')).toHaveText('Saved', { timeout: 10000 });
+  await expect(page.locator('#phraseSaveStatus')).toHaveAttribute('aria-label', /^Saved · new version at /, { timeout: 10000 });
   return name;
 }
 
@@ -65,9 +65,9 @@ test('with auto-save off, Save saves the open phrase without a prompt', async ({
 
     await page.locator('.measure-row .cell').nth(1).click();
     await page.keyboard.press('2');
-    await expect(status).toHaveText('Unsaved changes');
+    await expect(status).toHaveAttribute('aria-label', 'Unsaved changes');
     await page.click('#quickSaveBtn');
-    await expect(status).toHaveText('Saved', { timeout: 10000 });
+    await expect(status).toHaveAttribute('aria-label', /^Saved · new version at /, { timeout: 10000 });
     await expect(page.locator('#confirmModal.open')).toHaveCount(0);
     await expect(status).toBeHidden({ timeout: 6000 });
   } finally {
@@ -85,10 +85,10 @@ test('with auto-save on, edits save themselves with no unsaved badge', async ({ 
 
     await page.locator('.measure-row .cell').nth(1).click();
     await page.keyboard.press('2');
-    await expect(status).not.toHaveText('Unsaved changes');
+    await expect(status).not.toHaveAttribute('aria-label', 'Unsaved changes');
     await expect(page.locator('#quickSaveBtn')).not.toHaveClass(/visible/);
     await expect(status).toBeVisible({ timeout: 10000 });
-    await expect(status).toHaveText('Saved');
+    await expect(status).toHaveAttribute('aria-label', 'Saved'); // auto-save keeps no version
 
     await page.reload();
     await page.waitForSelector('.measure-row');

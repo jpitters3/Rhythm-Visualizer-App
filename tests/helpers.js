@@ -53,9 +53,10 @@ async function clickMetroToggle(page, containerSelector = '#mainTransport-A') {
  * Call this before interacting with anything inside that wrapper.
  */
 /**
- * Runs a phrase action (Save phrase, Open Phrase, New phrase, Delete phrase,
+ * Runs a phrase action (Save, Save As…, Open Phrase, New phrase, Delete phrase,
  * Share phrase…) from the phrase title dropdown above the grid, the one place
  * these live now.
+ * @param {string | RegExp} label a RegExp to match exactly, e.g. /^Save$/ beside "Save As…"
  */
 async function phraseAction(page, label) {
   // Judge "open" by the class, not by item visibility: a closing menu fades out

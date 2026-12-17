@@ -5,7 +5,7 @@ import { currentProfile } from './profile.js';
 export const TIER_RANK = { player: 0, player_plus: 1, pro: 2 };
 
 // How many a free member can save; the plans table shows the same numbers.
-export const FREE_LIMIT = { unlimited_patterns: 5, unlimited_compositions: 1, custom_scales: 1 };
+export const FREE_LIMIT = { unlimited_patterns: 5, unlimited_compositions: 1, custom_scales: 1, version_history: 3 };
 
 class GatedFeature {
   /**
@@ -32,6 +32,7 @@ export const FEATURE = {
   COACHING_MODE: new GatedFeature('coaching_mode', 'Coach Mode'),
   PAN_HERO: new GatedFeature('pan_hero', 'Pan Hero'),
   PLAY_ALONG: new GatedFeature('play_along', 'Play Along mode'),
+  VERSION_HISTORY: new GatedFeature('version_history', 'Full version history'),
 };
 
 // The tier a feature needs: 'player_plus' or 'pro'.
@@ -47,7 +48,10 @@ export function activeTierRank() {
   return TIER_RANK[tier] ?? 0;
 }
 
-/** @param {GatedFeature} feature */
+/**
+ * @param {GatedFeature | string} feature
+ * @param {{ count?: number }} [context] how many the member has (or has viewed), for limits
+ */
 export function canAccess(feature, context = {}) {
   const slug = (typeof feature === 'string') ? feature : feature?.slug;
   if (!slug) return true;
@@ -69,6 +73,7 @@ export function canAccess(feature, context = {}) {
     'custom_scales': (context.count || 0) < FREE_LIMIT.custom_scales,
     'unlimited_patterns': (context.count || 0) < FREE_LIMIT.unlimited_patterns,
     'unlimited_compositions': (context.count || 0) < FREE_LIMIT.unlimited_compositions,
+    'version_history': (context.count || 0) < FREE_LIMIT.version_history,
   };
 
   return accessMap[slug] ?? true;

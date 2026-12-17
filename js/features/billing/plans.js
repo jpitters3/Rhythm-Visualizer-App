@@ -17,6 +17,7 @@ const PLAN_SECTIONS = [
       ['Compositions', [FREE_LIMIT.unlimited_compositions, 'Unlimited', 'Unlimited']],
       ['Custom handpan scales', [FREE_LIMIT.custom_scales, 'Unlimited', 'Unlimited'], 'Calibrated to your own pan'],
       ['Download audio', [NO, YES, YES]],
+      ['Phrase version history', [`Last ${FREE_LIMIT.version_history}`, 'Last 50', 'Last 50'], 'Rewind and fast-forward through your edits'],
     ],
   },
   {

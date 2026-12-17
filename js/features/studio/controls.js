@@ -6,12 +6,13 @@ import { start, stop, addTickObserver } from '../../engine/noteplayer.js';
 import { renderAllMeasures, invertRange, invertFollowing, setDualGrid, clearGrid, resetGridToDefault } from '../../engine/notegrid.js';
 import { TransportRegistry, TransportUI } from '../../engine/transport-ui.js';
 import {
-  dbSavePattern, dbDeletePattern, dbRenamePattern, dbLoadPatternRow, dbListPatternNames,
+  dbSavePattern, dbKeepPatternCheckpoint, dbDeletePattern, dbRenamePattern, dbLoadPatternRow, dbListPatternNames,
   serializePattern, applyPattern, getSavedPatterns, setSavedPatterns,
   refreshPatternSelect, updatePatternButtons, ensureHasSelection,
   LAST_USED_KEY, hasUnsavedChanges, syncPhraseNameDisplay, detachOpenPhrase, showUnsavedPhrase
 } from '../../engine/pattern-crud.js';
-import { openPhrase, getOpenPhraseName } from '../../engine/open-phrase.js';
+import { openPhrase, getOpenPhraseName, getOpenPhraseId } from '../../engine/open-phrase.js';
+import { openVersionHistory } from './version-history.js';
 import { setPresentation } from './presentation-mode.js';
 import { getRange } from '../../engine/range-selection.js';
 import { exportAudioWav } from '../../audio/audio-export.js';
@@ -316,8 +317,14 @@ export async function saveCurrentPatternAs(name, source = 'manual') {
     if (!saved) return false; // an overwrite was declined
     openPhrase.set({ name: saved.name, id: saved.id, updatedAt: saved.updated_at });
     localStorage.setItem(LAST_USED_KEY, saved.name);
+    // A checkpoint in version history; the save stands even if this fails
+    /** @type {'new' | 'unchanged' | undefined} */
+    const checkpoint = source === 'manual'
+      ? await dbKeepPatternCheckpoint(saved.id).then(kept => (kept ? 'new' : 'unchanged'),
+        (err) => { console.error('Checkpoint failed', err); return undefined; })
+      : undefined;
     await refreshPatternSelect();
-    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: saved.name, fromSave: true });
+    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: saved.name, fromSave: true, checkpoint });
     Bus.emit(BUS_EVENT.GRID_CHANGED);
     return true;
   } catch (err) {
@@ -431,15 +438,25 @@ function hidePhraseContextMenu() {
   phraseContextMenuEl?.classList.remove('open');
 }
 
+// Save: the open phrase under its name, no prompt, kept as a version.
+// Nothing open yet: ask for a name, as Save As does.
+function saveOpenPhraseNow() {
+  const name = getOpenPhraseName();
+  if (name) saveCurrentPatternAs(name);
+  else document.getElementById('saveBtn')?.click();
+}
+
 function showPhraseContextMenu(anchorEl) {
   const menu = getOrCreatePhraseContextMenu();
   menu.innerHTML = '';
 
   const items = [
-    { label: 'Save phrase', action: () => document.getElementById('saveBtn')?.click() },
+    { label: 'Save', action: saveOpenPhraseNow },
+    { label: 'Save As…', action: () => document.getElementById('saveBtn')?.click() },
     { label: 'Rename phrase', action: renameCurrentPhrase },
     { label: 'Share phrase', action: () => document.getElementById('shareBtn')?.click() },
     { label: 'Move phrase', action: moveCurrentPhrase },
+    ...(getOpenPhraseId() ? [{ label: 'Version history', action: openVersionHistory }] : []),
     { label: 'Delete phrase', action: deleteCurrentPhrase },
     { divider: true },
     { label: 'New phrase', action: createNewPhrase },
@@ -658,11 +675,7 @@ export function initControls() {
     Bus.on(BUS_EVENT.GRID_RENDERED, updateQuickSave);
     Bus.on(BUS_EVENT.AUTOSAVE_TOGGLED, updateQuickSave);
     Bus.on(BUS_EVENT.PATTERN_SAVED, () => requestAnimationFrame(updateQuickSave));
-    // Saves the open phrase under its name, no prompt
-    quickSaveBtn.addEventListener('click', () => {
-      const name = getOpenPhraseName();
-      if (name) saveCurrentPatternAs(name);
-    });
+    quickSaveBtn.addEventListener('click', saveOpenPhraseNow);
   }
 
   // Guest notice - Create an account to save phrases
@@ -794,7 +807,7 @@ export function initControls() {
     // same precedence renameCurrentPhrase() already uses.
     const displayedName = document.getElementById('currentPhraseName')?.textContent?.trim();
     const name = await showCustomModal({
-      title: 'Save Phrase',
+      title: 'Save As',
       message: 'Enter a name for your pattern:',
       mode: 'prompt',
       defaultValue: (displayedName && displayedName !== 'Untitled') ? displayedName : (getOpenPhraseName() || defaultName)

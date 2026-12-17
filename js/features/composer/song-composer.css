@@ -21,6 +21,11 @@
   flex-shrink: 0;
 }
 
+/* Empty, it would still take room beside the phrase save badge */
+.composer-save-status:empty {
+  display: none;
+}
+
 .composer-save-status.saving {
   background: rgba(241, 196, 15, 0.2);
   color: #b7860b;

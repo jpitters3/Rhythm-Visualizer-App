@@ -123,7 +123,8 @@ export interface BusEvents {
   'transcription:accent-detected': { step: number; time: number };
   'grid:rendered': { gridId: string };
   'grid:changed': undefined;
-  'pattern:saved': { name: string; fromSave?: boolean };
+  // checkpoint: a manual Save kept a new version, or there was no change to keep
+  'pattern:saved': { name: string; fromSave?: boolean; checkpoint?: 'new' | 'unchanged' };
   'pattern:kept-as-copy': { from: string; to: string };
   'pattern:autosave-toggled': { on: boolean };
   'pattern:autosave-failed': { name: string };

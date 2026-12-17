@@ -1,0 +1,174 @@
+/* Version history bar under the phrase title (js/features/studio/version-history.js) */
+
+.version-history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -10px auto 16px;
+  padding: 6px 10px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 18px;
+  background: var(--ui-tint);
+  color: var(--ui-ink);
+  font-size: 13px;
+}
+
+.version-history-bar button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.version-history-bar button:hover:not(:disabled) {
+  background: var(--ui-tint-hover);
+}
+
+.version-history-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.version-history-bar .vh-label {
+  min-width: 12em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.version-history-bar .vh-restore {
+  border-color: currentColor;
+  color: var(--accent);
+}
+
+/* Mobile: a sheet over the handpan and transport, the grid left visible above */
+.version-history-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1300; /* above the transport sheet */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 45vh;
+  padding: 14px 16px max(20px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--ui-surface-solid);
+  color: var(--ui-ink);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.vh-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+}
+
+.version-history-sheet button {
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.version-history-sheet .vh-close {
+  padding: 6px 14px;
+  background: var(--ui-tint);
+  color: inherit;
+}
+
+.vh-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.vh-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px 0 40px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.vh-row[aria-selected="true"] {
+  background: var(--ui-tint-hover);
+  font-weight: 600;
+}
+
+/* Timeline: a line through the rows, a dot on each version */
+.vh-row::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ui-faint);
+  opacity: 0.5;
+}
+
+.vh-row:first-child::before { top: 50%; }
+.vh-row:last-child::before { bottom: 50%; }
+
+.vh-row::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--ui-muted);
+  border-radius: 50%;
+  background: var(--ui-surface-solid);
+  transform: translateY(-50%);
+}
+
+.vh-row[aria-selected="true"]::after {
+  border: none; /* --ui-play is a gradient in the dark theme, which a border can't take */
+  background: var(--ui-play);
+  transform: translateY(-50%) scale(1.3);
+}
+
+.vh-row:has(.vh-plus)::after {
+  border-color: var(--ui-faint);
+  opacity: 0.6;
+}
+
+.vh-plus {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ui-brass);
+  color: var(--ui-brass-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.version-history-sheet .vh-restore {
+  height: 46px;
+  background: var(--ui-play);
+  color: var(--ui-play-ink);
+}
+
+.version-history-sheet .vh-restore:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

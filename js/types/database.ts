@@ -1019,6 +1019,48 @@ export type Database = {
           },
         ]
       }
+      pattern_versions: {
+        Row: {
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          kind: string
+          name: string
+          pattern_id: string
+          saved_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data: NonNullable<Json>
+          id?: string
+          kind?: string
+          name: string
+          pattern_id: string
+          saved_at: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          kind?: string
+          name?: string
+          pattern_id?: string
+          saved_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pattern_versions_pattern_id_fkey"
+            columns: ["pattern_id"]
+            isOneToOne: false
+            referencedRelation: "patterns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patterns: {
         Row: {
           archived: boolean | null
@@ -2338,6 +2380,10 @@ export type Database = {
         }[]
       }
       handpan_owner_name: { Args: { p_user: string }; Returns: string }
+      keep_pattern_checkpoint: {
+        Args: { p_pattern_id: string }
+        Returns: boolean
+      }
       next_handpan_audio_seq: { Args: { p_seq_key: string }; Returns: number }
       note_map_sounds: {
         Args: { p_note_map: Json }
@@ -2351,6 +2397,26 @@ export type Database = {
         Returns: number
       }
       request_tekmatix_sync: { Args: { p_user_id: string }; Returns: undefined }
+      restore_pattern_version: {
+        Args: { p_version_id: string }
+        Returns: {
+          archived: boolean | null
+          created_at: string
+          data: NonNullable<Json>
+          folder_id: string | null
+          id: string
+          name: string
+          source: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "patterns"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       shared_note_map: {
         Args: { p_note_map: Json; p_with_sounds: boolean }
         Returns: Json

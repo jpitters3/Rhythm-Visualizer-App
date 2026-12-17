@@ -103,7 +103,7 @@ test.describe('Monetization Save Gating', () => {
       console.log(`[TEST] Saving pattern ${i}/5...`);
       const patternName = `Sample Pattern ${i}`;
 
-      await phraseAction(page, 'Save phrase');
+      await phraseAction(page, 'Save As…');
 
       // Wait for Custom Confirm Modal (Prompt mode)
       await expect(confirmModal).toHaveClass(/open/);
@@ -118,7 +118,7 @@ test.describe('Monetization Save Gating', () => {
 
     // 7. Attempt to save 6th pattern -> Upgrade Modal should appear
     console.log('[TEST] Attempting to save 6th pattern (over the limit)...');
-    await phraseAction(page, 'Save phrase');
+    await phraseAction(page, 'Save As…');
 
     // Custom Modal (Prompt mode for 6th save)
     await expect(confirmModal).toHaveClass(/open/);

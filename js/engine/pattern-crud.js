@@ -102,6 +102,41 @@ export async function dbLoadPatternRow(name) {
   return data;
 }
 
+// Version history (pattern_versions: kept by a database trigger, and on Save).
+// The list has no notes; a version's notes load when it's shown.
+/** @param {string} patternId Newest first */
+export async function dbListPatternVersions(patternId) {
+  const { data, error } = await supabase
+    .from('pattern_versions')
+    .select('id, saved_at, kind')
+    .eq('pattern_id', patternId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** @param {string} id */
+export async function dbLoadPatternVersion(id) {
+  const { data, error } = await supabase.from('pattern_versions').select('data').eq('id', id).single();
+  if (error) throw error;
+  return /** @type {import('../types/app').PhraseState} */ (data.data);
+}
+
+// A manual Save keeps the phrase as saved, labelled "Saved"
+/** @param {string} patternId @returns {Promise<boolean>} false: no change since the newest version */
+export async function dbKeepPatternCheckpoint(patternId) {
+  const { data, error } = await supabase.rpc('keep_pattern_checkpoint', { p_pattern_id: patternId });
+  if (error) throw error;
+  return data;
+}
+
+// Puts a version back; the phrase as it was is kept as a version first
+/** @param {string} id */
+export async function dbRestorePatternVersion(id) {
+  const { error } = await supabase.rpc('restore_pattern_version', { p_version_id: id });
+  if (error) throw error;
+}
+
 /** @returns {Promise<import('../types/app').PhraseState | null>} */
 export async function dbLoadPatternByName(name) {
   const { data, error } = await supabase

@@ -1,6 +1,7 @@
-/* Phrase save status beside the title. "Saved" only when the grid matches the
-   last confirmed save (pattern-crud's snapshot), never optimistically. It flashes
-   after a save and fades; unsaved states stay visible as a warning. */
+/* Phrase save badge at the right end of the title row: a cloud, plus a few
+   words. "Saved" only when the grid matches the last confirmed save
+   (pattern-crud's snapshot), never optimistically. It flashes after a save and
+   fades; unsaved states stay visible as a warning. */
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { hasUnsavedChanges } from '../../engine/pattern-crud.js';
 import { getOpenPhraseName } from '../../engine/open-phrase.js';
@@ -15,11 +16,33 @@ let statusEl;
 /** @type {number | undefined} */
 let hideTimer;
 
-function show(state, text) {
+// Lucide-style cloud, with a mark inside it
+const CLOUD = 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z';
+// Phones show the cloud alone, so the mark says what happened
+const MARK = {
+  saved: 'm9.5 14 2 2 3.5-3.5',
+  newVersion: 'M12 11.5v5m-2.5-2.5h5',
+  unchanged: 'M9.5 12.75h5m-5 3h5',
+  pending: 'M12 17v-5m-2.5 2.5L12 12l2.5 2.5',
+  failed: 'M12 11v3m0 2.5h.01',
+};
+
+/**
+ * @param {string} state data-state, for colour
+ * @param {keyof typeof MARK} mark
+ * @param {string} label what a screen reader and the tooltip say
+ * @param {string} [text] the words beside the cloud, if any
+ */
+function show(state, mark, label, text = '') {
   clearTimeout(hideTimer);
   statusEl.classList.remove('is-fading');
   statusEl.dataset.state = state;
-  statusEl.textContent = text;
+  statusEl.setAttribute('aria-label', label);
+  statusEl.title = label;
+  statusEl.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="${CLOUD}"/><path d="${MARK[mark]}"/></svg>`;
+  if (text) statusEl.append(Object.assign(document.createElement('span'), { textContent: text }));
   statusEl.hidden = false;
 }
 
@@ -29,8 +52,14 @@ function hide() {
   statusEl.hidden = true;
 }
 
-function flashSaved() {
-  show('saved', 'Saved');
+// A manual Save also keeps a version, shown by its time (or says why it didn't);
+// auto-save keeps none, so it shows the cloud alone
+/** @param {'new' | 'unchanged'} [checkpoint] */
+function flashSaved(checkpoint) {
+  const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (checkpoint === 'new') show('saved', 'newVersion', `Saved · new version at ${time}`, time);
+  else if (checkpoint === 'unchanged') show('saved', 'unchanged', 'Saved · no change since the last version', 'No change');
+  else show('saved', 'saved', 'Saved');
   hideTimer = setTimeout(() => {
     statusEl.classList.add('is-fading');
     hideTimer = setTimeout(hide, FADE_MS);
@@ -39,19 +68,22 @@ function flashSaved() {
 
 // Auto-save couldn't reach the server; the next edit retries (and clears this)
 function showSaveFailed() {
-  if (statusEl) show('failed', 'Not saved');
+  if (statusEl) show('failed', 'failed', 'Not saved: could not reach the server', 'Not saved');
 }
 
-function update({ justSaved = false } = {}) {
+/** @param {{ justSaved?: boolean, checkpoint?: 'new' | 'unchanged' }} [opts] */
+function update({ justSaved = false, checkpoint } = {}) {
   if (!statusEl) return;
   const named = !!getOpenPhraseName();
   const changed = hasUnsavedChanges();
   if (changed && named && autoSaveHandles()) {
     if (statusEl.dataset.state !== 'saved') hide(); // auto-save will flash "Saved"
   } else if (changed) {
-    show(named ? 'unsaved' : 'new', named ? 'Unsaved changes' : 'Not saved');
+    // Named: the Save button beside it says the rest
+    if (named) show('unsaved', 'pending', 'Unsaved changes');
+    else show('new', 'pending', 'Not saved', 'Not saved');
   } else if (justSaved && named) {
-    flashSaved();
+    flashSaved(checkpoint);
   } else if (statusEl.dataset.state !== 'saved') {
     hide(); // clean and nothing just saved: say nothing (a running "Saved" flash finishes on its own)
   }
@@ -66,7 +98,8 @@ export function initSaveStatus() {
   Bus.on(BUS_EVENT.AUTOSAVE_FAILED, showSaveFailed);
   Bus.on(BUS_EVENT.PATTERN_SAVED, (e) => {
     const justSaved = !!e.detail?.fromSave;
-    requestAnimationFrame(() => update({ justSaved }));
+    const checkpoint = e.detail?.checkpoint;
+    requestAnimationFrame(() => update({ justSaved, checkpoint }));
   });
   requestAnimationFrame(() => update());
 }

@@ -48,12 +48,12 @@ test.describe('Pattern Management', () => {
     await expect(cell0.locator('.inner')).toHaveText('1');
 
     // 2. Save Pattern
-    await phraseAction(page, 'Save phrase');
+    await phraseAction(page, 'Save As…');
 
     // Handle Custom Modal Prompt
     const saveModal = page.locator('#confirmModal');
     await expect(saveModal).toHaveClass(/open/);
-    await expect(page.locator('#confirmTitle')).toHaveText('Save Phrase');
+    await expect(page.locator('#confirmTitle')).toHaveText('Save As');
     await page.fill('#confirmInput', uniqueName);
     await page.click('#confirmOkBtn');
     await expect(saveModal).not.toHaveClass(/open/);
@@ -102,10 +102,10 @@ test.describe('Pattern Management', () => {
   }
 
   async function savePhraseAs(page, name) {
-    await phraseAction(page, 'Save phrase');
+    await phraseAction(page, 'Save As…');
     const saveModal = page.locator('#confirmModal');
     await expect(saveModal).toHaveClass(/open/);
-    await expect(page.locator('#confirmTitle')).toHaveText('Save Phrase');
+    await expect(page.locator('#confirmTitle')).toHaveText('Save As');
     await page.fill('#confirmInput', name);
     await page.click('#confirmOkBtn');
     await expect(saveModal).not.toHaveClass(/open/);
@@ -164,7 +164,7 @@ test.describe('Pattern Management', () => {
     const uniqueName = `Delete Me ${Date.now()}`;
 
     // 1. Save dummy pattern
-    await phraseAction(page, 'Save phrase');
+    await phraseAction(page, 'Save As…');
 
     // Custom Modal
     await page.fill('#confirmInput', uniqueName);
