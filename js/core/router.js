@@ -6,10 +6,43 @@ import { gridA } from '../engine/grid-context.js';
 import { Sidepanel } from '../ui/sidepanel.js';
 import { currentUser } from './state.js';
 import { qsa } from './dom.js';
+import { trackAppWork } from './app-ready.js';
+import { confirmCustom } from '../ui/alert.js';
 
 const validRoutes = ['studio', 'home', 'dashboard', 'compose', 'community', 'library', 'method', 'method-welcome', 'practice', 'games', 'listen', 'clients', 'course-creator', 'manage-courses', 'release-notes'];
 const LAST_ROUTE_KEY = 'gp_last_route';
 let currentRoute = '';
+
+// Screens whose code loads on their first visit, so it doesn't weigh on
+// everyone's first load. Each runs its init once; routeChanged follows.
+/** @type {Record<string, () => Promise<void>>} */
+const LAZY_ROUTES = {
+  'release-notes': () => import('../features/release-notes/release-notes.js').then(m => m.initReleaseNotes()),
+  'manage-courses': () => import('../features/courses/manage-courses.js').then(m => m.initManageCourses()),
+  clients: () => import('../features/clients/clients.js').then(m => m.initClients()),
+  compose: () => import('../features/compose/compose-wizard.js').then(m => m.initComposeWizard()),
+};
+/** @type {Map<string, Promise<void>>} */
+const routeLoads = new Map();
+
+/** @param {string} route */
+function loadRouteCode(route) {
+  let load = routeLoads.get(route);
+  if (!load) {
+    load = LAZY_ROUTES[route]();
+    routeLoads.set(route, load);
+  }
+  return load;
+}
+
+// A deploy replaced the code files an open tab would load next: reload once
+const PRELOAD_RELOAD_KEY = 'panafide_preload_reload';
+addEventListener('vite:preloadError', (e) => {
+  if (sessionStorage.getItem(PRELOAD_RELOAD_KEY)) return; // already tried: let the error show
+  e.preventDefault();
+  sessionStorage.setItem(PRELOAD_RELOAD_KEY, '1');
+  location.reload();
+});
 
 // Back from Google or an email link → the Studio. Read as this module loads:
 // Supabase clears the #access_token from the URL at an unpredictable moment.
@@ -25,7 +58,15 @@ export function markSignInReturn() {
 export function initRouter() {
   if (isSignInReturn && currentUser) history.replaceState(null, '', '#studio');
   window.addEventListener('hashchange', handleHashChange);
+  // Menu items that only open a screen: <button data-route-link="clients">
+  document.addEventListener('click', (e) => {
+    const link = /** @type {Element} */ (e.target).closest?.('[data-route-link]');
+    if (!(link instanceof HTMLElement)) return;
+    document.getElementById('accountDropdownMenu')?.classList.remove('show');
+    navigate(link.dataset.routeLink ?? '');
+  });
   handleHashChange();
+  sessionStorage.removeItem(PRELOAD_RELOAD_KEY); // started fine: a later deploy may reload again
 }
 
 function handleHashChange() {
@@ -80,7 +121,25 @@ function handleHashChange() {
     link.classList.toggle('active', link.dataset.route === hash || alsoRoutes.includes(hash));
   });
 
-  window.dispatchEvent(new CustomEvent('routeChanged', { detail: { route: hash } }));
+  if (LAZY_ROUTES[hash]) {
+    trackAppWork(loadRouteCode(hash).then(
+      () => { if (currentRoute === hash) announceRoute(hash); }, // not if the user moved on meanwhile
+      async (err) => {
+        console.error(`Could not load the ${hash} screen`, err);
+        // The browser keeps a failed module load failed until the page reloads
+        if (await confirmCustom('This page could not load. Check your connection, then reload.', 'Could not load', 'Reload', 'Not now')) {
+          location.reload();
+        }
+      },
+    ));
+  } else {
+    announceRoute(hash);
+  }
+}
+
+/** @param {string} route */
+function announceRoute(route) {
+  window.dispatchEvent(new CustomEvent('routeChanged', { detail: { route } }));
 }
 
 /** @param {string} routeName */

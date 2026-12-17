@@ -54,7 +54,6 @@ import './js/features/studio/compose-mode.js';
 import './js/audio/transcription.js';
 import './js/audio/audio-storage.js';
 import './js/audio/audio-recorder.js';
-import './js/features/compose/compose-wizard.js';
 import './js/features/studio/groove-generator.js';
 import './js/features/studio/presentation-mode.js';
 import './js/engine/pattern-crud.js';

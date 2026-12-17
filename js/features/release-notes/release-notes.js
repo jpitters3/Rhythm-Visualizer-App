@@ -4,7 +4,6 @@
 // show under its notes (Detailed) or as thumbnails under the week (Summary).
 import { RELEASES } from './release-notes-data.js';
 import { BASE_PATH } from '../../core/config.js';
-import { navigate } from '../../core/router.js';
 import { escapeHtml } from '../../core/utils.js';
 import { qs, byId } from '../../core/dom.js';
 
@@ -18,10 +17,6 @@ export function initReleaseNotes() {
   view = byId('view-release-notes');
   if (!view) return;
 
-  document.getElementById('releaseNotesBtn')?.addEventListener('click', () => {
-    document.getElementById('accountDropdownMenu')?.classList.remove('show');
-    navigate(ROUTE);
-  });
   view.querySelector('#releaseNotesDetailed')?.addEventListener('click', () => {
     setDetailed(!isDetailed());
   });

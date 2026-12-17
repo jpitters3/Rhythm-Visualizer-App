@@ -34,6 +34,7 @@ test.describe('Release notes', () => {
     const weeks = view.locator('.rn-week');
 
     // Summary: short lines per week, no feature headings
+    await expect(weeks.first()).toBeVisible(); // drawn once the screen's code has loaded
     await expect(detailed).toHaveAttribute('aria-checked', 'false');
     expect(await weeks.count()).toBeGreaterThan(1);
     await expect(view.locator('.rn-feature')).toHaveCount(0);

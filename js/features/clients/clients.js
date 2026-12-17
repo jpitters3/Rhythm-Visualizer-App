@@ -3,7 +3,6 @@
 
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser, isAdminUser } from '../../core/state.js';
-import { navigate } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { bindSyncButton, initSyncDialog, syncButtonHtml, syncDialogHtml } from './clients-sync.js';
 
@@ -26,7 +25,6 @@ export function initClients() {
   const view = document.getElementById('view-clients');
   if (!view) return;
 
-  document.getElementById('openClientsAdminBtn')?.addEventListener('click', () => navigate('clients'));
   window.addEventListener('routeChanged', (e) => {
     if (e.detail.route === 'clients') enter(view);
   });
@@ -34,7 +32,6 @@ export function initClients() {
   Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
     if (document.body.classList.contains('route-clients')) enter(view);
   });
-  if (document.body.classList.contains('route-clients')) enter(view);
 }
 
 /** @param {HTMLElement} view */

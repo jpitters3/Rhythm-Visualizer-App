@@ -6,7 +6,7 @@
 
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser, isAdminUser } from '../../core/state.js';
-import { navigate, getCurrentRoute } from '../../core/router.js';
+import { getCurrentRoute } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert, confirmCustom } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
@@ -41,10 +41,6 @@ export function initManageCourses() {
   if (!el) return;
   view = el;
 
-  document.getElementById('openCourseCopierAdminBtn')?.addEventListener('click', () => {
-    document.getElementById('accountDropdownMenu')?.classList.remove('show');
-    navigate(ROUTE);
-  });
   qsa('[data-mc-tab]', view).forEach(btn =>
     btn.addEventListener('click', () => showTab(btn.dataset.mcTab)));
 
