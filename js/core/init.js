@@ -35,7 +35,6 @@ import { initDraggableDrawers } from '../ui/drawer-drag.js';
 import { initTranscription } from '../audio/transcription.js';
 import { initAiAssistant } from '../features/ai-assistant/ai-assistant.js';
 import { initCalibration } from '../features/calibration/calibration.js';
-import { initLibrary } from '../features/library/library.js';
 import { initCourseMarketplace } from '../features/courses/course-marketplace.js';
 import { initPatternsModal } from '../features/courses/patterns-modal.js';
 import { Bus, BUS_EVENT } from './bus.js';
@@ -108,7 +107,6 @@ async function init() {
     initCoachingMode();
     initAiAssistant();
     initCalibration();
-    initLibrary();
     initGames();
     initHandpanGames();
     initCourseLinks();

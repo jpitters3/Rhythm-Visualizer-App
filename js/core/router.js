@@ -25,6 +25,7 @@ const LAZY_ROUTES = {
   method: () => import('../features/method/method.js').then(m => { m.initMethod(); m.wireMethodEvents(); }),
   listen: () => import('../features/listen/chord-listen.js').then(m => m.initChordListen()),
   practice: () => import('../features/practice/exercises.js').then(m => m.initExercises()),
+  library: () => import('../features/library/library.js').then(m => m.initLibrary()),
 };
 /** @type {Map<string, Promise<void>>} */
 const routeLoads = new Map();

@@ -19,7 +19,7 @@ import { applyNoteNames, build, cardActions, els, flashCue, renderCaptured, rend
 import { VOICE_KEY, resetPending, setVoiceOn, voiceFeature } from './listen-voice.js';
 import { BUS_EVENT, Bus } from '../../core/bus.js';
 import { onChordShapeLayout } from '../chords/chord-shape-diagram.js';
-import { navigate } from '../../core/router.js';
+import { navigate, whenRouteReady } from '../../core/router.js';
 import { currentUser, getSelectedScaleName, isAdminUser } from '../../core/state.js';
 import { loadCalibrationProfile } from '../../audio/transcription.js';
 import { voiceSupported } from '../../audio/voice-listener.js';
@@ -78,9 +78,10 @@ function wire() {
   els.savedBuild.addEventListener('click', () => session.savedClip && openClip(session.savedClip.row, session.savedClip.blob));
   els.savedTranscribe.addEventListener('click', () => transcribeNotes(session.savedClip));
   els.transcribeBtn.addEventListener('click', () => transcribeNotes());
-  els.savedOpen.addEventListener('click', () => {
+  els.savedOpen.addEventListener('click', async () => {
     navigate('library');
-    setTimeout(() => Bus.emit(BUS_EVENT.OPEN_LIBRARY_TAB, { tab: 'clips' }), 0);
+    await whenRouteReady('library');
+    Bus.emit(BUS_EVENT.OPEN_LIBRARY_TAB, { tab: 'clips' });
   });
   els.namesBtn.addEventListener('click', () => setNamesOn(!prefs.names));
   els.soundsBtn.addEventListener('click', () => setSoundsOn(!soundsOpen()));

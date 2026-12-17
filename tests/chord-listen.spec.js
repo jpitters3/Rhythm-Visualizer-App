@@ -518,6 +518,11 @@ test.describe('record a flow as a Clip', () => {
       await page.locator('.cl-rec').click();
       await expect(page.locator('.cl-saved-text')).toContainText('D Kurd flow', { timeout: 30000 });
 
+      // Open Clips: the Library's code loads first, then shows the Clips tab
+      await page.locator('.cl-saved-open').click();
+      await expect(page.locator('.library-tab[data-tab="clips"]')).toHaveClass(/active/);
+      await page.evaluate(() => { location.hash = '#listen'; });
+
       await page.locator('.cl-saved-build').click();
       await expect(page.locator('.cl-clip')).toBeVisible({ timeout: 15000 });
       await page.locator('.cl-clip-play').click();
