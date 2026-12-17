@@ -76,7 +76,7 @@ let adminPanel = null;
 let techPanel = null;
 let editingTechId = null;
 
-export function initFlashCards() {
+function initFlashCards() {
   overlay        = byId('flashCardOverlay');
   cardInner      = byId('fcCardInner');
   cardCategory   = byId('fcCardCategory');
@@ -125,6 +125,7 @@ export function initFlashCards() {
 }
 
 export async function openFlashCards(bpm = 90) {
+  if (!overlay) initFlashCards(); // first open
   metroBpm = bpm;
   if (!allCards.length) {
     const { data, error } = await supabase

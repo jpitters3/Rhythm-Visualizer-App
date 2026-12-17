@@ -2,6 +2,7 @@
 // Screens whose code loads on their first visit (LAZY_ROUTES in js/core/router.js).
 const { test, expect } = require('./fixtures');
 const { waitForAppReady } = require('./utils/page-helper');
+const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
 
 test('a cold load straight onto a lazy screen sets it up', async ({ page }) => {
   await page.goto('/#release-notes');
@@ -37,4 +38,38 @@ test('the Method screen borrows the handpan and gives it back on leaving', async
   await page.evaluate(() => { location.hash = '#studio'; });
   await waitForAppReady(page);
   await expect(page.locator('#methodHandpanSlot #handpanWrap')).toHaveCount(0);
+});
+
+test('Practice: an exercise opens Flash Cards, whose code loads on first open', async ({ page }) => {
+  const user = await createTestUser(false); // the cards are for signed-in players
+  try {
+    await loginAsTestUser(page, user);
+    await page.goto('/#practice');
+    await waitForAppReady(page);
+    await page.locator('.exercise-card', { hasText: 'Technique Flash Cards' }).click();
+    await page.locator('#exModalFlashBtn').click();
+    await expect(page.locator('#flashCardOverlay')).toHaveClass(/open/);
+    await expect(page.locator('#fcCardName')).not.toBeEmpty();
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});
+
+test('an exercise in the practice plan opens before the Practice screen has loaded', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'one browser is enough for the click-through');
+  const user = await createTestUser(false);
+  try {
+    const { data: ex } = await supabaseAdmin.from('exercises').select('id, name').eq('name', 'Single-Stroke').single();
+    await supabaseAdmin.from('practice_items').insert({ user_id: user.user.id, item_type: 'exercise', reference_id: ex.id, title: ex.name });
+    await loginAsTestUser(page, user);
+    await page.goto('/#studio');
+    await page.reload(); // fresh: the Practice screen's code isn't loaded
+    await waitForAppReady(page);
+    await page.locator('#toggleExercisesBtn').click();
+    await page.locator('.practice-item-content', { hasText: ex.name }).click();
+    await expect(page.locator('#exerciseModal')).toHaveAttribute('open', '');
+    await expect(page.locator('#exerciseModalTitle')).toHaveText(ex.name);
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
 });

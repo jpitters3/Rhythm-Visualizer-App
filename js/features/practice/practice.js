@@ -5,7 +5,7 @@ import { applyPattern, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { releaseOpenPhrase } from '../studio/controls.js';
 import { openLessonSidebar, closeSidebar } from '../courses/courses.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
-import { navigate } from '../../core/router.js';
+import { navigate, whenRouteReady } from '../../core/router.js';
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
 import { targetEl, qsa, closestEl, byId } from '../../core/dom.js';
 
@@ -292,6 +292,7 @@ export async function removeFromPractice(recordId) {
 async function loadPracticeItem(type, id) {
   if (type === 'exercise') {
     navigate('practice');
+    await whenRouteReady('practice'); // exercises.js sets up its modal in its init
     const { openExerciseById } = await import('./exercises.js');
     openExerciseById(id);
   } else if (type === 'lesson') {

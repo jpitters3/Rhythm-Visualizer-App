@@ -64,8 +64,6 @@ import { initNotationGuides } from '../features/studio/notation-guides.js';
 import { initFreePlay } from '../features/studio/free-play.js';
 import { initErrorReporter } from './error-reporter.js';
 import { initScrollIndicators } from '../ui/scroll-indicators.js';
-import { initExercises } from '../features/practice/exercises.js';
-import { initFlashCards } from '../features/practice/technique-flash-cards.js';
 import { trackAppWork } from './app-ready.js';
 import { byId, qs } from './dom.js';
 
@@ -141,8 +139,6 @@ async function init() {
     initAutoSave();
     initNotationGuides();
     initFreePlay();
-    initExercises();
-    initFlashCards();
     initRouter();
 
     // 3. Launch safeInit (which handles pattern loading and final renders)

@@ -88,9 +88,7 @@ import './js/features/admin/admin.css'; // Admin Styles
 import './js/features/admin/admin.js';   // Admin Logic
 import './js/features/teaching/assignments.js';
 import './js/features/practice/exercises.css';
-import './js/features/practice/exercises.js';
 import './js/features/practice/technique-flash-cards.css';
-import './js/features/practice/technique-flash-cards.js';
 import './js/features/studio/free-record.css';
 import './js/features/studio/free-record.js';
 
