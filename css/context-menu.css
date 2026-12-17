@@ -1,0 +1,53 @@
+/* Phrase/card context menu: the Library's cards and the Studio's phrase menu (js/features/studio/controls.js) */
+.lib-context-menu {
+  display: none;
+  position: fixed;
+  z-index: 9000;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  padding: 6px;
+  min-width: 160px;
+}
+
+body.dark .lib-context-menu {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.lib-context-divider {
+  height: 1px;
+  background: var(--panel-border);
+  margin: 6px 4px;
+}
+
+.lib-context-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.lib-context-item:hover {
+  background: var(--btn-bg);
+}
+
+.lib-context-item.danger {
+  color: #e53e3e;
+  margin-top: 4px;
+  border-top: 1px solid var(--panel-border);
+  border-radius: 0 0 7px 7px;
+  padding-top: 10px;
+}
+
+body.dark .lib-context-item.danger {
+  color: #fc8181;
+}

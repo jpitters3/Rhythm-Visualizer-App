@@ -12,6 +12,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { navigate, whenRouteReady } from '../../core/router.js';
 import { renderThumbnail } from '../../ui/pattern-thumbnail.js';
 import { qsa, byId, qs, targetEl } from '../../core/dom.js';
+import './library.css';
 
 let currentTab = 'phrases';
 let sortAscending = false;

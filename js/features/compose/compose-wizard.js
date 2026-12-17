@@ -12,6 +12,7 @@ import { startRawAudioRecording, stopRawAudioRecording } from '../../audio/audio
 import { compositionManager } from './composition-manager.js';
 import { alert } from '../../ui/alert.js';
 import { qsa, targetEl, byId, closestEl } from '../../core/dom.js';
+import './compose-wizard.css';
 
 let wizardState = {
   currentStep: 1,

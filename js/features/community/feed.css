@@ -397,11 +397,6 @@
     font-size: 14px;
   }
 
-  .close-btn {
-    flex-shrink: 0;
-    margin-left: 4px;
-  }
-
   .feed-filters {
     padding: 8px 16px;
     gap: 8px;
@@ -436,11 +431,6 @@
   .feed-main-tab {
     padding: 8px 12px;
     font-size: 14px;
-  }
-
-  .close-btn {
-    flex-shrink: 0;
-    margin-left: 4px;
   }
 
   .feed-filters {
@@ -886,20 +876,4 @@
 .c-send-btn:hover {
   color: var(--accent);
   opacity: 1;
-}
-
-/* Loading */
-.loading-spinner {
-  padding: 20px;
-  text-align: center;
-  color: var(--text);
-  opacity: 0.6;
-  width: 100%;
-}
-
-.empty-state {
-  padding: 40px;
-  text-align: center;
-  color: var(--text);
-  opacity: 0.6;
 }

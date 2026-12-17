@@ -7,6 +7,7 @@ import { releaseOpenPhrase } from '../studio/controls.js';
 import { alert, confirm } from '../../ui/alert.js';
 import { navigate } from '../../core/router.js';
 import { qsa, qs, byId } from '../../core/dom.js';
+import './feed.css';
 
 // Community Feed Logic
 

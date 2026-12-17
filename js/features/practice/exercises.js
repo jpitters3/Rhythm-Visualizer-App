@@ -7,6 +7,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { show, hide, setVisible, isHidden, targetEl, qsa, byId, qs } from '../../core/dom.js';
 
 import { Modal } from '../../ui/modal.js';
+import './exercises.css';
 let exercises = [];
 let categoryOrder = [];      // [{name, sort_order}] from exercise_categories
 let progressMap = {};        // exercise_id → status
