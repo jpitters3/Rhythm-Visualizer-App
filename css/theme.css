@@ -10,6 +10,11 @@ body {
   padding: 5px;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--ui-ground);
+  /* A solid colour under the gradient: iOS Safari fills any part of the page it
+     hasn't painted yet (or dropped to save memory) with the page's background
+     colour, and with only a gradient set that was white, even in dark mode.
+     Set here, not on html, so it still sits behind dark mode's stars. */
+  background-color: var(--bg);
   color: var(--text);
   min-height: 100dvh;
   min-height: var(--app-height, 100dvh);
