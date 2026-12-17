@@ -91,6 +91,21 @@
   }
 }
 
+/* Fades in rather than popping up, each time it appears or changes */
+.phrase-save-status.is-entering {
+  animation: save-status-in 0.3s ease-out;
+}
+
+@keyframes save-status-in {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes save-status-in {
+    from { opacity: 0; }
+  }
+}
+
 /* "Saved" fades a few seconds after a save (js/features/studio/save-status.js) */
 .phrase-save-status.is-fading {
   opacity: 0;

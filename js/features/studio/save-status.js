@@ -36,6 +36,8 @@ const MARK = {
 function show(state, mark, label, text = '') {
   clearTimeout(hideTimer);
   statusEl.classList.remove('is-fading');
+  // Already showing this (e.g. "Unsaved changes" on each edit): no fresh fade-in
+  if (!statusEl.hidden && statusEl.dataset.state === state && statusEl.getAttribute('aria-label') === label) return;
   statusEl.dataset.state = state;
   statusEl.setAttribute('aria-label', label);
   statusEl.title = label;
@@ -44,6 +46,9 @@ function show(state, mark, label, text = '') {
     <path d="${CLOUD}"/><path d="${MARK[mark]}"/></svg>`;
   if (text) statusEl.append(Object.assign(document.createElement('span'), { textContent: text }));
   statusEl.hidden = false;
+  statusEl.classList.remove('is-entering');
+  void statusEl.offsetWidth; // restart the fade-in
+  statusEl.classList.add('is-entering');
 }
 
 function hide() {
