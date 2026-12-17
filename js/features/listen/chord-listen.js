@@ -24,6 +24,7 @@ import { currentUser, getSelectedScaleName, isAdminUser } from '../../core/state
 import { loadCalibrationProfile } from '../../audio/transcription.js';
 import { voiceSupported } from '../../audio/voice-listener.js';
 import { byId } from '../../core/dom.js';
+import './chord-listen.css';
 
 const NAMES_KEY = 'gp_listenNoteNames';
 

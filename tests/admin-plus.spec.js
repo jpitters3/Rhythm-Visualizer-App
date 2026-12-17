@@ -101,16 +101,16 @@ test.describe('Clients page: Panafide access', () => {
     });
 
     await page.goto('/#clients');
-    const ada = page.locator('.cl-card[data-client="c1"]');
-    await expect(ada.locator('.cl-access-status')).toHaveText('Free');
-    await expect(page.locator('.cl-card[data-client="c2"] .cl-access-status')).toContainText('pays via Stripe');
-    await expect(page.locator('.cl-card[data-client="c2"] [data-access]')).toHaveCount(0);
-    await expect(page.locator('.cl-card[data-client="c3"] .cl-access-status')).toContainText('No account for cy@example.com');
+    const ada = page.locator('.cli-card[data-client="c1"]');
+    await expect(ada.locator('.cli-access-status')).toHaveText('Free');
+    await expect(page.locator('.cli-card[data-client="c2"] .cli-access-status')).toContainText('pays via Stripe');
+    await expect(page.locator('.cli-card[data-client="c2"] [data-access]')).toHaveCount(0);
+    await expect(page.locator('.cli-card[data-client="c3"] .cli-access-status')).toContainText('No account for cy@example.com');
 
     await ada.locator('[data-access]').click();
-    const dialog = page.locator('.cl-access-dialog');
+    const dialog = page.locator('.cli-access-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('.cl-access-who')).toHaveText('Ada Student · @ada');
+    await expect(dialog.locator('.cli-access-who')).toHaveText('Ada Student · @ada');
     // A group client starts on the group's usual access: Panafide+ for 8 weeks.
     await expect(dialog.locator('input[value="player_plus"]')).toBeChecked();
 
@@ -125,7 +125,7 @@ test.describe('Clients page: Panafide access', () => {
     // End of the picked day, in the admin's timezone.
     const [y, m, d] = picked.split('-').map(Number);
     expect(saves[0].expiresAt).toBe(new Date(y, m - 1, d, 23, 59, 59).toISOString());
-    await expect(ada.locator('.cl-access-status')).toContainText('Panafide Pro until');
+    await expect(ada.locator('.cli-access-status')).toContainText('Panafide Pro until');
   });
 
   test('shows the server’s reason when a save is refused, and "No access" hides the date', async ({ page }) => {
@@ -140,16 +140,16 @@ test.describe('Clients page: Panafide access', () => {
     });
 
     await page.goto('/#clients');
-    const ada = page.locator('.cl-card[data-client="c1"]');
-    await expect(ada.locator('.cl-access-status')).toContainText('Panafide Pro until');
+    const ada = page.locator('.cli-card[data-client="c1"]');
+    await expect(ada.locator('.cli-access-status')).toContainText('Panafide Pro until');
     await ada.locator('[data-access]').click();
-    const dialog = page.locator('.cl-access-dialog');
+    const dialog = page.locator('.cli-access-dialog');
     await expect(dialog.locator('input[value="pro"]')).toBeChecked();
 
     await dialog.locator('label', { hasText: 'No access' }).click();
-    await expect(dialog.locator('.cl-until')).toBeHidden();
+    await expect(dialog.locator('.cli-until')).toBeHidden();
     await dialog.locator('button[type="submit"]').click();
-    await expect(dialog.locator('.cl-access-error')).toHaveText(/pays through Stripe/);
+    await expect(dialog.locator('.cli-access-error')).toHaveText(/pays through Stripe/);
     await expect(dialog).toBeVisible();
   });
 });

@@ -5,6 +5,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { currentUser, isAdminUser } from '../../core/state.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { bindSyncButton, initSyncDialog, syncButtonHtml, syncDialogHtml } from './clients-sync.js';
+import './clients.css';
 
 const SORT_KEY = 'clients_sort';
 const PROGRAM_LABELS = { mentorship: 'Mentorship', group: 'Group' };
@@ -37,7 +38,7 @@ export function initClients() {
 /** @param {HTMLElement} view */
 function enter(view) {
   if (!isAdminUser(currentUser)) {
-    view.innerHTML = '<div class="cl-container"><p class="cl-empty">Sign in as an admin to see clients.</p></div>';
+    view.innerHTML = '<div class="cli-container"><p class="cli-empty">Sign in as an admin to see clients.</p></div>';
     return;
   }
   render(view);
@@ -113,32 +114,32 @@ function render(view) {
    * @param {string} label
    */
   const chip = (value, label) =>
-    `<button type="button" class="cl-chip${program === value ? ' active' : ''}" data-program="${value}">${label}</button>`;
+    `<button type="button" class="cli-chip${program === value ? ' active' : ''}" data-program="${value}">${label}</button>`;
 
-  // The page re-renders into .cl-page; the Sync dialog beside it is built once.
-  let page = view.querySelector(':scope > .cl-page');
+  // The page re-renders into .cli-page; the Sync dialog beside it is built once.
+  let page = view.querySelector(':scope > .cli-page');
   if (!page) {
-    view.innerHTML = `<div class="cl-page"></div>${syncDialogHtml()}`;
-    page = view.querySelector('.cl-page');
+    view.innerHTML = `<div class="cli-page"></div>${syncDialogHtml()}`;
+    page = view.querySelector('.cli-page');
     initSyncDialog(view);
   }
   page.innerHTML = `
-    <div class="cl-container">
-      <header class="cl-header">
+    <div class="cli-container">
+      <header class="cli-header">
         <div>
-          <p class="cl-eyebrow">Tekmatix</p>
-          <h1 class="cl-title">Clients</h1>
+          <p class="cli-eyebrow">Tekmatix</p>
+          <h1 class="cli-title">Clients</h1>
         </div>
-        <div class="cl-header-actions">
+        <div class="cli-header-actions">
           ${syncButtonHtml()}
-          <button type="button" class="cl-refresh" ${loading ? 'disabled' : ''}>${loading ? 'Loading…' : '↻ Refresh'}</button>
+          <button type="button" class="cli-refresh" ${loading ? 'disabled' : ''}>${loading ? 'Loading…' : '↻ Refresh'}</button>
         </div>
       </header>
-      <div class="cl-toolbar">
-        <div class="cl-chips">
+      <div class="cli-toolbar">
+        <div class="cli-chips">
           ${chip('all', 'All')}${chip('mentorship', 'Mentorship')}${chip('group', 'Group')}
         </div>
-        <label class="cl-sort">Sort
+        <label class="cli-sort">Sort
           <select>
             <option value="next">Next appointment</option>
             <option value="stale">Longest since seen</option>
@@ -146,42 +147,42 @@ function render(view) {
           </select>
         </label>
       </div>
-      ${error ? `<p class="cl-error">${escapeHtml(error)}</p>` : ''}
-      ${accountsError ? `<p class="cl-error">${escapeHtml(accountsError)}</p>` : ''}
-      ${clients && !visible.length ? '<p class="cl-empty">No clients tagged “client mentorship” or “client group” yet.</p>' : ''}
-      <div class="cl-grid">${visible.map(card).join('')}</div>
+      ${error ? `<p class="cli-error">${escapeHtml(error)}</p>` : ''}
+      ${accountsError ? `<p class="cli-error">${escapeHtml(accountsError)}</p>` : ''}
+      ${clients && !visible.length ? '<p class="cli-empty">No clients tagged “client mentorship” or “client group” yet.</p>' : ''}
+      <div class="cli-grid">${visible.map(card).join('')}</div>
     </div>
-    <dialog class="cl-reader">
-      <div class="cl-reader-head">
+    <dialog class="cli-reader">
+      <div class="cli-reader-head">
         <div>
-          <p class="cl-eyebrow cl-reader-who"></p>
-          <h2 class="cl-reader-title"></h2>
+          <p class="cli-eyebrow cli-reader-who"></p>
+          <h2 class="cli-reader-title"></h2>
         </div>
-        <button type="button" class="cl-reader-close" aria-label="Close">✕</button>
+        <button type="button" class="cli-reader-close" aria-label="Close">✕</button>
       </div>
-      <div class="cl-reader-body"></div>
+      <div class="cli-reader-body"></div>
     </dialog>
     ${accessDialogHtml()}
   `;
 
-  const select = view.querySelector('.cl-sort select');
+  const select = view.querySelector('.cli-sort select');
   select.value = sortBy;
   select.addEventListener('change', () => {
     sortBy = select.value;
     saveSort(sortBy);
     render(view);
   });
-  view.querySelectorAll('.cl-chip').forEach(btn => btn.addEventListener('click', () => {
+  view.querySelectorAll('.cli-chip').forEach(btn => btn.addEventListener('click', () => {
     program = btn.dataset.program;
     render(view);
   }));
-  view.querySelector('.cl-refresh:not(.cl-sync-open)').addEventListener('click', () => load(view));
+  view.querySelector('.cli-refresh:not(.cli-sync-open)').addEventListener('click', () => load(view));
   view.querySelectorAll('[data-summary]').forEach(btn => btn.addEventListener('click', () => {
     openReader(view, clients.find(c => c.id === btn.dataset.summary));
   }));
 
-  const reader = view.querySelector('.cl-reader');
-  reader.querySelector('.cl-reader-close').addEventListener('click', () => reader.close());
+  const reader = view.querySelector('.cli-reader');
+  reader.querySelector('.cli-reader-close').addEventListener('click', () => reader.close());
   reader.addEventListener('click', (e) => { if (e.target === reader) reader.close(); }); // backdrop
 
   view.querySelectorAll('[data-access]').forEach(btn => btn.addEventListener('click', () => {
@@ -194,35 +195,35 @@ function render(view) {
 function card(c) {
   const initials = c.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
   const photo = c.photo
-    ? `<img class="cl-photo" src="${escapeAttr(c.photo)}" alt="" loading="lazy">`
-    : `<div class="cl-photo cl-photo-initials" aria-hidden="true">${escapeHtml(initials)}</div>`;
-  const badges = c.programs.map(p => `<span class="cl-badge" data-program="${p}">${PROGRAM_LABELS[p]}</span>`).join('');
+    ? `<img class="cli-photo" src="${escapeAttr(c.photo)}" alt="" loading="lazy">`
+    : `<div class="cli-photo cli-photo-initials" aria-hidden="true">${escapeHtml(initials)}</div>`;
+  const badges = c.programs.map(p => `<span class="cli-badge" data-program="${p}">${PROGRAM_LABELS[p]}</span>`).join('');
   const preview = c.summary?.text?.trim();
 
   return `
-    <article class="cl-card" data-client="${escapeAttr(c.id)}">
+    <article class="cli-card" data-client="${escapeAttr(c.id)}">
       ${photo}
-      <div class="cl-body">
-        <div class="cl-name-row">
-          <h2 class="cl-name">${escapeHtml(c.name)}</h2>
-          <div class="cl-badges">${badges}</div>
+      <div class="cli-body">
+        <div class="cli-name-row">
+          <h2 class="cli-name">${escapeHtml(c.name)}</h2>
+          <div class="cli-badges">${badges}</div>
         </div>
-        <dl class="cl-dates">
+        <dl class="cli-dates">
           <div><dt>Next</dt><dd>${apptLabel(c.nextAppointment)}</dd></div>
           <div><dt>Last</dt><dd>${apptLabel(c.lastAppointment)}</dd></div>
         </dl>
         ${accessRow(c)}
         ${preview
-          ? `<button type="button" class="cl-summary" data-summary="${escapeAttr(c.id)}">
-               <span class="cl-summary-label">Lesson summary · ${shortDate(c.summary.at)}</span>
-               <span class="cl-summary-text">${escapeHtml(preview)}</span>
+          ? `<button type="button" class="cli-summary" data-summary="${escapeAttr(c.id)}">
+               <span class="cli-summary-label">Lesson summary · ${shortDate(c.summary.at)}</span>
+               <span class="cli-summary-text">${escapeHtml(preview)}</span>
              </button>`
-          : '<p class="cl-summary cl-summary-none">No lesson summary yet</p>'}
-        <div class="cl-actions">
+          : '<p class="cli-summary cli-summary-none">No lesson summary yet</p>'}
+        <div class="cli-actions">
           ${c.videoUrl
-            ? `<a class="cl-action" href="${escapeAttr(safeUrl(c.videoUrl))}" target="_blank" rel="noopener">▶ Latest lesson video</a>`
-            : '<span class="cl-action cl-action-off">No video link</span>'}
-          <a class="cl-action" href="${escapeAttr(c.profileUrl)}" target="_blank" rel="noopener">Open in Tekmatix ↗</a>
+            ? `<a class="cli-action" href="${escapeAttr(safeUrl(c.videoUrl))}" target="_blank" rel="noopener">▶ Latest lesson video</a>`
+            : '<span class="cli-action cli-action-off">No video link</span>'}
+          <a class="cli-action" href="${escapeAttr(c.profileUrl)}" target="_blank" rel="noopener">Open in Tekmatix ↗</a>
         </div>
       </div>
     </article>
@@ -231,10 +232,10 @@ function card(c) {
 
 function openReader(view, client) {
   if (!client?.summary) return;
-  const reader = view.querySelector('.cl-reader');
-  reader.querySelector('.cl-reader-who').textContent = `${client.name} · ${shortDate(client.summary.at)}`;
-  reader.querySelector('.cl-reader-title').textContent = client.summary.title || 'Lesson summary';
-  const body = reader.querySelector('.cl-reader-body');
+  const reader = view.querySelector('.cli-reader');
+  reader.querySelector('.cli-reader-who').textContent = `${client.name} · ${shortDate(client.summary.at)}`;
+  reader.querySelector('.cli-reader-title').textContent = client.summary.title || 'Lesson summary';
+  const body = reader.querySelector('.cli-reader-body');
   body.replaceChildren(sanitizeNote(client.summary.html || escapeHtml(client.summary.text)));
   reader.showModal();
   body.scrollTop = 0;
@@ -245,63 +246,63 @@ function openReader(view, client) {
 function accessRow(c) {
   const account = accountFor(c);
   let status;
-  if (!c.email) status = '<span class="cl-muted">No email in Tekmatix</span>';
-  else if (account === undefined) status = `<span class="cl-muted">${accountsError ? 'Unavailable' : 'Checking…'}</span>`;
-  else if (account === null) status = `<span class="cl-muted">No account for ${escapeHtml(c.email)}</span>`;
+  if (!c.email) status = '<span class="cli-muted">No email in Tekmatix</span>';
+  else if (account === undefined) status = `<span class="cli-muted">${accountsError ? 'Unavailable' : 'Checking…'}</span>`;
+  else if (account === null) status = `<span class="cli-muted">No account for ${escapeHtml(c.email)}</span>`;
   else status = accessLabel(account);
 
   const canManage = account && !account.stripe;
   return `
-    <div class="cl-access">
-      <span class="cl-access-label">Panafide</span>
-      <span class="cl-access-status">${status}</span>
-      ${canManage ? `<button type="button" class="cl-access-btn" data-access="${escapeAttr(c.id)}">Manage</button>` : ''}
+    <div class="cli-access">
+      <span class="cli-access-label">Panafide</span>
+      <span class="cli-access-status">${status}</span>
+      ${canManage ? `<button type="button" class="cli-access-btn" data-access="${escapeAttr(c.id)}">Manage</button>` : ''}
     </div>
   `;
 }
 
 function accessLabel(a) {
   const tier = TIER_LABELS[a.tier];
-  if (a.stripe) return `<strong>${tier}</strong> <span class="cl-muted">· pays via Stripe</span>`;
+  if (a.stripe) return `<strong>${tier}</strong> <span class="cli-muted">· pays via Stripe</span>`;
   if (a.active) {
-    if (!a.expiresAt) return `<strong>${tier}</strong> <span class="cl-muted">· no end date</span>`;
-    return `<strong>${tier}</strong> until ${shortDate(a.expiresAt)} <span class="cl-muted">${relativeDays(new Date(a.expiresAt))}</span>`;
+    if (!a.expiresAt) return `<strong>${tier}</strong> <span class="cli-muted">· no end date</span>`;
+    return `<strong>${tier}</strong> until ${shortDate(a.expiresAt)} <span class="cli-muted">${relativeDays(new Date(a.expiresAt))}</span>`;
   }
-  if (tier && a.expiresAt) return `Free <span class="cl-muted">· ${tier} ended ${shortDate(a.expiresAt)}</span>`;
+  if (tier && a.expiresAt) return `Free <span class="cli-muted">· ${tier} ended ${shortDate(a.expiresAt)}</span>`;
   return 'Free';
 }
 
 function accessDialogHtml() {
   const quick = QUICK_WEEKS.map(([weeks, label]) =>
-    `<button type="button" class="cl-quick-btn" data-weeks="${weeks}">${label}</button>`).join('');
+    `<button type="button" class="cli-quick-btn" data-weeks="${weeks}">${label}</button>`).join('');
   return `
-    <dialog class="cl-access-dialog" aria-labelledby="clAccessTitle">
-      <form class="cl-access-form" novalidate>
-        <div class="cl-reader-head">
+    <dialog class="cli-access-dialog" aria-labelledby="clAccessTitle">
+      <form class="cli-access-form" novalidate>
+        <div class="cli-reader-head">
           <div>
-            <p class="cl-eyebrow cl-access-who"></p>
-            <h2 class="cl-reader-title" id="clAccessTitle">Panafide access</h2>
+            <p class="cli-eyebrow cli-access-who"></p>
+            <h2 class="cli-reader-title" id="clAccessTitle">Panafide access</h2>
           </div>
-          <button type="button" class="cl-reader-close" data-close aria-label="Close">✕</button>
+          <button type="button" class="cli-reader-close" data-close aria-label="Close">✕</button>
         </div>
-        <div class="cl-access-body">
-          <fieldset class="cl-tiers">
+        <div class="cli-access-body">
+          <fieldset class="cli-tiers">
             <legend>Access</legend>
             <label><input type="radio" name="tier" value="player_plus"> Panafide+</label>
             <label><input type="radio" name="tier" value="pro"> Panafide Pro</label>
             <label><input type="radio" name="tier" value="none"> No access</label>
           </fieldset>
-          <div class="cl-until">
+          <div class="cli-until">
             <label for="clAccessUntil">Access until</label>
             <input type="date" id="clAccessUntil" name="until">
-            <div class="cl-quick" aria-label="From today">${quick}</div>
-            <p class="cl-hint">Ends at the end of that day. Removing their client tag in Tekmatix also ends it.</p>
+            <div class="cli-quick" aria-label="From today">${quick}</div>
+            <p class="cli-hint">Ends at the end of that day. Removing their client tag in Tekmatix also ends it.</p>
           </div>
-          <p class="cl-access-error" role="alert"></p>
+          <p class="cli-access-error" role="alert"></p>
         </div>
-        <div class="cl-access-foot">
-          <button type="button" class="cl-btn" data-close>Cancel</button>
-          <button type="submit" class="cl-btn cl-btn-primary">Save</button>
+        <div class="cli-access-foot">
+          <button type="button" class="cli-btn" data-close>Cancel</button>
+          <button type="submit" class="cli-btn cli-btn-primary">Save</button>
         </div>
       </form>
     </dialog>
@@ -314,13 +315,13 @@ function openAccess(view, client) {
   const account = client && accountFor(client);
   if (!account || account.stripe) return;
   editing = client;
-  const dialog = view.querySelector('.cl-access-dialog');
+  const dialog = view.querySelector('.cli-access-dialog');
   const form = dialog.querySelector('form');
   const usual = PROGRAM_ACCESS[client.programs[0]] ?? PROGRAM_ACCESS.group;
   const tier = account.active ? account.tier : usual.tier;
   const until = account.active && account.expiresAt ? new Date(account.expiresAt) : weeksFromToday(usual.weeks);
 
-  dialog.querySelector('.cl-access-who').textContent = account.username ? `${client.name} · @${account.username}` : client.name;
+  dialog.querySelector('.cli-access-who').textContent = account.username ? `${client.name} · @${account.username}` : client.name;
   form.tier.value = TIER_LABELS[tier] ? tier : usual.tier;
   form.until.value = dateInputValue(until);
   form.until.min = dateInputValue(new Date());
@@ -330,7 +331,7 @@ function openAccess(view, client) {
 }
 
 function wireAccessDialog(view) {
-  const dialog = view.querySelector('.cl-access-dialog');
+  const dialog = view.querySelector('.cli-access-dialog');
   const form = dialog.querySelector('form');
   dialog.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
@@ -346,12 +347,12 @@ function wireAccessDialog(view) {
 
 function syncUntil(dialog) {
   const form = dialog.querySelector('form');
-  dialog.querySelector('.cl-until').hidden = form.tier.value === 'none';
+  dialog.querySelector('.cli-until').hidden = form.tier.value === 'none';
 }
 
 /** @param {string} message */
 function setAccessError(dialog, message) {
-  dialog.querySelector('.cl-access-error').textContent = message;
+  dialog.querySelector('.cli-access-error').textContent = message;
 }
 
 async function saveAccess(view, dialog) {
@@ -401,10 +402,10 @@ function endOfDay(value) {
 }
 
 function apptLabel(appt) {
-  if (!appt) return '<span class="cl-muted">—</span>';
+  if (!appt) return '<span class="cli-muted">—</span>';
   const at = new Date(appt.at);
   const when = at.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  return `${escapeHtml(when)} <span class="cl-muted">${relativeDays(at)}</span>`;
+  return `${escapeHtml(when)} <span class="cli-muted">${relativeDays(at)}</span>`;
 }
 
 /** @param {Date} date */
