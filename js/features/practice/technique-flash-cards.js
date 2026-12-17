@@ -149,6 +149,9 @@ export async function openFlashCards(bpm = 90) {
   isPaused = false;
   metroSoundIdx = METRO_SOUNDS.findIndex(s => s !== 'Off');
 
+  // Hidden in the markup until its CSS (loaded with this module) can hide it
+  overlay.hidden = false;
+  void overlay.offsetWidth; // so the fade-in still runs
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
 
