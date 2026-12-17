@@ -10,7 +10,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { escapeHtml } from '../../core/utils.js';
 import { isInAppEnabled } from '../account/notification-settings.js';
-import { navigate } from '../../core/router.js';
+import { navigate, whenRouteReady } from '../../core/router.js';
 import { byId } from '../../core/dom.js';
 
 // ===== STATE =====
@@ -262,6 +262,7 @@ async function handlePanelClick(e) {
   } else if (COMMENT_NOTIFICATION_TYPES.has(type)) {
     const postId = item.dataset.postId;
     navigate('community');
+    await whenRouteReady('community'); // feed.js wires the community screen in its init
     const [{ switchMainTab }, { initCommunityPosts, focusPost }] = await Promise.all([
       import('./feed.js'),
       import('./community-posts.js'),

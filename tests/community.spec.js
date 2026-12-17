@@ -1,7 +1,7 @@
 const { test, expect } = require('./fixtures');
 const { createClient } = require('@supabase/supabase-js');
 const { createTestUser, deleteTestUser, supabaseAdmin } = require('./utils/auth-helper');
-const { waitForPageReady } = require('./utils/page-helper');
+const { waitForPageReady, waitForAppReady } = require('./utils/page-helper');
 
 // Supabase Setup
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
@@ -180,6 +180,26 @@ test.describe('Community Features', () => {
     // Cleanup happens in afterEach (User deletion cascades? Or we delete manually?)
     // Usually cascading delete on user_id, but explicit delete is safer.
     await supabase.from('community_posts').delete().eq('id', post.id);
+  });
+
+  test('a comment notification opens its post, before Community has ever loaded', async ({ page }) => {
+    const content = `Notified Post ${Date.now()}`;
+    const { data: post } = await supabaseAdmin.from('community_posts')
+      .insert({ user_id: testUser.user.id, content }).select().single();
+    const { error } = await supabaseAdmin.from('notifications').insert({
+      user_id: testUser.user.id, type: 'post_comment', title: 'New comment on your post', data: { post_id: post.id },
+    });
+    expect(error).toBeNull();
+
+    await page.goto('/#studio');
+    await page.reload(); // fetches the notification; Community's code is still unloaded
+    await waitForAppReady(page);
+    await page.evaluate(() => document.getElementById('notifBell')?.click());
+    await page.locator('.notif-item[data-type="post_comment"]').click();
+
+    await expect(page.locator('#discussionView')).toBeVisible();
+    await expect(page.locator(`.post-card[data-id="${post.id}"]`)).toHaveClass(/post-highlight/, { timeout: 10000 });
+    await supabaseAdmin.from('community_posts').delete().eq('id', post.id);
   });
 
 });

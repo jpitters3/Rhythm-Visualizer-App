@@ -74,8 +74,6 @@ import './js/core/init.js';
 
 // Features
 import './js/features/ai-assistant/ai-assistant.js';
-import './js/features/community/feed.js';
-import './js/features/community/community-posts.js';
 import './js/features/courses/course-marketplace.js';
 import './js/features/calibration/calibration.js';
 import './js/features/practice/practice.js';

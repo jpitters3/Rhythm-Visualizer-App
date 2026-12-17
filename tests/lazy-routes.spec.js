@@ -27,3 +27,14 @@ test('a screen whose code fails to load says so; Reload then loads it', async ({
   await waitForAppReady(page);
   await expect(page.locator('#view-release-notes .rn-week').first()).toBeVisible();
 });
+
+test('the Method screen borrows the handpan and gives it back on leaving', async ({ page }) => {
+  await page.goto('/#method');
+  await waitForAppReady(page);
+  await expect(page.locator('#methodHandpanSlot #handpanWrap')).toHaveCount(1);
+  await expect(page.locator('#view-method .method-rhythm-card, #view-method .method-carousel-loading').first()).toBeVisible();
+
+  await page.evaluate(() => { location.hash = '#studio'; });
+  await waitForAppReady(page);
+  await expect(page.locator('#methodHandpanSlot #handpanWrap')).toHaveCount(0);
+});

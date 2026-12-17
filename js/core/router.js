@@ -21,6 +21,8 @@ const LAZY_ROUTES = {
   'manage-courses': () => import('../features/courses/manage-courses.js').then(m => m.initManageCourses()),
   clients: () => import('../features/clients/clients.js').then(m => m.initClients()),
   compose: () => import('../features/compose/compose-wizard.js').then(m => m.initComposeWizard()),
+  community: () => import('../features/community/feed.js').then(m => m.initFeed()),
+  method: () => import('../features/method/method.js').then(m => { m.initMethod(); m.wireMethodEvents(); }),
 };
 /** @type {Map<string, Promise<void>>} */
 const routeLoads = new Map();
@@ -33,6 +35,14 @@ function loadRouteCode(route) {
     routeLoads.set(route, load);
   }
   return load;
+}
+
+/**
+ * Resolves once a screen's code has loaded and run its init (at once for screens that aren't lazy)
+ * @param {string} route
+ */
+export function whenRouteReady(route) {
+  return LAZY_ROUTES[route] ? loadRouteCode(route) : Promise.resolve();
 }
 
 // A deploy replaced the code files an open tab would load next: reload once

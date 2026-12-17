@@ -35,7 +35,6 @@ let currentFeedFilter = 'newest';
 let compositionsView;
 /** @type {HTMLElement} */
 let discussionView;
-let communityInitialized = false;
 
 export function initFeed() {
   feedGrid = byId('feedGrid');
@@ -44,14 +43,6 @@ export function initFeed() {
   navDiscussionBtn = byId('navDiscussionBtn', HTMLButtonElement);
   compositionsView = byId('compositionsView');
   discussionView = byId('discussionView');
-
-  // Any element with data-action="open-community" navigates to the community route
-  qsa('[data-action="open-community"]').forEach(btn => {
-    if (!btn.dataset.listenerAttached) {
-      btn.addEventListener('click', () => navigate('community'));
-      btn.dataset.listenerAttached = 'true';
-    }
-  });
 
   navCompositionsBtn?.addEventListener('click', () => switchMainTab('compositions'));
   navDiscussionBtn?.addEventListener('click', () => switchMainTab('discussion'));
@@ -65,13 +56,7 @@ export function initFeed() {
     });
   });
 
-  // Initialize on first visit to community route
-  window.addEventListener('routeChanged', ({ detail }) => {
-    if (detail.route === 'community' && !communityInitialized) {
-      communityInitialized = true;
-      switchMainTab('discussion');
-    }
-  });
+  switchMainTab('discussion'); // runs on the first visit (the router loads this screen then)
 }
 
 let compositionsLoaded = false;
