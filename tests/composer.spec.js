@@ -71,6 +71,29 @@ test.describe('Song Composer', () => {
     }).toPass({ timeout: 15000 });
   });
 
+  test('a share link opens its composition; the Composer code loads only then', async ({ page }) => {
+    const composerLoaded = () => page.evaluate(() =>
+      performance.getEntriesByType('resource').some(r => r.name.includes('song-composer')));
+    expect(await composerLoaded()).toBe(false);
+
+    const token = `vis-${ts}-${Math.random().toString(36).slice(2)}`;
+    const title = `Shared Song ${ts}`;
+    const { data: comp, error } = await supabaseAdmin.from('compositions')
+      .insert({ user_id: user.user.id, title, share_token: token }).select('id').single();
+    expect(error).toBeNull();
+    await supabaseAdmin.from('composition_sections')
+      .insert({ composition_id: comp.id, position: 0, type: 'note', title: 'Opening note' });
+
+    await page.goto(`/?comp=${token}`);
+    await expect(page.locator('#composerSidebar')).toHaveClass(/open/);
+    await expect(page.locator('#sharedCompBanner')).toBeVisible();
+    await expect(page.locator('#sharedCompBannerSub')).toContainText(title);
+    // The viewer's own list loads too, and must not redraw over the preview
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.shared-comp-preview')).toContainText('Opening note');
+    expect(new URL(page.url()).searchParams.has('comp')).toBe(false);
+  });
+
   test('a composition shows in the Library and opens back into the Composer', { tag: '@core' }, async ({ page }) => {
     const title = `Library Song ${ts}`;
     const { data: comp, error } = await supabaseAdmin

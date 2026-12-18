@@ -11,7 +11,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { alert, confirm, prompt } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { copyCompositionAsSnapshot } from '../composer/song-composer.js';
+import { copyCompositionAsSnapshot } from '../composer/composer-entry.js';
 import { makeSortableGroup } from '../../ui/sortable.js';
 import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
 /** @import { Assignment, AssignmentItemDraft } from '../../types/app' */

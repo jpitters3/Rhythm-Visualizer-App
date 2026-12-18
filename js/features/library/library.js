@@ -1,7 +1,7 @@
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { openAuthModal } from '../../core/auth.js';
-import { openComposerToComposition } from '../composer/song-composer.js';
+import { openComposerToComposition } from '../composer/composer-entry.js';
 import { loadPatternByName, createNewPhrase } from '../studio/controls.js';
 import { dbDeletePattern, dbRenamePattern, dbSavePattern, dbListPatternNames } from '../../engine/pattern-crud.js';
 import { alert, confirm, prompt } from '../../ui/alert.js';

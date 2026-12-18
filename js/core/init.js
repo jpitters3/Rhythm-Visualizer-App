@@ -6,7 +6,7 @@ import { ADMIN_EMAILS } from './config.js';
 import { TransportRegistry } from '../engine/transport-ui.js';
 import { stop, setBeats, setSubdivision, initNotePlayer, unlockAudio } from '../engine/noteplayer.js';
 import { loadSharedFromURL } from '../features/studio/share-patterns.js';
-import { loadSharedCompositionFromURL, resumePendingSharedComp } from '../features/composer/song-composer.js';
+import { loadSharedCompositionFromURL, resumePendingSharedComp, wireComposerEntry } from '../features/composer/composer-entry.js';
 import { refreshPatternSelect, updatePatternButtons, snapshotCurrentState } from '../engine/pattern-crud.js';
 import { alert } from '../ui/alert.js';
 import { initControls, openLastUsedPhrase, syncVirtualHandpanControls } from '../features/studio/controls.js';
@@ -81,6 +81,7 @@ async function init() {
     await initAuth();
     initDashboard();
     initTour();
+    wireComposerEntry();
 
     // 2. Core UI/Logic
     await initScale();

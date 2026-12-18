@@ -22,7 +22,7 @@ import { gridA } from '../../engine/grid-context.js';
 import { alert, confirm, prompt } from '../../ui/alert.js';
 import { spellNote } from '../../core/utils.js';
 import { closeSidebar } from '../courses/courses.js';
-import { setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
+import { setLastSidebarType } from '../../ui/sidepanel.js';
 import { openTrimUI, closeTrimUI } from '../../audio/recording-trim.js';
 import { createNewPhrase, releaseOpenPhrase } from '../studio/controls.js';
 import { resetGridToDefault } from '../../engine/notegrid.js';
@@ -30,8 +30,11 @@ import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { makeSortable } from '../../ui/sortable.js';
 import { qsa, qs, targetEl, byId, closestEl } from '../../core/dom.js';
+import { SHARED_COMP_KEY } from './composer-entry.js';
+import './song-composer.css';
 /** @typedef {import('../../types/app').Composition} Composition */
 /** @typedef {import('../../types/app').CompositionSection} CompositionSection */
+/** @typedef {import('../../types/app').BusEvents} BusEvents */
 
 // ============================================================
 // State
@@ -69,9 +72,8 @@ const composerPanel = new Sidepanel(composerEl, { onClose: () => {
   stopSparkle();
 }});
 
-// Register with TransportRegistry so the composer play button stays in sync
-// when the transport controls start/stop the grid externally.
-TransportRegistry.register({
+// Keeps the composer play button in sync when the transport starts/stops the grid
+const composerTransport = {
   ctx: gridA,
   update() {
     const btn = document.getElementById('composerPlayBtn');
@@ -85,13 +87,14 @@ TransportRegistry.register({
       if (btn && !audioSectionId) btn.innerText = '▶';
     }
   },
-});
+};
 
-Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
+function onLogin() {
   if (composerPanel?.isOpen) fetchCompositions();
-});
+}
 
-Bus.on(BUS_EVENT.PATTERN_SAVED, (e) => {
+/** @param {CustomEvent<BusEvents['pattern:saved']>} e */
+function onPatternSaved(e) {
   const { fromSave, name } = e?.detail || {};
   if (fromSave && activeSectionId && name) {
     // A phrase was quick-saved while a section was active — link the section to the new name
@@ -103,7 +106,7 @@ Bus.on(BUS_EVENT.PATTERN_SAVED, (e) => {
     clearTimeout(sectionAutoSaveTimer);
     setSaveStatus(null);
   }
-});
+}
 
 function setSaveStatus(state) {
   const el = document.getElementById('composerSaveStatus');
@@ -141,7 +144,7 @@ async function flushPendingSectionSave() {
   setSaveStatus(error ? null : 'saved');
 }
 
-Bus.on(BUS_EVENT.GRID_CHANGED, () => {
+function onGridChanged() {
   if (!activeSectionId) return;
   pendingSaveToSectionId = activeSectionId; // capture now, not when timer fires
   clearTimeout(sectionAutoSaveTimer);
@@ -161,7 +164,7 @@ Bus.on(BUS_EVENT.GRID_CHANGED, () => {
     }
     setSaveStatus(error ? null : 'saved');
   }, 2000);
-});
+}
 
 /** @param {string} name */
 async function linkActiveSectionToPhrase(name) {
@@ -208,6 +211,7 @@ export function toggleComposer() {
 
 /** @param {string | null | undefined} id */
 export function openComposerToComposition(id) {
+  hideSharedCompBanner();
   openComposer();
   renderCompositions(id);
 }
@@ -1372,6 +1376,7 @@ function setListHTML(html) {
 }
 
 function renderCompositions(forceExpandId = null, opts = {}) {
+  if (showingSharedPreview) return;
   if (forceExpandId) {
     expandedId = forceExpandId;
     // Auto-navigate to the folder containing this composition
@@ -2022,7 +2027,8 @@ function audioPrevSection() {
 // ============================================================
 // Top-level click delegation
 // ============================================================
-composerEl?.addEventListener('click', async (e) => {
+/** @param {MouseEvent} e */
+async function onComposerClick(e) {
   // If a label rename input is active, swallow all clicks inside the composer
   // except those on the input itself or the preset dropdown
   if (document.querySelector('.section-label-input')) {
@@ -2263,18 +2269,19 @@ composerEl?.addEventListener('click', async (e) => {
       break;
     }
   }
-});
+}
 
 // Section label inline editing — click on title only
-composerEl?.addEventListener('click', (e) => {
+/** @param {MouseEvent} e */
+function onSectionTitleClick(e) {
   const span = closestEl(targetEl(e), '.section-title[data-section-id]');
   if (!span) return;
   e.stopPropagation(); // prevent edit-section from firing
   startLabelEdit(span.dataset.sectionId, span);
-}, true); // capture phase so it runs before the delegated click handler
+}
 
-// Playbar buttons — audio-mode aware
-document.getElementById('composerPlayBtn')?.addEventListener('click', () => {
+// Playbar play button — audio-mode aware
+function onPlayClick() {
   if (audioSectionId) {
     if (audioPlayer && !audioPlayer.paused) {
       audioPlayer.pause();
@@ -2288,23 +2295,14 @@ document.getElementById('composerPlayBtn')?.addEventListener('click', () => {
   } else {
     togglePlaybarPlayback();
   }
-});
-
-document.getElementById('composerNextBtn')?.addEventListener('click', () => {
-  if (audioSectionId) audioNextSection(); else nextSection();
-});
-
-document.getElementById('composerPrevBtn')?.addEventListener('click', () => {
-  if (audioSectionId) audioPrevSection(); else prevSection();
-});
+}
 
 // ============================================================
 // Shared Composition Link Handling
 // ============================================================
 
-const SHARED_COMP_KEY = 'pendingSharedComp';
-
-let sharedCompToken = null;
+// A shared composition's preview owns the list until Exit or Add, so the user's own list doesn't redraw over it
+let showingSharedPreview = false;
 
 function clearSharedCompURL() {
   const url = new URL(location.href);
@@ -2320,6 +2318,7 @@ function updateSharedCompBanner(comp, creatorName) {
   const by = creatorName && creatorName !== 'Unknown' ? ` by ${creatorName}` : '';
   sub.textContent = `"${comp.title}"${by} — you can view and add this to your Composer.`;
   banner.style.display = 'flex';
+  showingSharedPreview = true;
   document.getElementById('sharedCompAddBtn')?.classList.add('sparkle');
 }
 
@@ -2331,15 +2330,13 @@ function hideSharedCompBanner() {
   const banner = document.getElementById('sharedCompBanner');
   if (banner) banner.style.display = 'none';
   stopSparkle();
-  sharedCompToken = null;
+  showingSharedPreview = false;
 }
 
 export async function loadSharedCompositionFromURL() {
   const sp = new URLSearchParams(location.search);
   const token = sp.get('comp');
   if (!token) return false;
-
-  sharedCompToken = token;
 
   // Not logged in — store token and prompt auth
   if (!currentUser) {
@@ -2579,26 +2576,28 @@ export async function resumePendingSharedComp() {
   await _openSharedComposition(token);
 }
 
-// Seek bar
-document.getElementById('composerSeekBar')?.addEventListener('input', (e) => {
+/** @param {Event} e */
+function onSeek(e) {
   if (!audioPlayer || !isFinite(audioPlayer.duration) || !audioPlayer.duration) return;
-  audioPlayer.currentTime = (audioPlayer.duration * targetEl(e, HTMLInputElement).value) / 100;
+  audioPlayer.currentTime = (audioPlayer.duration * Number(targetEl(e, HTMLInputElement).value)) / 100;
   updateSeek();
-});
+}
 
-// Header "Composer" button
-document.getElementById('toggleComposerBtn')?.addEventListener('click', () => {
-  toggleComposer();
-  document.getElementById('accountDropdownMenu')?.classList.remove('show');
-});
-
-// New Composition button
-document.getElementById('newCompositionBtn')?.addEventListener('click', createComposition);
-
-// Close button
-document.getElementById('closeComposerSidebar')?.addEventListener('click', closeComposer);
-
-registerPanelOpener('composer', openComposer);
+// Runs once, when composer-entry.js first loads this module
+export function initComposer() {
+  TransportRegistry.register(composerTransport);
+  Bus.on(BUS_EVENT.AUTH_LOGIN, onLogin);
+  Bus.on(BUS_EVENT.PATTERN_SAVED, onPatternSaved);
+  Bus.on(BUS_EVENT.GRID_CHANGED, onGridChanged);
+  composerEl?.addEventListener('click', onComposerClick);
+  composerEl?.addEventListener('click', onSectionTitleClick, true); // capture: runs before onComposerClick
+  byId('composerPlayBtn').addEventListener('click', onPlayClick);
+  byId('composerNextBtn').addEventListener('click', () => { if (audioSectionId) audioNextSection(); else nextSection(); });
+  byId('composerPrevBtn').addEventListener('click', () => { if (audioSectionId) audioPrevSection(); else prevSection(); });
+  byId('composerSeekBar').addEventListener('input', onSeek);
+  byId('newCompositionBtn').addEventListener('click', createComposition);
+  byId('closeComposerSidebar').addEventListener('click', closeComposer);
+}
 
 // ============================================================
 // Utilities

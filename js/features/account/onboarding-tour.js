@@ -25,6 +25,7 @@
 
 import { isRunningStandalone, isIOS, canPromptInstall, triggerInstallPrompt } from '../../core/install-prompt.js';
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
+import { loadComposer } from '../composer/composer-entry.js';
 
 // ── Tour keys ─────────────────────────────────────────────────────────────────
 
@@ -628,16 +629,16 @@ export function initTour() {
 
   // Sidebar-panel sections (no route change — listen for button clicks instead)
   const sidebarTours = [
-    { btnId: 'toggleComposerBtn',  sectionKey: 'composer' },
+    { btnId: 'toggleComposerBtn',  sectionKey: 'composer', ready: loadComposer },
     { btnId: 'toggleExercisesBtn', sectionKey: 'practice' },
     { btnId: 'toggleSidebarBtn',   sectionKey: 'courses'  },
   ];
-  sidebarTours.forEach(({ btnId, sectionKey }) => {
-    document.getElementById(btnId)?.addEventListener('click', () => {
-      if (!hasSeen(sectionKey)) {
-        // Small delay so the panel finishes opening before we spotlight elements inside it
-        setTimeout(() => startTour(sectionKey), 300);
-      }
+  sidebarTours.forEach(({ btnId, sectionKey, ready }) => {
+    document.getElementById(btnId)?.addEventListener('click', async () => {
+      if (hasSeen(sectionKey)) return;
+      if (ready && !(await ready().then(() => true, () => false))) return;
+      // Small delay so the panel finishes opening before we spotlight elements inside it
+      setTimeout(() => startTour(sectionKey), 300);
     });
   });
 }

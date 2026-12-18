@@ -9,45 +9,6 @@
   overflow: hidden;
 }
 
-.composer-save-status {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 20px;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-/* Empty, it would still take room beside the phrase save badge */
-.composer-save-status:empty {
-  display: none;
-}
-
-.composer-save-status.saving {
-  background: rgba(241, 196, 15, 0.2);
-  color: #b7860b;
-  opacity: 1;
-}
-
-body.dark .composer-save-status.saving {
-  background: rgba(241, 196, 15, 0.15);
-  color: #f1c40f;
-}
-
-.composer-save-status.saved {
-  background: rgba(0, 200, 83, 0.15);
-  color: #00873a;
-  opacity: 1;
-}
-
-body.dark .composer-save-status.saved {
-  background: rgba(0, 200, 83, 0.12);
-  color: #2ecc71;
-}
-
 .composer-toolbar {
   height: var(--header-h);
   padding: 0 16px;
@@ -227,19 +188,6 @@ body.dark .composer-save-status.saved {
   border-radius: 0 2px 2px 0;
 }
 
-.drag-handle {
-  color: var(--text-secondary);
-  font-size: 14px;
-  cursor: grab;
-  flex-shrink: 0;
-  opacity: 0.5;
-  letter-spacing: -2px;
-}
-
-.drag-handle:active {
-  cursor: grabbing;
-}
-
 .section-icon {
   font-size: 16px;
   flex-shrink: 0;
@@ -258,15 +206,6 @@ body.dark .composer-save-status.saved {
 
 .section-info.clickable:hover .section-title {
   text-decoration: underline;
-}
-
-.section-title {
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: block;
-  cursor: text;
 }
 
 .section-label-wrapper {
@@ -490,28 +429,6 @@ body.dark .composer-save-status.saved {
   accent-color: var(--accent-glow);
   cursor: pointer;
   height: 4px;
-}
-
-.playbar-controls {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-
-.playbar-controls button {
-  background: none;
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  color: var(--text-primary);
-  cursor: pointer;
-  font-size: 14px;
-  padding: 5px 14px;
-  transition: all 0.15s;
-}
-
-.playbar-controls button:hover {
-  border-color: var(--accent-glow);
-  color: var(--accent-glow);
 }
 
 /* ============================================================
@@ -887,17 +804,6 @@ body:not(.dark) .add-section-btn:hover {
 body:not(.dark) .composer-playbar {
   background: linear-gradient(135deg, #fdf2f8 0%, #fce8f3 100%);
   border-top-color: rgba(var(--accent-rgb), 0.20);
-}
-
-body:not(.dark) .playbar-controls button {
-  border-color: rgba(var(--accent-rgb), 0.30);
-  color: var(--accent);
-}
-
-body:not(.dark) .playbar-controls button:hover {
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  background: var(--accent);
 }
 
 body:not(.dark) .playbar-seek {

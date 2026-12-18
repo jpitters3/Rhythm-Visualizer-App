@@ -12,6 +12,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { escapeHtml, extractYouTubeId } from '../../core/utils.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { show, hide, setVisible, byId } from '../../core/dom.js';
+import { openCompositionById } from '../composer/composer-entry.js';
 
 // ===== CONSTANTS =====
 
@@ -513,7 +514,6 @@ async function loadCompositionInStudio(item) {
   const compositionId = item.config?.composition_id;
   if (!compositionId) return;
 
-  const { openCompositionById } = await import('../composer/song-composer.js');
   inboxPanel?.close();
   window.location.hash = '#studio';
   await openCompositionById(compositionId);
