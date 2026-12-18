@@ -118,15 +118,20 @@ button:disabled {
   box-shadow: none;
 }
 
-/* Desktop bar: always one row (its height is fixed). Narrower desktops show the
-   tiles as icons only; each keeps its title as a tooltip. */
+/* Desktop bar: always one row (its height is fixed). When the bar is too narrow for
+   the labels (a narrow window, or a side panel open), the tiles show icons only;
+   each keeps its title as a tooltip. */
 @media (min-width: 901px) {
   #primaryControlsWrapper .controls-primary {
     flex-wrap: nowrap;
   }
+
+  #primaryControlsRow {
+    container: studio-controls / inline-size;
+  }
 }
 
-@media (min-width: 901px) and (max-width: 1279px) {
+@container studio-controls (max-width: 1196px) {
   #primaryControlsRow .ctl-btn .ctl-label {
     display: none;
   }
