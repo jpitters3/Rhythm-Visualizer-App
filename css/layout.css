@@ -251,6 +251,48 @@ body.dark .phrase-save-status[data-state="failed"] {
   opacity: 1;
 }
 
+/* Desktop header: the nav gives way as the header narrows (a narrow window, or a
+   side panel open): tighter links, then no wordmark, then no panel icons */
+@media (min-width: 901px) {
+  .app-header {
+    container: app-header / inline-size;
+  }
+}
+
+@container app-header (max-width: 1063px) {
+  .app-header .app-nav {
+    gap: 2px;
+  }
+
+  .app-header .nav-link {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+
+@container app-header (max-width: 919px) {
+  .app-header .app-wordmark {
+    display: none;
+  }
+}
+
+@container app-header (max-width: 803px) {
+  .app-header .nav-panel-btn::before {
+    display: none;
+  }
+}
+
+@container app-header (max-width: 719px) {
+  .app-header .nav-link {
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+
+  .app-header .nav-divider {
+    display: none;
+  }
+}
+
 /* Community view */
 .community-view {
   overflow-y: auto;

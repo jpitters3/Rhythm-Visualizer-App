@@ -31,11 +31,43 @@
   pointer-events: all;
 }
 
-/* Narrow desktops: centred, it ran under the Measures box; sit beside it instead */
-@media (min-width: 901px) and (max-width: 1099px) {
+/* A narrow row (a narrow window, or a side panel open): centred, it ran under the
+   Measures box; sit beside it instead */
+@media (min-width: 901px) {
+  .grid-bottom-row {
+    container: studio-bottom / inline-size;
+    flex-wrap: wrap;
+  }
+}
+
+/* No room to centre it: beside the Measures box, or on its own line below it */
+@container studio-bottom (max-width: 1003px) {
   .grid-bottom-row .controls-transport {
     position: static;
     transform: none;
+    width: auto;
+    flex: 1 1 auto;
+    /* Clear of the assistant button in the corner (#aiFab) */
+    margin-right: 72px;
+  }
+
+  .grid-bottom-row .bpm-control input[type=range] {
+    width: 100px;
+  }
+}
+
+/* Narrower still: a compact transport, so it stays beside the Measures box (it wraps below only after this) */
+@container studio-bottom (max-width: 879px) {
+  .grid-bottom-row .bpm-control input[type=range] {
+    width: 60px;
+  }
+
+  .grid-bottom-row .t-bpm-label {
+    display: none;
+  }
+
+  .grid-bottom-row .transport-group {
+    gap: 4px;
   }
 }
 
