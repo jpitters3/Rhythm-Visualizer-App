@@ -8,7 +8,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { updateAdminUI } from '../../core/auth.js';
 import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
 import { isItemInPractice, togglePracticeItem, closePracticeSidebar } from '../practice/practice.js';
-import { loadCourseToEdit } from './course-creator.js';
+import { openCourseEditor } from './course-editor-entry.js';
 import { openMarketplace } from './course-marketplace.js';
 import { autoLinkText } from './glossary.js';
 import { openAuthModal } from '../../core/auth.js';
@@ -783,7 +783,7 @@ export async function loadLesson(lessonId) {
 export async function editCourse(courseId) {
   const course = allCourses.find(c => c.id === courseId);
   if (!course) return;
-  loadCourseToEdit(course);
+  openCourseEditor(course);
   if (window.innerWidth <= MOBILE_MAX_WIDTH) closeSidebar();
 }
 
@@ -928,7 +928,7 @@ function canEditLesson(lessonId) {
 function editLesson(lessonId) {
   const course = allCourses.find(c => c.sections.some(sec => sec.lessons.some(l => l.id === lessonId)));
   if (!course) return;
-  loadCourseToEdit(course, { focusLessonId: lessonId });
+  openCourseEditor(course, { focusLessonId: lessonId });
   if (window.innerWidth <= MOBILE_MAX_WIDTH) closeSidebar();
 }
 

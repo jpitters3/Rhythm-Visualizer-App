@@ -8,7 +8,6 @@ import { stop, setBeats, setSubdivision, initNotePlayer, unlockAudio } from '../
 import { loadSharedFromURL } from '../features/studio/share-patterns.js';
 import { loadSharedCompositionFromURL, resumePendingSharedComp } from '../features/composer/song-composer.js';
 import { refreshPatternSelect, updatePatternButtons, snapshotCurrentState } from '../engine/pattern-crud.js';
-import { initCourseCreator } from '../features/courses/course-creator.js';
 import { alert } from '../ui/alert.js';
 import { initControls, openLastUsedPhrase, syncVirtualHandpanControls } from '../features/studio/controls.js';
 import { updateAutoAdvanceUI } from '../features/studio/compose-mode.js';
@@ -112,7 +111,6 @@ async function init() {
     initPracticeReminders();
     initCourseMarketplace();
     initPatternsModal();
-    initCourseCreator();
     initCourses();
 
 

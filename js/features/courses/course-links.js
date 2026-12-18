@@ -6,6 +6,7 @@ import { currentUser, isAdminUser } from '../../core/state.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { navigate } from '../../core/router.js';
 import { alert } from '../../ui/alert.js';
+import { openCourseEditor } from './course-editor-entry.js';
 
 export const PRODUCTION_APP_URL = 'https://panafide.com';
 const PRODUCTION_PROJECT = 'ycdlqkaymkgpbpgtqubs';
@@ -58,8 +59,7 @@ async function openForEditing(courseId) {
     .eq('id', courseId)
     .single();
   if (error) throw error;
-  const { loadCourseToEdit } = await import('./course-creator.js');
-  loadCourseToEdit(course);
+  await openCourseEditor(course);
 }
 
 async function openForLearning(course) {

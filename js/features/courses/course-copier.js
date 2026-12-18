@@ -5,7 +5,7 @@
  */
 
 import { supabase } from '../../core/supabase-client.js';
-import { loadCourseToEdit } from './course-creator.js';
+import { openCourseEditor } from './course-editor-entry.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert } from '../../ui/alert.js';
 import { targetEl, byId, qs } from '../../core/dom.js';
@@ -495,7 +495,7 @@ async function editCourse(side) {
   }
   const course = allAdminCourses.find(c => c.id === courseId);
   if (!course) return;
-  loadCourseToEdit(course);
+  openCourseEditor(course);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

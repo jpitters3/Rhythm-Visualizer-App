@@ -10,7 +10,7 @@ import { getCurrentRoute } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert, confirmCustom } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
-import { loadCourseToEdit } from './course-creator.js';
+import { openCourseEditor } from './course-editor-entry.js';
 import { openCourseCopier } from './course-copier.js';
 import { courseLink, courseSlug, isProduction, productionEditLink, PRODUCTION_APP_URL } from './course-links.js';
 import { qsa, qs } from '../../core/dom.js';
@@ -375,7 +375,7 @@ async function edit(course) {
   const { data, error: dbError } = await supabase
     .from('courses').select('*, sections(*, lessons(*))').eq('id', course.id).single();
   if (dbError) { await alert(`Couldn’t open the course: ${dbError.message}`); return; }
-  loadCourseToEdit(data);
+  openCourseEditor(data);
 }
 
 async function copyLink(course) {

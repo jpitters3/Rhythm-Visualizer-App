@@ -8,6 +8,7 @@ import { escapeHtml } from '../../core/utils.js';
 import { appLinkChoices, cleanCustomLink, isPickedLink } from './app-links.js';
 import { offerCourseUpdate } from './course-updates.js';
 import { targetEl, byId, qsa, qs, closestEl } from '../../core/dom.js';
+import './course-creator.css';
 
 // ===== STATE =====
 let currentCourseData = {
@@ -63,7 +64,6 @@ export function initCourseCreator() {
   }
 
   // Bind main buttons
-  document.getElementById('openCourseModalBtn')?.addEventListener('click', startNewCourse);
   document.getElementById('closeCourseCreatorBtn')?.addEventListener('click', closeCourseCreator);
   document.getElementById('addSectionBtn')?.addEventListener('click', addSection);
 
@@ -1010,7 +1010,7 @@ function openCourseCreator() {
 }
 
 // "Create course" starts blank, but keeps an unsaved new course you were part-way through.
-function startNewCourse() {
+export function startNewCourse() {
   if (currentCourseData.id) resetCourseForm();
   openCourseCreator();
 }

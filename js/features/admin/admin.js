@@ -11,6 +11,7 @@ import { dbListPatternNames, dbLoadPatternByName, dbSavePattern, applyPattern } 
 import { start, stop } from '../../engine/noteplayer.js';
 import { GridContext } from '../../engine/grid-context.js';
 import { initCourseCopier } from '../courses/course-copier.js';
+import { openNewCourseEditor } from '../courses/course-editor-entry.js';
 import { initAssignments, openAssignments, prefetchAssignmentsData } from '../teaching/assignments.js';
 import { initProgressions, openProgressions } from './progressions.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -87,6 +88,8 @@ function injectAdminButton() {
     document.getElementById('accountDropdownMenu')?.classList.remove('show');
     openPatternOrgModal();
   });
+
+  document.getElementById('openCourseModalBtn')?.addEventListener('click', openNewCourseEditor);
 
   document.getElementById('openProgressionsBtn')?.addEventListener('click', () => {
     openProgressions();
