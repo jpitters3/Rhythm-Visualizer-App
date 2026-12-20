@@ -25,6 +25,24 @@ async function seedFolder(userId, name, tab = 'phrases', parentId = null) {
   return data.id;
 }
 
+// Marks the cards on screen and listens for "Loading…", so a test can tell whether an action
+// redrew the Library or only changed what it touched.
+async function watchForRedraw(page) {
+  await page.evaluate(() => {
+    document.querySelectorAll('.library-card, .lib-folder-card').forEach(el => { el.dataset.kept = '1'; });
+    window.libraryShowedLoading = false;
+    new MutationObserver(() => {
+      if (document.querySelector('#libraryGrid')?.textContent?.includes('Loading')) window.libraryShowedLoading = true;
+    }).observe(document.querySelector('#view-library'), { childList: true, subtree: true, characterData: true });
+  });
+}
+
+/** The cards still on screen are the same elements as before, and "Loading…" never showed. */
+async function expectNoRedraw(page, stillShown) {
+  for (const locator of stillShown) await expect(locator).toHaveAttribute('data-kept', '1');
+  expect(await page.evaluate(() => window.libraryShowedLoading)).toBe(false);
+}
+
 async function openLibrary(page, user) {
   await loginAsTestUser(page, user);
   await navigateTo(page, 'library');
@@ -145,6 +163,8 @@ test.describe('Library', () => {
     await page.reload();
     await navigateTo(page, 'library');
     await expect(folderCard(page, 'Practice')).toContainText('0 items', { timeout: 15000 });
+    await expect(card(page, morning)).toBeVisible();
+    await watchForRedraw(page);
 
     await card(page, evening).dragTo(folderCard(page, 'Practice'));
     await expect(card(page, evening)).toHaveCount(0);
@@ -153,6 +173,39 @@ test.describe('Library', () => {
     await folderCard(page, 'Warmups').dragTo(folderCard(page, 'Practice'));
     await expect(folderCard(page, 'Warmups')).toHaveCount(0);
     await expect(folderCard(page, 'Practice')).toContainText('1 item, 1 folder');
+
+    // Only the moved cards changed: nothing else redrew
+    await expectNoRedraw(page, [card(page, morning), folderCard(page, 'Practice')]);
+    await expect.poll(async () => {
+      const { data } = await supabaseAdmin.from('patterns').select('folder_id').eq('user_id', user.user.id).eq('name', evening).single();
+      return data?.folder_id;
+    }).not.toBeNull();
+  });
+
+  test('moving with Move… changes only what moved; a failed save puts it back', async ({ page }) => {
+    await seedFolder(user.user.id, 'Practice');
+    await page.reload();
+    await navigateTo(page, 'library');
+    await expect(folderCard(page, 'Practice')).toContainText('0 items', { timeout: 15000 });
+    await expect(card(page, morning)).toBeVisible();
+    await watchForRedraw(page);
+
+    await cardAction(page, card(page, evening), 'Move…');
+    await page.locator('.lib-picker-item', { hasText: 'Practice' }).click();
+    await expect(card(page, evening)).toHaveCount(0);
+    await expect(folderCard(page, 'Practice')).toContainText('1 item');
+    await expectNoRedraw(page, [card(page, morning), folderCard(page, 'Practice')]);
+
+    // The save fails: the phrase comes back and the error shows
+    await page.route(/rest\/v1\/patterns\?/, route => route.request().method() === 'PATCH'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Server unavailable' }) })
+      : route.continue());
+    await cardAction(page, card(page, morning), 'Move…');
+    await page.locator('.lib-picker-item', { hasText: 'Practice' }).click();
+    await expect(page.locator('#confirmModal.open')).toContainText('Could not move');
+    await page.click('#confirmOkBtn');
+    await expect(card(page, morning)).toBeVisible();
+    await expect(folderCard(page, 'Practice')).toContainText('1 item');
   });
 
   test('folders inside folders: create, move into, follow the path, delete moves contents up', async ({ page }) => {

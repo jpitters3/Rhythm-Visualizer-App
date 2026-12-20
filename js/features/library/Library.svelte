@@ -19,7 +19,8 @@
    * @typedef {import('./library-actions.js').MenuItem} MenuItem
    * @typedef {'phrases' | 'compositions' | 'clips' | 'shared' | 'archive'} Tab
    * @typedef {{ status: 'signedOut' } | { status: 'loading' } | { status: 'error', message: string }
-   *   | { status: 'ready', folders: LibraryFolder[], counts: Record<string, number>, items: LibraryItem[], clips: Clip[] }} View
+   *   | { status: 'ready', counts: Record<string, number>, items: LibraryItem[], clips: Clip[] }} View
+   * @typedef {{ view: View, folders: LibraryFolder[] | null }} Loaded folders: null when the tab has none
    * @typedef {{ pickFolder: PickFolder }} Props
    */
 
@@ -41,7 +42,7 @@
   /** The open folder; null = top level */
   /** @type {string | null} */
   let folderId = $state(null);
-  /** Every folder of the tab, kept between loads for the breadcrumb */
+  /** Every folder of the tab, at any depth */
   /** @type {LibraryFolder[]} */
   let allFolders = $state([]);
   let search = $state('');
@@ -57,46 +58,51 @@
   const folderTab = $derived.by(() => tab === 'compositions' ? 'compositions' : 'phrases');
   const path = $derived(pathTo(allFolders, folderId));
   // Searching looks in every folder, so no folder cards then
-  const shownFolders = $derived.by(() => view.status === 'ready' && !search ? childrenOf(view.folders, folderId) : []);
+  const shownFolders = $derived.by(() => view.status === 'ready' && !search ? childrenOf(allFolders, folderId) : []);
   /** @type {number | undefined} */
   let searchTimer;
   // A slow load only shows if no newer one (e.g. a tab switch) started while it waited
   let loadSeq = 0;
 
-  /** @param {Tab} t @returns {Promise<View>} */
+  /** @param {Tab} t @returns {Promise<Loaded>} */
   async function load(t) {
     const query = { search, folderId, ascending };
-    const ready = { status: /** @type {const} */ ('ready'), folders: [], counts: {}, items: [], clips: [] };
-    if (t === 'clips') return { ...ready, clips: await fetchClips() };
-    if (t === 'shared') return { ...ready, items: await fetchShared(query) };
-    if (t === 'archive') return { ...ready, items: await fetchArchive(ascending) };
+    const ready = { status: /** @type {const} */ ('ready'), counts: {}, items: [], clips: [] };
+    if (t === 'clips') return { view: { ...ready, clips: await fetchClips() }, folders: null };
+    if (t === 'shared') return { view: { ...ready, items: await fetchShared(query) }, folders: null };
+    if (t === 'archive') return { view: { ...ready, items: await fetchArchive(ascending) }, folders: null };
     const [folders, counts, items] = await Promise.all([
       fetchFolders(t).catch(() => []),
       search ? {} : fetchFolderCounts(t),
       fetchItems(t, query),
     ]);
-    return { ...ready, folders, counts, items };
+    return { view: { ...ready, counts, items }, folders };
   }
 
-  export async function refresh() {
+  /**
+   * Loads what the Library shows. quiet: keep the current cards up while it loads, so only what
+   * changed redraws (after an action); otherwise "Loading…" (a new tab, folder or search).
+   * @param {{ quiet?: boolean }} [options]
+   */
+  export async function refresh({ quiet = false } = {}) {
     const seq = ++loadSeq;
     admin = isAdminUser(currentUser);
     if (!currentUser) { view = { status: 'signedOut' }; return; }
-    view = { status: 'loading' };
-    /** @type {View} */
+    if (!quiet || view.status !== 'ready') view = { status: 'loading' };
+    /** @type {Loaded} */
     let next;
     try {
       next = await load(tab);
     } catch (err) {
-      next = { status: 'error', message: act.messageOf(err) };
+      next = { view: { status: 'error', message: act.messageOf(err) }, folders: null };
     }
     if (seq !== loadSeq) return;
-    if (next.status === 'ready' && foldersTab) {
+    if (next.folders) {
       allFolders = next.folders;
       // The open folder was deleted or moved away elsewhere
       if (folderId && !allFolders.some(f => f.id === folderId)) folderId = null;
     }
-    view = next;
+    view = next.view;
   }
 
   /** @param {string} id */
@@ -120,9 +126,35 @@
     searchTimer = setTimeout(() => { search = searchText.trim(); refresh(); }, 250);
   }
 
-  /** Reloads once an action changed something. @param {Promise<boolean>} done */
+  /** Reloads, keeping the cards up, once an action changed something. @param {Promise<boolean>} done */
   async function reloadAfter(done) {
-    if (await done) refresh();
+    if (await done) refresh({ quiet: true });
+  }
+
+  // Moves show at once and save behind the scenes; a failed save reloads to put things back.
+  /** @param {Promise<boolean>} saved */
+  async function revertIfFailed(saved) {
+    if (!await saved) refresh({ quiet: true });
+  }
+
+  /** @param {LibraryItem} item @param {string | null} targetId */
+  function moveItemTo(item, targetId) {
+    if (view.status !== 'ready') return;
+    loadSeq++; // a load already under way would bring back the old place
+    const leavesView = !search && targetId !== folderId;
+    if (leavesView) view.items = view.items.filter(i => i.key !== item.key);
+    if (targetId) view.counts[targetId] = (view.counts[targetId] || 0) + 1;
+    revertIfFailed(act.moveItem(item, targetId));
+  }
+
+  /** @param {LibraryFolder} f @param {string | null} targetId */
+  function moveFolderTo(f, targetId) {
+    // Not into itself or one of its own subfolders
+    if (f.parent_id === targetId || (targetId && withDescendants(allFolders, f.id).has(targetId))) return;
+    loadSeq++;
+    const moving = allFolders.find(x => x.id === f.id);
+    if (moving) moving.parent_id = targetId;
+    revertIfFailed(act.moveFolder(f, targetId));
   }
 
   /** @param {LibraryItem} item */
@@ -134,7 +166,7 @@
 
   /** @param {LibraryItem} item */
   function moveTo(item) {
-    pickFolder(item.kind === 'phrase' ? 'phrases' : 'compositions', (folderId) => reloadAfter(act.moveItem(item, folderId)));
+    pickFolder(item.kind === 'phrase' ? 'phrases' : 'compositions', (to) => moveItemTo(item, to));
   }
 
   /** @param {LibraryItem} item @returns {MenuItem[]} */
@@ -157,7 +189,7 @@
   function folderMenu(f) {
     return [
       { label: 'Rename', action: () => reloadAfter(act.renameFolder(f)) },
-      { label: 'Move…', action: () => pickFolder(folderTab, (to) => reloadAfter(act.moveFolder(f, to)), { movingFolder: f.id }) },
+      { label: 'Move…', action: () => pickFolder(folderTab, (to) => moveFolderTo(f, to), { movingFolder: f.id }) },
       { label: 'Delete folder', danger: true,
         action: () => reloadAfter(act.deleteFolder(folderTab, f, allFolders.find(p => p.id === f.parent_id))) },
     ];
@@ -194,12 +226,11 @@
   function dropOnFolder(key, targetId) {
     if (key.startsWith('f:')) {
       const moving = allFolders.find(f => `f:${f.id}` === key);
-      // Not into itself or one of its own subfolders
-      if (moving && !withDescendants(allFolders, moving.id).has(targetId)) reloadAfter(act.moveFolder(moving, targetId));
+      if (moving) moveFolderTo(moving, targetId);
       return;
     }
     const item = view.status === 'ready' && view.items.find(i => i.key === key);
-    if (item) reloadAfter(act.moveItem(item, targetId));
+    if (item) moveItemTo(item, targetId);
   }
 
   async function createFirstPhrase() {
@@ -256,7 +287,7 @@
   {#if view.status === 'ready' && shownFolders.length}
     <div class="lib-folders-row">
       {#each shownFolders as f (f.id)}
-        <FolderCard folder={f} count={view.counts[f.id] || 0} subfolders={childrenOf(view.folders, f.id).length}
+        <FolderCard folder={f} count={view.counts[f.id] || 0} subfolders={childrenOf(allFolders, f.id).length}
           draggable={!search} onopen={() => openFolder(f.id)}
           onmenu={(anchor) => { menu = { anchor, items: folderMenu(f) }; }}
           ondropitem={(key) => dropOnFolder(key, f.id)} />
@@ -276,7 +307,7 @@
   {:else if view.status === 'error'}
     <div class="library-empty">Could not load your {tab === 'clips' ? 'clips' : 'library'}: {view.message}</div>
   {:else if tab === 'clips'}
-    <Clips clips={view.clips} onsaved={refresh}
+    <Clips clips={view.clips} onsaved={() => refresh({ quiet: true })}
       onmenu={(anchor, clip) => { menu = { anchor, items: clipMenu(clip) }; }} />
   {:else if view.items.length}
     {#each view.items as item (item.key)}

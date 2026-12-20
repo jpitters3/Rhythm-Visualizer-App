@@ -111,7 +111,6 @@ export async function deleteFolder(tab, folder, parent) {
 
 /** @param {LibraryFolder} folder @param {string | null} parentId */
 export async function moveFolder(folder, parentId) {
-  if (parentId === folder.parent_id) return false;
   return reported('move the folder', await data.moveFolder(folder.id, parentId));
 }
 
