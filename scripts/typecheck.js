@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Type-checks the app (jsconfig.json) against a per-file baseline of existing
+ * Type-checks the app (jsconfig.json; .svelte files via svelte-check) against a per-file baseline of existing
  * errors. Fails only when a file has more errors than its baseline, so old
  * errors don't block work but new ones can't get in.
  *
@@ -43,6 +43,26 @@ for (const line of tsc.stdout.split('\n')) {
 if (!Object.keys(counts).length && tsc.status !== 0) {
   console.error(tsc.stdout || tsc.stderr);
   process.exit(1);
+}
+
+// .svelte files: tsc can't read them; svelte-check can. It reports the .js files too, which tsc already counted.
+const svelteCheck = spawnSync('npx', ['svelte-check', '--tsconfig', path.join(root, 'jsconfig.json'), '--workspace', root,
+  '--output', 'machine-verbose'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+if (svelteCheck.error) throw svelteCheck.error;
+if (!svelteCheck.stdout.includes('COMPLETED')) {
+  console.error(svelteCheck.stdout || svelteCheck.stderr);
+  process.exit(1);
+}
+for (const line of svelteCheck.stdout.split('\n')) {
+  const json = line.slice(line.indexOf(' ') + 1);
+  if (!json.startsWith('{')) continue;
+  const d = JSON.parse(json);
+  if (d.type !== 'ERROR' || !d.filename.endsWith('.svelte')) continue;
+  const file = path.relative(root, path.resolve(root, d.filename));
+  counts[file] = (counts[file] || 0) + 1;
+  (linesByFile[file] ||= []).push(`${file}(${d.start.line + 1},${d.start.character + 1}): ${d.message}`);
+  const kind = KIND[d.code] || 'other';
+  (kindsByFile[file] ||= {})[kind] = (kindsByFile[file][kind] || 0) + 1;
 }
 
 const total = Object.values(counts).reduce((a, b) => a + b, 0);

@@ -15,7 +15,7 @@ function newName(answer, old) {
 }
 
 /** @param {unknown} err */
-const messageOf = (err) => err instanceof Error ? err.message : String(err);
+export const messageOf = (err) => err instanceof Error ? err.message : String(err);
 
 /** Shows a write's error, if any. @param {string} what @param {string | null} error */
 async function reported(what, error) {

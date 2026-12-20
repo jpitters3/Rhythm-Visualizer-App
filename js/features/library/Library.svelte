@@ -79,7 +79,7 @@
     try {
       next = await load(tab);
     } catch (err) {
-      next = { status: 'error', message: err.message };
+      next = { status: 'error', message: act.messageOf(err) };
     }
     if (seq === loadSeq) view = next;
   }
