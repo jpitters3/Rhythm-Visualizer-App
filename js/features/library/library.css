@@ -402,6 +402,11 @@ body.dark .lib-picker {
   opacity: 0.5;
 }
 
+.library-empty-hint {
+  opacity: 0.5;
+  font-size: 13px;
+}
+
 /* Card */
 .library-card {
   border-radius: 12px;

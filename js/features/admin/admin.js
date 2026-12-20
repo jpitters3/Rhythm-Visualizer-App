@@ -13,7 +13,7 @@ import { GridContext } from '../../engine/grid-context.js';
 import { initCourseCopier } from '../courses/course-copier.js';
 import { openNewCourseEditor } from '../courses/course-editor-entry.js';
 import { initAssignments, openAssignments, prefetchAssignmentsData } from '../teaching/assignments.js';
-import { initProgressions, openProgressions } from './progressions.js';
+import { initProgressions } from './progressions.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { qsa, qs, targetEl, closestEl, byId } from '../../core/dom.js';
 import './admin.css';
@@ -90,10 +90,6 @@ function injectAdminButton() {
   });
 
   document.getElementById('openCourseModalBtn')?.addEventListener('click', openNewCourseEditor);
-
-  document.getElementById('openProgressionsBtn')?.addEventListener('click', () => {
-    openProgressions();
-  });
 
   document.getElementById('openGameConfigAdminBtn')?.addEventListener('click', () => {
     document.getElementById('accountDropdownMenu')?.classList.remove('show');

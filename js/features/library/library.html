@@ -1,26 +1,2 @@
-    <!-- LIBRARY VIEW -->
-    <div id="view-library" class="route-view library-view">
-      <div class="library-header">
-        <h1>Library</h1>
-        <div class="library-controls">
-          <button id="librarySortOrder" class="library-sort-order-btn">Newest first</button>
-          <button id="libraryNewFolder" class="library-new-folder-btn">+ New Folder</button>
-          <button id="openProgressionsBtn" class="admin-only" style="display:none;">🧩 Progressions</button>
-        </div>
-      </div>
-
-      <div class="library-tabs">
-        <button class="library-tab active" data-tab="phrases">Phrases</button>
-        <button class="library-tab" data-tab="compositions">Compositions</button>
-        <button class="library-tab" data-tab="clips">Clips</button>
-        <button class="library-tab" data-tab="shared">Shared with Me</button>
-        <button class="library-tab" data-tab="archive">Archive</button>
-        <div class="library-search-row">
-          <input type="search" id="librarySearch" class="library-search-input" placeholder="Search…" name="search-nofill" autocomplete="none">
-        </div>
-      </div>
-
-      <div id="libraryBreadcrumb" class="library-breadcrumb" hidden></div>
-      <div id="libraryFolders" class="library-folders-section"></div>
-      <div id="libraryGrid" class="library-grid"></div>
-    </div> <!-- END view-library -->
+    <!-- LIBRARY VIEW: js/features/library/Library.svelte fills it on first visit -->
+    <div id="view-library" class="route-view library-view"></div>

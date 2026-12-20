@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import fs from 'fs';
 import path from 'path';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import htmlIncludes from './vite-plugins/html-includes.js';
 
 const REQUIRED_BUILD_ENV = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'];
@@ -22,7 +23,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [htmlIncludes()],
+    plugins: [htmlIncludes(), svelte()],
     base: '/',
     server: {
       port: 3000,

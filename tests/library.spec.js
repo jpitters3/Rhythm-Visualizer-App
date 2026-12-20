@@ -315,6 +315,18 @@ test.describe('Library tabs', () => {
   });
 });
 
+test('admins get the Progressions button; it opens Progressions', async ({ page }) => {
+  test.setTimeout(90000);
+  const admin = await createTestUser(true);
+  try {
+    await openLibrary(page, admin);
+    await page.click('#openProgressionsBtn');
+    await expect(page.locator('#progressionsModal')).toBeVisible();
+  } finally {
+    await deleteTestUser(admin.user.id);
+  }
+});
+
 test('signed out, the Library asks you to sign in', async ({ page }) => {
   await waitForPageReady(page);
   await navigateTo(page, 'library');

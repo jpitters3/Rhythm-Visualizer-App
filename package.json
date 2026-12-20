@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
     "dotenv": "^17.2.3",
     "eslint": "^10.9.1",
     "globals": "^17.11.0",

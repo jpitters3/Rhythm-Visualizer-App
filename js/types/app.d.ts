@@ -149,3 +149,20 @@ export interface BusEvents {
 }
 
 export type BusEventName = keyof BusEvents;
+
+// ===== Library (js/features/library/) =====
+
+export type LibraryFolderTab = 'phrases' | 'compositions';
+export type LibraryFolder = Pick<Tables<'library_folders'>, 'id' | 'name'>;
+export type Clip = Pick<Tables<'clips'>, 'id' | 'title' | 'audio_url' | 'duration_secs' | 'created_at'>;
+
+export type PhraseRow = Pick<Tables<'patterns'>, 'name' | 'data' | 'updated_at'>;
+export type CompositionRow = Pick<Tables<'compositions'>, 'id' | 'title' | 'created_at'> & {
+  composition_sections: Pick<Tables<'composition_sections'>, 'position' | 'type' | 'pattern_snapshot'>[];
+};
+
+/** A card in the Library grid */
+type LibraryCardBase = { key: string; title: string; date: string | null };
+export type PhraseItem = LibraryCardBase & { kind: 'phrase'; name: string; patternData: PhraseState };
+export type CompositionItem = LibraryCardBase & { kind: 'composition'; id: string; patternData: PhraseState | null };
+export type LibraryItem = PhraseItem | CompositionItem;
