@@ -1,5 +1,5 @@
 // What the Library's menus do: ask, write, report. Each resolves to true when the Library should reload.
-import { alert, confirm, prompt } from '../../ui/alert.js';
+import { alert, confirmCustom, prompt } from '../../ui/alert.js';
 import { dbDeletePattern, dbRenamePattern, dbSavePattern, dbListPatternNames } from '../../engine/pattern-crud.js';
 import { showShareLinkModal } from '../studio/share-patterns.js';
 import * as data from './library-data.js';
@@ -34,10 +34,10 @@ export async function sharePhrase(item) {
 /** @param {LibraryItem} item */
 export async function renameItem(item) {
   if (item.kind === 'composition') {
-    const title = newName(window.prompt('Rename composition:', item.title), item.title);
+    const title = newName(await prompt('New name', item.title, 'Rename composition'), item.title);
     return !!title && reported('rename', await data.renameComposition(item.id, title));
   }
-  const name = newName(window.prompt('Rename phrase:', item.name), item.name);
+  const name = newName(await prompt('New name', item.name, 'Rename phrase'), item.name);
   if (!name) return false;
   try {
     await dbRenamePattern(item.name, name);
@@ -49,7 +49,7 @@ export async function renameItem(item) {
 
 /** @param {PhraseItem} item */
 export async function duplicatePhrase(item) {
-  const name = newName(window.prompt('Duplicate as:', `${item.name} (copy)`));
+  const name = newName(await prompt('Name for the copy', `${item.name} (copy)`, 'Duplicate phrase'));
   if (!name) return false;
   try {
     if ((await dbListPatternNames()).includes(name)) {
@@ -65,7 +65,8 @@ export async function duplicatePhrase(item) {
 
 /** @param {LibraryItem} item */
 export async function deleteItem(item) {
-  if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return false;
+  const what = item.kind === 'phrase' ? 'phrase' : 'composition';
+  if (!await confirmCustom(`"${item.title}" will be deleted. This can't be undone.`, `Delete ${what}?`, 'Delete')) return false;
   if (item.kind === 'composition') return reported('delete', await data.deleteComposition(item.id));
   try {
     await dbDeletePattern(item.name);
@@ -92,20 +93,20 @@ export async function moveItem(item, folderId) {
 
 /** @param {LibraryFolderTab} tab @param {string | null} parentId */
 export async function createFolder(tab, parentId) {
-  const name = newName(window.prompt('New folder name:'));
+  const name = newName(await prompt('Folder name', '', 'New folder'));
   return !!name && reported('create the folder', await data.createFolder(tab, name, parentId));
 }
 
 /** @param {LibraryFolder} folder */
 export async function renameFolder(folder) {
-  const name = newName(window.prompt('Rename folder:', folder.name), folder.name);
+  const name = newName(await prompt('New name', folder.name, 'Rename folder'), folder.name);
   return !!name && reported('rename the folder', await data.renameFolder(folder.id, name));
 }
 
 /** @param {LibraryFolderTab} tab @param {LibraryFolder} folder @param {LibraryFolder | undefined} parent */
 export async function deleteFolder(tab, folder, parent) {
   const destination = parent ? `"${parent.name}"` : 'the top level';
-  if (!window.confirm(`Delete folder "${folder.name}"?\n\nWhat's inside moves to ${destination}.`)) return false;
+  if (!await confirmCustom(`What's inside moves to ${destination}.`, `Delete folder "${folder.name}"?`, 'Delete')) return false;
   return reported('delete the folder', await data.deleteFolder(tab, folder));
 }
 
@@ -116,7 +117,7 @@ export async function moveFolder(folder, parentId) {
 
 /** @param {Clip} clip */
 export async function renameClip(clip) {
-  const title = newName(await prompt('Rename clip:', clip.title), clip.title);
+  const title = newName(await prompt('New name', clip.title, 'Rename clip'), clip.title);
   return !!title && reported('rename', await data.renameClip(clip.id, title));
 }
 
@@ -130,6 +131,6 @@ export async function shareClip(clip) {
 
 /** @param {Clip} clip */
 export async function deleteClip(clip) {
-  if (!await confirm(`Delete "${clip.title}"?\n\nThis cannot be undone.`)) return false;
+  if (!await confirmCustom(`"${clip.title}" will be deleted. This can't be undone.`, 'Delete clip?', 'Delete')) return false;
   return reported('delete', await data.deleteClip(clip));
 }

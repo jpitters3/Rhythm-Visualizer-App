@@ -18,6 +18,18 @@ async function cardAction(page, target, label) {
   await page.locator('#libContextMenu .lib-context-item', { hasText: label }).click();
 }
 
+/**
+ * Answers the app's own dialog (#confirmModal, js/ui/alert.js): types `value` into it when it
+ * asks for text, then OK. A browser dialog would never show it, so the test would fail here.
+ */
+async function answerDialog(page, value) {
+  const dialog = page.locator('#confirmModal.open');
+  await expect(dialog).toBeVisible();
+  if (value !== undefined) await page.fill('#confirmInput', value);
+  await page.click('#confirmOkBtn');
+  await expect(dialog).toHaveCount(0);
+}
+
 async function seedFolder(userId, name, tab = 'phrases', parentId = null) {
   const { data, error } = await supabaseAdmin.from('library_folders')
     .insert({ user_id: userId, name, tab, parent_id: parentId }).select('id').single();
@@ -95,16 +107,17 @@ test.describe('Library', () => {
   test('renaming and deleting a phrase from its menu', { tag: '@core' }, async ({ page }) => {
     const renamed = `${morning} renamed`;
 
-    // Rename/Delete use the browser's native prompt/confirm (js/features/library/library.js).
-    page.once('dialog', d => d.accept(renamed));
     await card(page, morning).locator('.lib-menu-btn').click();
     await page.locator('#libContextMenu .lib-context-item', { hasText: 'Rename' }).click();
+    await expect(page.locator('#confirmInput')).toHaveValue(morning);
+    await answerDialog(page, renamed);
     await expect(card(page, renamed)).toBeVisible();
     await expect(page.locator('#libraryGrid .library-card-title', { hasText: new RegExp(`^${morning}$`) })).toHaveCount(0);
 
-    page.once('dialog', d => d.accept());
     await card(page, renamed).locator('.lib-menu-btn').click();
     await page.locator('#libContextMenu .lib-context-item', { hasText: 'Delete' }).click();
+    await expect(page.locator('#confirmModal.open')).toContainText('Delete phrase?');
+    await answerDialog(page);
     await expect(card(page, renamed)).toHaveCount(0);
     await expect(card(page, evening)).toBeVisible();
 
@@ -115,8 +128,8 @@ test.describe('Library', () => {
   test('folders: create, move a phrase in, open, rename, and delete', async ({ page }) => {
     await expect(card(page, morning)).toBeVisible({ timeout: 15000 });
 
-    page.once('dialog', d => d.accept('Gigs'));
     await page.click('#libraryNewFolder');
+    await answerDialog(page, 'Gigs');
     await expect(folderCard(page, 'Gigs')).toContainText('0 items');
 
     await cardAction(page, card(page, morning), 'Move…');
@@ -142,13 +155,13 @@ test.describe('Library', () => {
     await expect(page.locator('#libraryBreadcrumb')).toBeHidden();
     await expect(card(page, evening)).toBeVisible();
 
-    page.once('dialog', d => d.accept('Gigs 2027'));
     await cardAction(page, folderCard(page, 'Gigs'), 'Rename');
+    await answerDialog(page, 'Gigs 2027');
     await expect(folderCard(page, 'Gigs 2027')).toBeVisible();
 
     // Deleting a folder moves what was in it back to the top level
-    page.once('dialog', d => d.accept());
     await cardAction(page, folderCard(page, 'Gigs 2027'), 'Delete folder');
+    await answerDialog(page);
     await expect(page.locator('#libraryFolders .lib-folder-card')).toHaveCount(0);
     await expect(card(page, morning)).toBeVisible();
 
@@ -217,8 +230,9 @@ test.describe('Library', () => {
 
     // A folder made inside Tour shows there, not at the top level
     await folderCard(page, 'Tour').click();
-    page.once('dialog', d => d.accept('Encores'));
+
     await page.click('#libraryNewFolder');
+    await answerDialog(page, 'Encores');
     await expect(folderCard(page, 'Encores')).toContainText('0 items');
     await page.click('.lib-crumb-root');
     await expect(folderCard(page, 'Encores')).toHaveCount(0);
@@ -238,8 +252,9 @@ test.describe('Library', () => {
     await expect(folderCard(page, 'Encores')).toContainText('1 item');
 
     // Deleting Encores leaves its phrase in Tour, one level up
-    page.once('dialog', d => { expect(d.message()).toContain('moves to "Tour"'); d.accept(); });
     await cardAction(page, folderCard(page, 'Encores'), 'Delete folder');
+    await expect(page.locator('#confirmModal.open')).toContainText('moves to "Tour"');
+    await answerDialog(page);
     await expect(folderCard(page, 'Encores')).toHaveCount(0);
     await expect(card(page, morning)).toBeVisible();
     const { data: moved } = await supabaseAdmin.from('patterns').select('folder_id').eq('user_id', user.user.id).eq('name', morning).single();
@@ -257,8 +272,8 @@ test.describe('Library', () => {
   test('duplicate, archive, and restore a phrase', async ({ page }) => {
     await expect(card(page, morning)).toBeVisible({ timeout: 15000 });
 
-    page.once('dialog', d => d.accept(d.defaultValue())); // the suggested "(copy)" name
     await cardAction(page, card(page, morning), 'Duplicate');
+    await answerDialog(page);
     await expect(card(page, `${morning} (copy)`)).toBeVisible();
 
     await cardAction(page, card(page, evening), 'Archive');
@@ -335,8 +350,8 @@ test.describe('Library tabs', () => {
     await expect(folderCard(page, 'Setlists')).toBeVisible();
     await expect(folderCard(page, 'Phrase folder')).toHaveCount(0);
 
-    page.once('dialog', d => d.accept(`${title} v2`));
     await cardAction(page, card(page, title), 'Rename');
+    await answerDialog(page, `${title} v2`);
     await expect(card(page, `${title} v2`)).toBeVisible();
 
     await cardAction(page, card(page, `${title} v2`), 'Archive');
