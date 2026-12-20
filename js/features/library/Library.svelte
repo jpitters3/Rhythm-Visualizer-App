@@ -7,19 +7,20 @@
   import { loadPatternByName, createNewPhrase } from '../studio/controls.js';
   import { fetchFolders, fetchFolderCounts, fetchItems, fetchShared, fetchArchive, fetchClips } from './library-data.js';
   import * as act from './library-actions.js';
+  import { childrenOf, pathTo, withDescendants } from './folder-tree.js';
   import { player, stopPlayback } from './clip-session.svelte.js';
   import LibraryCard from './LibraryCard.svelte';
   import FolderCard from './FolderCard.svelte';
   import LibraryMenu from './LibraryMenu.svelte';
   import Clips from './Clips.svelte';
 
-  /** @import { LibraryItem, LibraryFolder, LibraryFolderTab, Clip } from '../../types/app' */
+  /** @import { LibraryItem, LibraryFolder, LibraryFolderTab, Clip, PickFolder } from '../../types/app' */
   /**
    * @typedef {import('./library-actions.js').MenuItem} MenuItem
    * @typedef {'phrases' | 'compositions' | 'clips' | 'shared' | 'archive'} Tab
    * @typedef {{ status: 'signedOut' } | { status: 'loading' } | { status: 'error', message: string }
    *   | { status: 'ready', folders: LibraryFolder[], counts: Record<string, number>, items: LibraryItem[], clips: Clip[] }} View
-   * @typedef {{ pickFolder: (tab: LibraryFolderTab, onSelect: (folderId: string | null) => void) => void }} Props
+   * @typedef {{ pickFolder: PickFolder }} Props
    */
 
   /** @type {Props} */
@@ -37,8 +38,12 @@
   /** @type {Tab} */
   let tab = $state('phrases');
   let ascending = $state(false);
-  /** @type {LibraryFolder | null} */
-  let folder = $state(null);
+  /** The open folder; null = top level */
+  /** @type {string | null} */
+  let folderId = $state(null);
+  /** Every folder of the tab, kept between loads for the breadcrumb */
+  /** @type {LibraryFolder[]} */
+  let allFolders = $state([]);
   let search = $state('');
   let searchText = $state('');
   let admin = $state(false);
@@ -48,6 +53,11 @@
   let menu = $state(null);
 
   const foldersTab = $derived(tab === 'phrases' || tab === 'compositions');
+  /** @type {LibraryFolderTab} */
+  const folderTab = $derived.by(() => tab === 'compositions' ? 'compositions' : 'phrases');
+  const path = $derived(pathTo(allFolders, folderId));
+  // Searching looks in every folder, so no folder cards then
+  const shownFolders = $derived.by(() => view.status === 'ready' && !search ? childrenOf(view.folders, folderId) : []);
   /** @type {number | undefined} */
   let searchTimer;
   // A slow load only shows if no newer one (e.g. a tab switch) started while it waited
@@ -55,15 +65,14 @@
 
   /** @param {Tab} t @returns {Promise<View>} */
   async function load(t) {
-    const query = { search, folderId: folder?.id ?? null, ascending };
+    const query = { search, folderId, ascending };
     const ready = { status: /** @type {const} */ ('ready'), folders: [], counts: {}, items: [], clips: [] };
     if (t === 'clips') return { ...ready, clips: await fetchClips() };
     if (t === 'shared') return { ...ready, items: await fetchShared(query) };
     if (t === 'archive') return { ...ready, items: await fetchArchive(ascending) };
-    const withFolders = !query.folderId && !search;
     const [folders, counts, items] = await Promise.all([
-      withFolders ? fetchFolders(t).catch(() => []) : [],
-      withFolders ? fetchFolderCounts(t) : {},
+      fetchFolders(t).catch(() => []),
+      search ? {} : fetchFolderCounts(t),
       fetchItems(t, query),
     ]);
     return { ...ready, folders, counts, items };
@@ -81,7 +90,13 @@
     } catch (err) {
       next = { status: 'error', message: act.messageOf(err) };
     }
-    if (seq === loadSeq) view = next;
+    if (seq !== loadSeq) return;
+    if (next.status === 'ready' && foldersTab) {
+      allFolders = next.folders;
+      // The open folder was deleted or moved away elsewhere
+      if (folderId && !allFolders.some(f => f.id === folderId)) folderId = null;
+    }
+    view = next;
   }
 
   /** @param {string} id */
@@ -89,14 +104,14 @@
     const found = TABS.find(t => t.id === id);
     if (!found) return;
     tab = found.id;
-    folder = null;
+    folderId = null;
     search = searchText = '';
     refresh();
   }
 
-  /** @param {LibraryFolder | null} f */
-  function openFolder(f) {
-    folder = f;
+  /** @param {string | null} id */
+  function openFolder(id) {
+    folderId = id;
     refresh();
   }
 
@@ -142,7 +157,9 @@
   function folderMenu(f) {
     return [
       { label: 'Rename', action: () => reloadAfter(act.renameFolder(f)) },
-      { label: 'Delete folder', danger: true, action: () => reloadAfter(act.deleteFolder(f)) },
+      { label: 'Move…', action: () => pickFolder(folderTab, (to) => reloadAfter(act.moveFolder(f, to)), { movingFolder: f.id }) },
+      { label: 'Delete folder', danger: true,
+        action: () => reloadAfter(act.deleteFolder(folderTab, f, allFolders.find(p => p.id === f.parent_id))) },
     ];
   }
 
@@ -173,10 +190,16 @@
     navigate('listen');
   }
 
-  /** @param {string} key @param {string} folderId */
-  function dropOnFolder(key, folderId) {
+  /** A card or folder dropped on a folder. @param {string} key @param {string} targetId */
+  function dropOnFolder(key, targetId) {
+    if (key.startsWith('f:')) {
+      const moving = allFolders.find(f => `f:${f.id}` === key);
+      // Not into itself or one of its own subfolders
+      if (moving && !withDescendants(allFolders, moving.id).has(targetId)) reloadAfter(act.moveFolder(moving, targetId));
+      return;
+    }
     const item = view.status === 'ready' && view.items.find(i => i.key === key);
-    if (item) reloadAfter(act.moveItem(item, folderId));
+    if (item) reloadAfter(act.moveItem(item, targetId));
   }
 
   async function createFirstPhrase() {
@@ -198,7 +221,7 @@
     <!-- visibility, not display: the button keeps its space so the header doesn't reflow between tabs -->
     <button id="libraryNewFolder" class="library-new-folder-btn"
       style:visibility={view.status !== 'signedOut' && foldersTab ? null : 'hidden'}
-      onclick={() => reloadAfter(act.createFolder(/** @type {LibraryFolderTab} */ (tab), folder?.id ?? null))}>+ New Folder</button>
+      onclick={() => reloadAfter(act.createFolder(folderTab, folderId))}>+ New Folder</button>
     {#if admin}
       <button id="openProgressionsBtn" onclick={openProgressions}>🧩 Progressions</button>
     {/if}
@@ -215,19 +238,26 @@
   </div>
 </div>
 
-{#if folder && foldersTab && view.status !== 'signedOut'}
-  <div id="libraryBreadcrumb" class="library-breadcrumb">
+{#if path.length && foldersTab && view.status !== 'signedOut'}
+  <nav id="libraryBreadcrumb" class="library-breadcrumb" aria-label="Folder path">
     <button class="lib-crumb-root" onclick={() => openFolder(null)}>Library</button>
-    <span class="lib-crumb-sep">›</span>
-    <span class="lib-crumb-current">{folder.name}</span>
-  </div>
+    {#each path as f, i (f.id)}
+      <span class="lib-crumb-sep">›</span>
+      {#if i < path.length - 1}
+        <button class="lib-crumb-link" onclick={() => openFolder(f.id)}>{f.name}</button>
+      {:else}
+        <span class="lib-crumb-current">{f.name}</span>
+      {/if}
+    {/each}
+  </nav>
 {/if}
 
 <div id="libraryFolders" class="library-folders-section">
-  {#if view.status === 'ready' && view.folders.length}
+  {#if view.status === 'ready' && shownFolders.length}
     <div class="lib-folders-row">
-      {#each view.folders as f (f.id)}
-        <FolderCard folder={f} count={view.counts[f.id] || 0} onopen={() => openFolder(f)}
+      {#each shownFolders as f (f.id)}
+        <FolderCard folder={f} count={view.counts[f.id] || 0} subfolders={childrenOf(view.folders, f.id).length}
+          draggable={!search} onopen={() => openFolder(f.id)}
           onmenu={(anchor) => { menu = { anchor, items: folderMenu(f) }; }}
           ondropitem={(key) => dropOnFolder(key, f.id)} />
       {/each}
@@ -260,14 +290,14 @@
       <p>No shared phrases saved yet.</p>
       <span class="library-empty-hint">When someone shares a pattern with you, use "Save a copy" to store it here.</span>
     </div>
-  {:else if folder || !view.folders.length}
-    {#if tab === 'phrases' && !folder}
+  {:else if !shownFolders.length}
+    {#if tab === 'phrases' && !folderId}
       <div class="library-empty">
         <p>No phrases saved yet.</p>
         <button id="libraryCreatePhraseBtn" class="primary-btn" onclick={createFirstPhrase}>+ Create New Phrase</button>
       </div>
     {:else}
-      <div class="library-empty">No {tab} {folder ? 'in this folder' : 'saved yet'}.</div>
+      <div class="library-empty">No {tab} {folderId ? 'in this folder' : 'saved yet'}.</div>
     {/if}
   {/if}
 </div>

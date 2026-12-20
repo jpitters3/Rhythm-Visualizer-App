@@ -153,7 +153,7 @@ export type BusEventName = keyof BusEvents;
 // ===== Library (js/features/library/) =====
 
 export type LibraryFolderTab = 'phrases' | 'compositions';
-export type LibraryFolder = Pick<Tables<'library_folders'>, 'id' | 'name'>;
+export type LibraryFolder = Pick<Tables<'library_folders'>, 'id' | 'name' | 'parent_id'>;
 export type Clip = Pick<Tables<'clips'>, 'id' | 'title' | 'audio_url' | 'duration_secs' | 'created_at'>;
 
 export type PhraseRow = Pick<Tables<'patterns'>, 'name' | 'data' | 'updated_at'>;
@@ -166,3 +166,9 @@ type LibraryCardBase = { key: string; title: string; date: string | null };
 export type PhraseItem = LibraryCardBase & { kind: 'phrase'; name: string; patternData: PhraseState };
 export type CompositionItem = LibraryCardBase & { kind: 'composition'; id: string; patternData: PhraseState | null };
 export type LibraryItem = PhraseItem | CompositionItem;
+
+/** The folder picker (js/features/library/FolderPicker.svelte): null = top level */
+export type FolderChoice = (folderId: string | null) => void;
+/** movingFolder: a folder being moved can't go inside itself */
+export type FolderPickOptions = { movingFolder?: string };
+export type PickFolder = (tab: LibraryFolderTab, onSelect: FolderChoice, options?: FolderPickOptions) => Promise<void>;

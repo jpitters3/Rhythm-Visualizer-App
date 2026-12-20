@@ -18,9 +18,9 @@ async function cardAction(page, target, label) {
   await page.locator('#libContextMenu .lib-context-item', { hasText: label }).click();
 }
 
-async function seedFolder(userId, name, tab = 'phrases') {
+async function seedFolder(userId, name, tab = 'phrases', parentId = null) {
   const { data, error } = await supabaseAdmin.from('library_folders')
-    .insert({ user_id: userId, name, tab }).select('id').single();
+    .insert({ user_id: userId, name, tab, parent_id: parentId }).select('id').single();
   if (error) throw error;
   return data.id;
 }
@@ -138,9 +138,10 @@ test.describe('Library', () => {
     expect(folders).toEqual([]);
   });
 
-  test('dragging a phrase onto a folder moves it there', async ({ page, isMobile }) => {
+  test('dragging a phrase or a folder onto a folder moves it there', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Cards are only draggable with a mouse');
     await seedFolder(user.user.id, 'Practice');
+    await seedFolder(user.user.id, 'Warmups');
     await page.reload();
     await navigateTo(page, 'library');
     await expect(folderCard(page, 'Practice')).toContainText('0 items', { timeout: 15000 });
@@ -148,6 +149,56 @@ test.describe('Library', () => {
     await card(page, evening).dragTo(folderCard(page, 'Practice'));
     await expect(card(page, evening)).toHaveCount(0);
     await expect(folderCard(page, 'Practice')).toContainText('1 item');
+
+    await folderCard(page, 'Warmups').dragTo(folderCard(page, 'Practice'));
+    await expect(folderCard(page, 'Warmups')).toHaveCount(0);
+    await expect(folderCard(page, 'Practice')).toContainText('1 item, 1 folder');
+  });
+
+  test('folders inside folders: create, move into, follow the path, delete moves contents up', async ({ page }) => {
+    const tourId = await seedFolder(user.user.id, 'Tour');
+    await seedFolder(user.user.id, 'Practice');
+    await page.reload();
+    await navigateTo(page, 'library');
+    await expect(folderCard(page, 'Tour')).toBeVisible({ timeout: 15000 });
+
+    // A folder made inside Tour shows there, not at the top level
+    await folderCard(page, 'Tour').click();
+    page.once('dialog', d => d.accept('Encores'));
+    await page.click('#libraryNewFolder');
+    await expect(folderCard(page, 'Encores')).toContainText('0 items');
+    await page.click('.lib-crumb-root');
+    await expect(folderCard(page, 'Encores')).toHaveCount(0);
+    await expect(folderCard(page, 'Tour')).toContainText('0 items, 1 folder');
+
+    // The picker lists the whole tree
+    await cardAction(page, card(page, morning), 'Move…');
+    await expect(page.locator('.lib-picker-item')).toHaveText(['📂No folder (root)', '📁Practice', '📁Tour', '📁Encores']);
+    await page.locator('.lib-picker-item', { hasText: 'Encores' }).click();
+    await expect(card(page, morning)).toHaveCount(0);
+
+    await folderCard(page, 'Tour').click();
+    await folderCard(page, 'Encores').click();
+    await expect(page.locator('#libraryBreadcrumb')).toHaveText(/Library\s*›\s*Tour\s*›\s*Encores/);
+    await expect(card(page, morning)).toBeVisible();
+    await page.locator('.lib-crumb-link', { hasText: 'Tour' }).click();
+    await expect(folderCard(page, 'Encores')).toContainText('1 item');
+
+    // Deleting Encores leaves its phrase in Tour, one level up
+    page.once('dialog', d => { expect(d.message()).toContain('moves to "Tour"'); d.accept(); });
+    await cardAction(page, folderCard(page, 'Encores'), 'Delete folder');
+    await expect(folderCard(page, 'Encores')).toHaveCount(0);
+    await expect(card(page, morning)).toBeVisible();
+    const { data: moved } = await supabaseAdmin.from('patterns').select('folder_id').eq('user_id', user.user.id).eq('name', morning).single();
+    expect(moved?.folder_id).toBe(tourId);
+
+    // A folder can move into another, but not into itself
+    await page.click('.lib-crumb-root');
+    await cardAction(page, folderCard(page, 'Tour'), 'Move…');
+    await expect(page.locator('.lib-picker-item')).toHaveText(['📂No folder (root)', '📁Practice']);
+    await page.locator('.lib-picker-item', { hasText: 'Practice' }).click();
+    await expect(folderCard(page, 'Tour')).toHaveCount(0);
+    await expect(folderCard(page, 'Practice')).toContainText('0 items, 1 folder');
   });
 
   test('duplicate, archive, and restore a phrase', async ({ page }) => {

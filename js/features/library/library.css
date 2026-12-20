@@ -130,6 +130,7 @@
 /* Breadcrumb */
 .library-breadcrumb {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 14px 32px 0;
@@ -139,7 +140,8 @@
 
 .library-breadcrumb[hidden] { display: none; }
 
-.lib-crumb-root {
+.lib-crumb-root,
+.lib-crumb-link {
   background: none;
   border: none;
   padding: 0;
@@ -151,7 +153,8 @@
   transition: opacity 0.15s ease;
 }
 
-.lib-crumb-root:hover { opacity: 1; }
+.lib-crumb-root:hover,
+.lib-crumb-link:hover { opacity: 1; }
 
 .lib-crumb-sep {
   opacity: 0.35;
@@ -425,7 +428,8 @@ body.dark .library-card:hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
-.library-card.dragging {
+.library-card.dragging,
+.lib-folder-card.dragging {
   opacity: 0.5;
   transform: scale(0.97);
 }

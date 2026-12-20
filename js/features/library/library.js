@@ -6,15 +6,15 @@ import Library from './Library.svelte';
 import FolderPicker from './FolderPicker.svelte';
 import './library.css';
 
-/** @import { LibraryFolderTab } from '../../types/app' */
+/** @import { PickFolder } from '../../types/app' */
 
-/** @type {{ open: (tab: LibraryFolderTab, onSelect: (folderId: string | null) => void) => Promise<void> } | undefined} */
+/** @type {{ open: PickFolder } | undefined} */
 let picker;
 
-/** Asks which folder to move something to. @param {LibraryFolderTab} tab @param {(folderId: string | null) => void} onSelect */
-export function showFolderPicker(tab, onSelect) {
+/** Asks which folder to move something to. @type {PickFolder} */
+export function showFolderPicker(tab, onSelect, options) {
   picker ??= mount(FolderPicker, { target: document.body });
-  return picker.open(tab, onSelect);
+  return picker.open(tab, onSelect, options);
 }
 
 export function initLibrary() {

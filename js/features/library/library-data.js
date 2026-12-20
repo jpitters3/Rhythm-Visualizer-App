@@ -22,13 +22,12 @@ function compositionItem(row) {
   };
 }
 
-/** @param {LibraryFolderTab} tab @returns {Promise<LibraryFolder[]>} */
+/** Every folder of a tab, at any depth. @param {LibraryFolderTab} tab @returns {Promise<LibraryFolder[]>} */
 export async function fetchFolders(tab) {
   const { data, error } = await supabase
     .from('library_folders')
-    .select('id, name')
+    .select('id, name, parent_id')
     .eq('tab', tab)
-    .is('parent_id', null)
     .order('name');
   if (error) throw error;
   return data || [];
@@ -162,12 +161,22 @@ export async function renameFolder(id, name) {
   return errorOf(await supabase.from('library_folders').update({ name }).eq('id', id));
 }
 
-/** Its items move to the top level (folder_id is ON DELETE SET NULL). @param {string} id */
-export async function deleteFolder(id) {
-  return errorOf(await supabase.from('library_folders').delete().eq('id', id));
+/** @param {string} id @param {string | null} parentId */
+export async function moveFolder(id, parentId) {
+  return errorOf(await supabase.from('library_folders').update({ parent_id: parentId }).eq('id', id));
 }
 
-/** A public link to a phrase, reusing its share id if it has one. @param {string} name @param {any} patternData */
+/** What was inside (items and folders) moves up to the folder's parent. @param {LibraryFolderTab} tab @param {LibraryFolder} folder */
+export async function deleteFolder(tab, folder) {
+  const up = folder.parent_id;
+  const items = tab === 'phrases'
+    ? await supabase.from('patterns').update({ folder_id: up }).eq('folder_id', folder.id)
+    : await supabase.from('compositions').update({ folder_id: up }).eq('folder_id', folder.id);
+  const subfolders = await supabase.from('library_folders').update({ parent_id: up }).eq('parent_id', folder.id);
+  return errorOf(items) ?? errorOf(subfolders) ?? errorOf(await supabase.from('library_folders').delete().eq('id', folder.id));
+}
+
+/** A public link to a phrase, reusing its share id if it has one. @param {string} name @param {PhraseState} patternData */
 export async function sharePhraseLink(name, patternData) {
   const userId = requireUser().id;
   const { data: existing } = await supabase

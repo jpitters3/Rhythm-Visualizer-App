@@ -102,10 +102,17 @@ export async function renameFolder(folder) {
   return !!name && reported('rename the folder', await data.renameFolder(folder.id, name));
 }
 
-/** @param {LibraryFolder} folder */
-export async function deleteFolder(folder) {
-  if (!window.confirm(`Delete folder "${folder.name}"?\n\nItems inside will be moved to the root.`)) return false;
-  return reported('delete the folder', await data.deleteFolder(folder.id));
+/** @param {LibraryFolderTab} tab @param {LibraryFolder} folder @param {LibraryFolder | undefined} parent */
+export async function deleteFolder(tab, folder, parent) {
+  const destination = parent ? `"${parent.name}"` : 'the top level';
+  if (!window.confirm(`Delete folder "${folder.name}"?\n\nWhat's inside moves to ${destination}.`)) return false;
+  return reported('delete the folder', await data.deleteFolder(tab, folder));
+}
+
+/** @param {LibraryFolder} folder @param {string | null} parentId */
+export async function moveFolder(folder, parentId) {
+  if (parentId === folder.parent_id) return false;
+  return reported('move the folder', await data.moveFolder(folder.id, parentId));
 }
 
 /** @param {Clip} clip */

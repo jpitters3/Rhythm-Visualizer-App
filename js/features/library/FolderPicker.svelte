@@ -1,22 +1,25 @@
 <script>
   import { fetchFolders } from './library-data.js';
+  import { flattenTree, withDescendants } from './folder-tree.js';
 
-  /** @import { LibraryFolder, LibraryFolderTab } from '../../types/app' */
-  /**
-   * @typedef {(folderId: string | null) => void} OnSelect
-   */
+  /** @import { LibraryFolder, FolderChoice, PickFolder } from '../../types/app' */
 
   let shown = $state(false);
   /** @type {LibraryFolder[] | null} null while loading */
   let folders = $state(null);
-  /** @type {OnSelect} */
+  /** @type {FolderChoice} */
   let onSelect = () => {};
+  /** @type {Set<string>} */
+  let hidden = $state(new Set());
   let request = 0;
 
-  /** @param {LibraryFolderTab} tab @param {OnSelect} select */
-  export async function open(tab, select) {
+  const rows = $derived(folders ? flattenTree(folders).filter(r => !hidden.has(r.folder.id)) : []);
+
+  /** @type {PickFolder} */
+  export async function open(tab, select, { movingFolder } = {}) {
     const mine = ++request;
     onSelect = select;
+    hidden = new Set();
     folders = null;
     shown = true;
     // A stuck request must not leave it on "Loading…"
@@ -28,7 +31,9 @@
     } catch (err) {
       console.error('[Library] Failed to load folders:', err);
     }
-    if (mine === request) folders = found;
+    if (mine !== request) return;
+    if (movingFolder) hidden = withDescendants(found, movingFolder);
+    folders = found;
   }
 
   /** @param {string | null} folderId */
@@ -51,8 +56,9 @@
           <p class="lib-picker-empty">Loading…</p>
         {:else}
           <button class="lib-picker-item" onclick={() => choose(null)}><span class="lib-picker-item-icon">📂</span>No folder (root)</button>
-          {#each folders as folder (folder.id)}
-            <button class="lib-picker-item" onclick={() => choose(folder.id)}><span class="lib-picker-item-icon">📁</span>{folder.name}</button>
+          {#each rows as { folder, depth } (folder.id)}
+            <button class="lib-picker-item" style:padding-left="{12 + depth * 20}px"
+              onclick={() => choose(folder.id)}><span class="lib-picker-item-icon">📁</span>{folder.name}</button>
           {:else}
             <p class="lib-picker-empty">No folders found</p>
           {/each}
