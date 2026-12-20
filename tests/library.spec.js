@@ -4,7 +4,32 @@
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
 const { seedPattern, deleteUserContent } = require('./utils/seed-helper');
-const { navigateTo } = require('./helpers');
+const { navigateTo, phraseAction } = require('./helpers');
+const { waitForPageReady } = require('./utils/page-helper');
+
+const card = (page, name) =>
+  page.locator('#libraryGrid .library-card', { has: page.locator('.library-card-title', { hasText: name }) });
+const folderCard = (page, name) =>
+  page.locator('#libraryFolders .lib-folder-card', { has: page.locator('.lib-folder-name', { hasText: name }) });
+
+/** Opens a card's ⋯ menu and picks an item. */
+async function cardAction(page, target, label) {
+  await target.locator('.lib-menu-btn').click();
+  await page.locator('#libContextMenu .lib-context-item', { hasText: label }).click();
+}
+
+async function seedFolder(userId, name, tab = 'phrases') {
+  const { data, error } = await supabaseAdmin.from('library_folders')
+    .insert({ user_id: userId, name, tab }).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+async function openLibrary(page, user) {
+  await loginAsTestUser(page, user);
+  await navigateTo(page, 'library');
+  await expect(page.locator('#view-library')).toBeVisible();
+}
 
 test.describe('Library', () => {
   let user;
@@ -30,9 +55,6 @@ test.describe('Library', () => {
       await deleteTestUser(user.user.id);
     }
   });
-
-  const card = (page, name) =>
-    page.locator('#libraryGrid .library-card', { has: page.locator('.library-card-title', { hasText: name }) });
 
   test('lists saved phrases, search filters them, and opening one loads it in the Studio', { tag: '@core' }, async ({ page }) => {
     // The Library's first load competes with the burst of requests the app
@@ -71,6 +93,235 @@ test.describe('Library', () => {
     const { data } = await supabaseAdmin.from('patterns').select('name').eq('user_id', user.user.id);
     expect((data || []).map(p => p.name)).toEqual([evening]);
   });
+
+  test('folders: create, move a phrase in, open, rename, and delete', async ({ page }) => {
+    await expect(card(page, morning)).toBeVisible({ timeout: 15000 });
+
+    page.once('dialog', d => d.accept('Gigs'));
+    await page.click('#libraryNewFolder');
+    await expect(folderCard(page, 'Gigs')).toContainText('0 items');
+
+    await cardAction(page, card(page, morning), 'Move…');
+    await expect(page.locator('.lib-picker-item', { hasText: 'No folder (root)' })).toBeVisible();
+    await page.locator('.lib-picker-item', { hasText: 'Gigs' }).click();
+    await expect(card(page, morning)).toHaveCount(0);
+    await expect(folderCard(page, 'Gigs')).toContainText('1 item');
+
+    // Inside the folder: only its phrases, a way back, no folder row
+    await folderCard(page, 'Gigs').click();
+    await expect(page.locator('#libraryBreadcrumb')).toContainText('Gigs');
+    await expect(card(page, morning)).toBeVisible();
+    await expect(card(page, evening)).toHaveCount(0);
+    await expect(page.locator('#libraryFolders .lib-folder-card')).toHaveCount(0);
+
+    // Search looks in every folder, not just the open one
+    await page.fill('#librarySearch', 'Evening Flow');
+    await expect(card(page, evening)).toBeVisible();
+    await page.fill('#librarySearch', '');
+    await expect(card(page, evening)).toHaveCount(0);
+
+    await page.click('.lib-crumb-root');
+    await expect(page.locator('#libraryBreadcrumb')).toBeHidden();
+    await expect(card(page, evening)).toBeVisible();
+
+    page.once('dialog', d => d.accept('Gigs 2027'));
+    await cardAction(page, folderCard(page, 'Gigs'), 'Rename');
+    await expect(folderCard(page, 'Gigs 2027')).toBeVisible();
+
+    // Deleting a folder moves what was in it back to the top level
+    page.once('dialog', d => d.accept());
+    await cardAction(page, folderCard(page, 'Gigs 2027'), 'Delete folder');
+    await expect(page.locator('#libraryFolders .lib-folder-card')).toHaveCount(0);
+    await expect(card(page, morning)).toBeVisible();
+
+    const { data: folders } = await supabaseAdmin.from('library_folders').select('id').eq('user_id', user.user.id);
+    expect(folders).toEqual([]);
+  });
+
+  test('dragging a phrase onto a folder moves it there', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Cards are only draggable with a mouse');
+    await seedFolder(user.user.id, 'Practice');
+    await page.reload();
+    await navigateTo(page, 'library');
+    await expect(folderCard(page, 'Practice')).toContainText('0 items', { timeout: 15000 });
+
+    await card(page, evening).dragTo(folderCard(page, 'Practice'));
+    await expect(card(page, evening)).toHaveCount(0);
+    await expect(folderCard(page, 'Practice')).toContainText('1 item');
+  });
+
+  test('duplicate, archive, and restore a phrase', async ({ page }) => {
+    await expect(card(page, morning)).toBeVisible({ timeout: 15000 });
+
+    page.once('dialog', d => d.accept(d.defaultValue())); // the suggested "(copy)" name
+    await cardAction(page, card(page, morning), 'Duplicate');
+    await expect(card(page, `${morning} (copy)`)).toBeVisible();
+
+    await cardAction(page, card(page, evening), 'Archive');
+    await expect(card(page, evening)).toHaveCount(0);
+
+    await page.click('.library-tab[data-tab="archive"]');
+    await expect(card(page, evening)).toBeVisible();
+    await expect(card(page, morning)).toHaveCount(0);
+    // Nothing to search or file in the archive
+    await expect(page.locator('#libraryNewFolder')).toBeHidden();
+    await expect(page.locator('#librarySearch')).toBeHidden();
+
+    await cardAction(page, card(page, evening), 'Restore');
+    await expect(page.locator('#libraryGrid')).toContainText('Archive is empty.');
+
+    await page.click('.library-tab[data-tab="phrases"]');
+    await expect(card(page, evening)).toBeVisible();
+  });
+
+  test('newest first by default; the sort button flips it', async ({ page }) => {
+    await supabaseAdmin.from('patterns').update({ updated_at: new Date(Date.now() - 3600e3).toISOString() })
+      .eq('user_id', user.user.id).eq('name', morning);
+    await page.reload();
+    await navigateTo(page, 'library');
+    const titles = page.locator('#libraryGrid .library-card-title');
+    await expect(titles).toHaveText([evening, morning], { timeout: 15000 });
+
+    await page.click('#librarySortOrder');
+    await expect(page.locator('#librarySortOrder')).toHaveText('Oldest first');
+    await expect(titles).toHaveText([morning, evening]);
+  });
+
+  test('a name containing HTML shows as plain text', async ({ page }) => {
+    const tricky = `<img src=x onerror="document.body.dataset.pwned=1"> ${ts}`;
+    await seedPattern(user.user.id, tricky);
+    await page.reload();
+    await navigateTo(page, 'library');
+    await expect(card(page, tricky)).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#libraryGrid img')).toHaveCount(0);
+    await expect(page.locator('body')).not.toHaveAttribute('data-pwned');
+  });
+});
+
+test.describe('Library tabs', () => {
+  let user;
+  const ts = Date.now();
+
+  test.beforeEach(async () => {
+    test.setTimeout(90000);
+    user = await createTestUser();
+  });
+
+  test.afterEach(async () => {
+    if (!user) return;
+    await supabaseAdmin.from('clips').delete().eq('user_id', user.user.id);
+    await deleteUserContent(user.user.id);
+    await deleteTestUser(user.user.id);
+  });
+
+  test('compositions have their own folders, and can be renamed and archived', async ({ page }) => {
+    const title = `Night Set ${ts}`;
+    const { data: comp } = await supabaseAdmin.from('compositions')
+      .insert({ user_id: user.user.id, title }).select('id').single();
+    await supabaseAdmin.from('composition_sections').insert({
+      composition_id: comp.id, position: 0, type: 'phrase', title: 'A', pattern_snapshot: { labels: ['1'], beats: 4, subdivision: 1, measures: 1 },
+    });
+    await seedFolder(user.user.id, 'Phrase folder', 'phrases');
+    await seedFolder(user.user.id, 'Setlists', 'compositions');
+
+    await openLibrary(page, user);
+    await expect(folderCard(page, 'Phrase folder')).toBeVisible({ timeout: 15000 });
+    await page.click('.library-tab[data-tab="compositions"]');
+    await expect(card(page, title)).toBeVisible({ timeout: 15000 });
+    await expect(folderCard(page, 'Setlists')).toBeVisible();
+    await expect(folderCard(page, 'Phrase folder')).toHaveCount(0);
+
+    page.once('dialog', d => d.accept(`${title} v2`));
+    await cardAction(page, card(page, title), 'Rename');
+    await expect(card(page, `${title} v2`)).toBeVisible();
+
+    await cardAction(page, card(page, `${title} v2`), 'Archive');
+    await expect(card(page, `${title} v2`)).toHaveCount(0);
+    await page.click('.library-tab[data-tab="archive"]');
+    await expect(card(page, `${title} v2`)).toBeVisible();
+  });
+
+  test('Shared with Me lists only phrases saved from someone else\'s link', async ({ page }) => {
+    const own = `Own Phrase ${ts}`;
+    const shared = `Friend Phrase ${ts}`;
+    await seedPattern(user.user.id, own);
+    await supabaseAdmin.from('patterns').insert({
+      user_id: user.user.id, name: shared, data: { labels: ['1'], beats: 4, subdivision: 1, measures: 1 }, source: 'shared',
+    });
+
+    await openLibrary(page, user);
+    await page.click('.library-tab[data-tab="shared"]');
+    await expect(card(page, shared)).toBeVisible({ timeout: 15000 });
+    await expect(card(page, own)).toHaveCount(0);
+    await expect(page.locator('#libraryNewFolder')).toBeHidden();
+  });
+
+  test('Clips: list, rename and delete recordings', async ({ page }) => {
+    await supabaseAdmin.from('clips').insert([
+      { user_id: user.user.id, title: 'Morning jam', audio_url: `${user.user.id}/missing-1.webm`, duration_secs: 65 },
+    ]);
+
+    await openLibrary(page, user);
+    await page.click('.library-tab[data-tab="clips"]');
+    const row = page.locator('.clip-row', { hasText: 'Morning jam' });
+    await expect(row).toBeVisible({ timeout: 15000 });
+    await expect(row.locator('.clip-meta')).toContainText('01:05');
+    await expect(page.locator('#clipsRecordBtn')).toBeVisible();
+
+    // Listen is admin-only, so its menu item is too
+    await row.locator('.clip-menu-btn').click();
+    await expect(page.locator('#libContextMenu')).not.toContainText('Build notation in Listen');
+    await page.locator('#libContextMenu .lib-context-item', { hasText: 'Rename' }).click();
+    await page.locator('#confirmModal.open').waitFor();
+    await page.fill('#confirmInput', 'Evening jam');
+    await page.click('#confirmOkBtn');
+    const renamed = page.locator('.clip-row', { hasText: 'Evening jam' });
+    await expect(renamed).toBeVisible();
+
+    await renamed.locator('.clip-menu-btn').click();
+    await page.locator('#libContextMenu .lib-context-item', { hasText: 'Delete' }).click();
+    await page.locator('#confirmModal.open').waitFor();
+    await page.click('#confirmOkBtn');
+    await expect(page.locator('#libraryGrid')).toContainText('No clips yet.');
+  });
+
+  test('with nothing saved, the Library offers to create a first phrase', async ({ page }) => {
+    await openLibrary(page, user);
+    await expect(page.locator('#libraryGrid')).toContainText('No phrases saved yet.', { timeout: 15000 });
+    await page.click('#libraryCreatePhraseBtn');
+    await page.locator('#confirmModal.open').waitFor();
+    await expect(page.locator('#confirmInput')).toHaveValue('New Phrase');
+    await page.click('#confirmOkBtn');
+    await page.waitForURL('**/#studio');
+    await expect(page.locator('#patternSelect')).toHaveValue('New Phrase');
+  });
+
+  test('the Studio\'s Move phrase files the open phrase into a folder', async ({ page }) => {
+    const name = `Movable ${ts}`;
+    await seedPattern(user.user.id, name);
+    const folderId = await seedFolder(user.user.id, 'Warmups');
+
+    await openLibrary(page, user);
+    await card(page, name).click({ timeout: 15000 });
+    await page.waitForURL('**/#studio');
+    await expect(page.locator('#patternSelect')).toHaveValue(name);
+
+    await phraseAction(page, 'Move phrase');
+    await page.locator('.lib-picker-item', { hasText: 'Warmups' }).click();
+    await expect.poll(async () => {
+      const { data } = await supabaseAdmin.from('patterns').select('folder_id').eq('user_id', user.user.id).eq('name', name).single();
+      return data?.folder_id;
+    }).toBe(folderId);
+  });
+});
+
+test('signed out, the Library asks you to sign in', async ({ page }) => {
+  await waitForPageReady(page);
+  await navigateTo(page, 'library');
+  await expect(page.locator('#libraryGrid')).toContainText('Sign in to view your phrases');
+  await expect(page.locator('#libraryNewFolder')).toBeHidden();
+  await page.click('#librarySignInBtn');
+  await expect(page.locator('#authModal')).toHaveClass(/open/);
 });
 
 // Regression: a slow load for one tab used to finish after a switch to another
