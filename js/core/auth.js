@@ -309,7 +309,7 @@ export function updateAccountUI() {
 
 async function logout() {
   await supabase.auth.signOut();
-  Bus.emit(BUS_EVENT.AUTH_LOGOUT);
+  setCurrentUser(null); // the userId store tells listeners
   window.location.reload();
 }
 
@@ -328,10 +328,6 @@ export async function initAuthSession() {
   await loadCurrentProfile();
   updateAccountUI();
   updateAdminUI();
-
-  if (currentUser) {
-    Bus.emit(BUS_EVENT.AUTH_LOGIN, { user: currentUser });
-  }
 
   // 2. Background: validate token server-side without blocking init.
   //    onAuthStateChange will fire and correct state if the token is revoked.
@@ -352,11 +348,8 @@ export async function initAuthSession() {
     updateAccountUI();
     updateAdminUI();
 
-    if (currentUser && !prevUser) {
-      Bus.emit(BUS_EVENT.AUTH_LOGIN, { user: currentUser });
-    } else if (!currentUser && prevUser) {
-      logout();
-    }
+    // A sign-in reaches listeners through the userId store (js/core/state.js)
+    if (!currentUser && prevUser) logout();
 
     // IMPORTANT: never await Supabase calls inside this callback directly to avoid blocking.
     // Tracked from now, not from the timeout, so the app isn't "ready" in between
@@ -591,8 +584,8 @@ export async function initAuth() {
     updateAccountUI();
     updateAdminUI();
     closeAuthModal();
-    // No AUTH_LOGIN / PATTERN_REFRESH_NEEDED here: signInWithPassword() already
-    // ran the onAuthStateChange listener in initAuthSession(), which emits both.
+    // No PATTERN_REFRESH_NEEDED here: signInWithPassword() already ran the
+    // onAuthStateChange listener in initAuthSession(), which emits it.
     // Emitting again made every sign-in reaction (and its Supabase calls) run twice.
   });
 
@@ -688,7 +681,7 @@ export async function initAuth() {
       setCurrentUser(data.user);
       updateAccountUI();
       updateAdminUI();
-      closeAuthModal(); // onAuthStateChange emits AUTH_LOGIN, as for a password sign-in
+      closeAuthModal();
       return;
     }
     const { error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
@@ -801,7 +794,7 @@ function finishPasskeySignIn(user) {
   setCurrentUser(user);
   updateAccountUI();
   updateAdminUI();
-  closeAuthModal(); // onAuthStateChange emits AUTH_LOGIN, as for a password sign-in
+  closeAuthModal();
 }
 
 // Offers this device's passkeys in the email field's suggestions while the

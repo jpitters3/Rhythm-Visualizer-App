@@ -20,7 +20,8 @@ import { VOICE_KEY, resetPending, setVoiceOn, voiceFeature } from './listen-voic
 import { BUS_EVENT, Bus } from '../../core/bus.js';
 import { onChordShapeLayout } from '../chords/chord-shape-diagram.js';
 import { navigate, whenRouteReady } from '../../core/router.js';
-import { currentUser, getSelectedScaleName, isAdminUser } from '../../core/state.js';
+import { currentUser, getSelectedScaleName, isAdminUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { loadCalibrationProfile } from '../../audio/transcription.js';
 import { voiceSupported } from '../../audio/voice-listener.js';
 import { byId } from '../../core/dom.js';
@@ -255,9 +256,9 @@ export function initChordListen() {
   const mainScaleSelect = document.getElementById('scaleSelect');
   if (mainScaleSelect) new MutationObserver(syncScaleSelect).observe(mainScaleSelect, { childList: true });
   // A cold load on #listen routes before auth resolves
-  [BUS_EVENT.AUTH_LOGIN, BUS_EVENT.AUTH_LOGOUT].forEach(ev => Bus.on(ev, () => {
+  onChange(userId, () => {
     if (document.body.classList.contains('route-listen')) onEnter();
-  }));
+  });
   Bus.on(BUS_EVENT.OPEN_CLIP_IN_LISTEN, (e) => {
     pendingClip = e.detail?.clip || null;
     if (document.body.classList.contains('route-listen')) onEnter();

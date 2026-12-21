@@ -5,7 +5,8 @@
 // function, which only staging has.
 
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser, isAdminUser } from '../../core/state.js';
+import { currentUser, isAdminUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { getCurrentRoute } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert, confirmCustom } from '../../ui/alert.js';
@@ -53,8 +54,8 @@ export function initManageCourses() {
   window.addEventListener('routeChanged', (e) => {
     if (e.detail.route === ROUTE) enter();
   });
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    if (getCurrentRoute() === ROUTE) enter();
+  onChange(userId, id => {
+    if (id && getCurrentRoute() === ROUTE) enter();
   });
   Bus.on(BUS_EVENT.COURSE_DATA_CHANGED, () => { courses = null; });
 }

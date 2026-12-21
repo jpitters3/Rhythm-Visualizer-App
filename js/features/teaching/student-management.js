@@ -9,10 +9,9 @@
  * - Token flow: student arrives via ?invite=TOKEN → auto-accepted after login.
  */
 
-import { currentUser, requireUser } from '../../core/state.js';
+import { currentUser, requireUser, userId } from '../../core/state.js';
 import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
 import { supabase } from '../../core/supabase-client.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { escapeHtml } from '../../core/utils.js';
 import { openAuthModal } from '../../core/auth.js';
 import { viewStudentDashboard } from '../dashboard/dashboard.js';
@@ -42,21 +41,15 @@ export function initStudentManagement() {
     if (e.key === 'Escape' && sidebarEl.classList.contains('open')) close();
   });
 
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    injectButton();
-    touchLastSeen();
-    processPendingInvitations();
+  // Now (signed in or not, an invite link is kept for after sign-in) and on every change
+  userId.subscribe(id => {
+    if (id) {
+      injectButton();
+      touchLastSeen();
+      processPendingInvitations();
+    } else if (sidebarEl.classList.contains('open')) close();
     processInviteToken();
   });
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, close);
-
-  // Auth may have already resolved before this module loaded (e.g. page refresh)
-  if (currentUser) {
-    injectButton();
-    touchLastSeen();
-    processPendingInvitations();
-  }
-  processInviteToken();
 }
 
 async function injectButton() {

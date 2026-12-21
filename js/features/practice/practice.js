@@ -1,5 +1,6 @@
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { supabase } from '../../core/supabase-client.js';
 import { applyPattern, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { releaseOpenPhrase } from '../studio/controls.js';
@@ -57,7 +58,8 @@ export function initPractice() {
     navigate('games');
   });
 
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {
+  onChange(userId, id => {
+    if (id) return;
     practiceItems = [];
     if (container) container.innerHTML = '<p style="padding:20px; text-align:center;">Please sign in to view practice plan.</p>';
     closePracticeSidebar();

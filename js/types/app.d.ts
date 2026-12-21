@@ -104,8 +104,6 @@ export type Profile = Tables<'profiles'>;
 
 /** Payload (event.detail) of each Bus event, keyed by event name */
 export interface BusEvents {
-  'auth:logout': undefined;
-  'auth:login': { user: User };
   'course:open': { courseId: string };
   'course:unlocked': any; // listened for, never emitted
   'lesson:load': { lessonId: string };

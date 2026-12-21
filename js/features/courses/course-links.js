@@ -2,7 +2,8 @@
 // opens it in the Course Creator (admins). The slug is the title, hyphenated.
 
 import { supabase, SUPABASE_URL } from '../../core/supabase-client.js';
-import { currentUser, isAdminUser } from '../../core/state.js';
+import { currentUser, isAdminUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { navigate } from '../../core/router.js';
 import { alert } from '../../ui/alert.js';
@@ -112,5 +113,5 @@ export async function openCourseFromURL() {
 }
 
 export function initCourseLinks() {
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => openCourseFromURL());
+  onChange(userId, id => { if (id) openCourseFromURL(); });
 }

@@ -6,10 +6,9 @@
  *   - account-settings.js  (render toggles in the settings sidebar)
  */
 
-import { currentUser } from '../../core/state.js';
+import { currentUser, userId } from '../../core/state.js';
 import { currentProfile } from '../../core/profile.js';
 import { supabase } from '../../core/supabase-client.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
 
 // DB-trigger aliases share prefs with their canonical frontend type.
 const TYPE_ALIAS = {
@@ -32,9 +31,7 @@ let prefs = new Map();
 // ===== INIT =====
 
 export function initNotificationSettings() {
-  Bus.on(BUS_EVENT.AUTH_LOGIN, loadPrefs);
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => prefs.clear());
-  if (currentUser) loadPrefs();
+  userId.subscribe(id => { if (id) loadPrefs(); else prefs.clear(); });
 }
 
 async function loadPrefs() {

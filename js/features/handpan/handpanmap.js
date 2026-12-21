@@ -7,7 +7,7 @@ import { onChange } from '../../core/stores.js';
 import { writeToSession, clampIndex, getAutoAdvance, advanceSelection } from '../studio/compose-mode.js';
 import { preloadScaleSamples, noteForLabel, isDownbeatStep, registerHighlighter, playNoteByLabel, intervalMs } from '../../engine/noteplayer.js';
 import { SCALES, SCALE_KEY_LOCAL, BASE_PATH } from '../../core/config.js';
-import { currentUser, isAdminUser, getScale, getSelectedScaleName, setSelectedScaleName, setCurrentScale, requireUser } from '../../core/state.js';
+import { currentUser, isAdminUser, getScale, getSelectedScaleName, setSelectedScaleName, setCurrentScale, requireUser, userId } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
 import { enterCalibrationMode } from '../calibration/calibration.js';
 import { startGuidedCalibration } from '../calibration/guided-calibration.js';
@@ -2570,7 +2570,8 @@ export async function initScale() {
 
   // Re-apply the user's saved scale after login resolves (auth may not have
   // been ready when initScale() first ran).
-  Bus.on(BUS_EVENT.AUTH_LOGIN, async () => {
+  onChange(userId, async id => {
+    if (!id) return;
     const remoteScaleName = await loadScaleRemote();
     // Always load custom handpans so they appear in the dropdown for signed-in users.
     await loadAllUserCustomHandpans();

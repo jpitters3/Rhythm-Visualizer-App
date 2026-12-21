@@ -1,6 +1,6 @@
 // ===== INIT =====
 import { gridA } from '../engine/grid-context.js';
-import { currentUser, activeGrid, isAdminUser } from './state.js';
+import { currentUser, activeGrid, isAdminUser, userId } from './state.js';
 import { cells, renderAllMeasures, initNoteGrid } from '../engine/notegrid.js';
 import { ADMIN_EMAILS } from './config.js';
 import { TransportRegistry } from '../engine/transport-ui.js';
@@ -36,7 +36,6 @@ import { initAiAssistant } from '../features/ai-assistant/ai-assistant.js';
 import { initCalibration } from '../features/calibration/calibration.js';
 import { initCourseMarketplace } from '../features/courses/course-marketplace.js';
 import { initPatternsModal } from '../features/courses/patterns-modal.js';
-import { Bus, BUS_EVENT } from './bus.js';
 import { initCoachingMode } from '../features/coaching/coaching-mode.js';
 import { initCalProfiles } from '../audio/cal-profiles.js';
 import { initGames } from '../features/games/games.js';
@@ -157,8 +156,7 @@ function loadAdminToolsForAdmins() {
     adminToolsLoad = trackAppWork(import('../features/admin/admin.js').then(m => m.initAdmin()))
       .catch(err => console.error('Could not load admin tools', err));
   };
-  Bus.on(BUS_EVENT.AUTH_LOGIN, load);
-  load();
+  userId.subscribe(load);
 }
 
 function updateMetroUI() {

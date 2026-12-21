@@ -1,11 +1,10 @@
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser } from '../../core/state.js';
+import { currentUser, userId } from '../../core/state.js';
 import { currentProfile, loadCurrentProfile, profile } from '../../core/profile.js';
 import { onChange } from '../../core/stores.js';
 import { openAuthModal } from '../../core/auth.js';
 import { navigate, getCurrentRoute } from '../../core/router.js';
 import { escapeHtml } from '../../core/utils.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { startTour, TOUR_KEY } from '../account/onboarding-tour.js';
 import { togglePracticeSidebar } from '../practice/practice.js';
 import { refreshRemindersButton } from '../account/practice-reminders.js';
@@ -30,10 +29,11 @@ export function initDashboard() {
     }
   });
 
-  // Signing in lands in the Studio. Registered after initAuth, so a session
-  // restored on page load doesn't move anyone; Google returns: js/core/router.js
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    if (getCurrentRoute() !== 'studio') navigate('studio');
+  // Signing in lands in the Studio, signing out on home. Later changes only, so a
+  // session restored on page load doesn't move anyone; Google returns: js/core/router.js
+  onChange(userId, id => {
+    if (!id) navigate('home');
+    else if (getCurrentRoute() !== 'studio') navigate('studio');
   });
 
   // Profile loads 500ms after sign-in: update the greeting once it arrives
@@ -41,11 +41,6 @@ export function initDashboard() {
     if (viewingAsUserId) return;
     const greetEl = document.getElementById('dashGreetName');
     if (greetEl) greetEl.textContent = currentProfile?.first_name || currentProfile?.username || (currentUser?.email?.split('@')[0] ?? 'there');
-  });
-
-  // On logout: go to the home/feature page
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {
-    navigate('home');
   });
 
   // Dashboard nav link: route based on auth state, always back to your own dashboard

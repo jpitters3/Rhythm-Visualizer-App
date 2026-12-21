@@ -1,5 +1,6 @@
 /* Monetization & Stripe Logic */
-import { currentUser } from '../../core/state.js';
+import { currentUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -42,8 +43,8 @@ export function initMonetization() {
 
     Bus.on(BUS_EVENT.SHOW_CONGRATS_MODAL, openCongratsModal);
     profile.subscribe(showProgramWelcome);
-    profile.subscribe(() => updatePlusBadge());
-    Bus.on(BUS_EVENT.AUTH_LOGOUT, () => updatePlusBadge({ signedOut: true }));
+    profile.subscribe(updatePlusBadge);
+    onChange(userId, updatePlusBadge);
 
     closeUpgradeBtn?.addEventListener('click', closeUpgradeModal);
     closeCongratsBtn?.addEventListener('click', closeCongratsModal);
@@ -58,10 +59,10 @@ export function initMonetization() {
 }
 
 // "Panafide+" wordmark for anyone with paid access right now.
-function updatePlusBadge({ signedOut = false } = {}) {
+function updatePlusBadge() {
     const plus = document.getElementById('wordmarkPlus');
     if (!plus) return;
-    const rank = currentUser && !signedOut ? activeTierRank() : 0;
+    const rank = currentUser ? activeTierRank() : 0;
     plus.hidden = rank < 1;
     plus.title = rank >= 2 ? 'Panafide Pro member' : 'Panafide+ member';
 }

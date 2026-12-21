@@ -3,10 +3,10 @@ import { rootQualitySignature, chordSignature, getInversionLabel } from '../../e
 import { getScaleChordPool, highlightChordNotes, playChordNotes } from '../chords/chord-playback.js';
 import { setHandpanSide } from '../handpan/handpanmap.js';
 import { getEffectiveHand } from '../../engine/notegrid.js';
-import { activeGrid, currentUser, getSelectedScaleName } from '../../core/state.js';
+import { activeGrid, currentUser, getSelectedScaleName, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { makeSortable } from '../../ui/sortable.js';
 import { navigate } from '../../core/router.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { abbreviateChord, writeChordsOverMeasures, sendChordsToStudio } from '../chords/progression-to-grid.js';
 
 const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -221,7 +221,7 @@ class ChordWheelGame {
     this.handpanMount.unmount();
     this.scaleSelectMount.unmount();
     this.mountedScaleSelectEl?.removeEventListener('change', this.onScaleChanged);
-    Bus.off(BUS_EVENT.AUTH_LOGIN, this.onAuthReady);
+    this.stopAuthWatch?.();
     window.removeEventListener('routeChanged', this.onRouteChanged);
   }
 
@@ -640,7 +640,7 @@ class ChordWheelGame {
     this.scaleSelectMount.mount(view.querySelector('.cw-scale-select-slot'));
     this.mountedScaleSelectEl = document.getElementById('scaleSelect');
     this.mountedScaleSelectEl?.addEventListener('change', this.onScaleChanged);
-    Bus.on(BUS_EVENT.AUTH_LOGIN, this.onAuthReady);
+    this.stopAuthWatch = onChange(userId, id => { if (id) this.onAuthReady(); });
     window.addEventListener('routeChanged', this.onRouteChanged);
 
     view.querySelector('.hg-back').addEventListener('click', () => {

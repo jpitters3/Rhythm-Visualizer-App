@@ -4,9 +4,9 @@
  * Opens when the logged-in user clicks "Account Settings".
  */
 
-import { currentUser, requireUser } from '../../core/state.js';
+import { currentUser, requireUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { supabase } from '../../core/supabase-client.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { renderNotifSettings } from './notification-settings.js';
 import { openAuthModal } from '../../core/auth.js';
 import { startTour, resetTour } from './onboarding-tour.js';
@@ -43,7 +43,7 @@ export function initAccountSettings() {
     if (e.key === 'Escape' && sidebarEl.classList.contains('open')) close();
   });
 
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, close);
+  onChange(userId, id => { if (!id) close(); });
 }
 
 // ===== OPEN / CLOSE =====

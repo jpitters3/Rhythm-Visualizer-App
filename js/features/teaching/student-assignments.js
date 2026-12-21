@@ -4,7 +4,8 @@
  * Handles: viewing assigned assignments, completing items, saving progress, and submitting.
  */
 
-import { currentUser, requireUser } from '../../core/state.js';
+import { currentUser, requireUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { currentProfile, profile } from '../../core/profile.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Modal } from '../../ui/modal.js';
@@ -70,7 +71,8 @@ export function initStudentAssignments() {
     else hideStudentButton();
   });
 
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {
+  onChange(userId, id => {
+    if (id) return;
     myAssignments = [];
     resetState();
     hideStudentButton();

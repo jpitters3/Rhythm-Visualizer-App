@@ -8,7 +8,8 @@ import { migratePatternState } from '../../engine/rhythm-core.js';
 import { ACCENT } from '../../core/brand.js';
 import { Sidepanel } from '../../ui/sidepanel.js';
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser, getScale } from '../../core/state.js';
+import { currentUser, getScale, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { openAuthModal } from '../../core/auth.js';
 import {
   dbLoadPatternByName, dbSavePattern, applyPattern, serializePattern,
@@ -2586,7 +2587,7 @@ function onSeek(e) {
 // Runs once, when composer-entry.js first loads this module
 export function initComposer() {
   TransportRegistry.register(composerTransport);
-  Bus.on(BUS_EVENT.AUTH_LOGIN, onLogin);
+  onChange(userId, id => { if (id) onLogin(); });
   Bus.on(BUS_EVENT.PATTERN_SAVED, onPatternSaved);
   Bus.on(BUS_EVENT.GRID_CHANGED, onGridChanged);
   composerEl?.addEventListener('click', onComposerClick);

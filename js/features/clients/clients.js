@@ -2,8 +2,8 @@
 // read live from Tekmatix via the tekmatix-clients edge function.
 
 import { supabase } from '../../core/supabase-client.js';
-import { currentUser, isAdminUser } from '../../core/state.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { currentUser, isAdminUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { bindSyncButton, initSyncDialog, syncButtonHtml, syncDialogHtml } from './clients-sync.js';
 import './clients.css';
 
@@ -30,8 +30,8 @@ export function initClients() {
     if (e.detail.route === 'clients') enter(view);
   });
   // A cold load on #clients routes before auth resolves.
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    if (document.body.classList.contains('route-clients')) enter(view);
+  onChange(userId, id => {
+    if (id && document.body.classList.contains('route-clients')) enter(view);
   });
 }
 

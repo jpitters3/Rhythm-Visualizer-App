@@ -5,7 +5,7 @@
  * renders a dropdown panel, and marks notifications as read.
  */
 
-import { currentUser } from '../../core/state.js';
+import { currentUser, userId } from '../../core/state.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { escapeHtml } from '../../core/utils.js';
@@ -58,16 +58,16 @@ export function initNotifications() {
 
   panel.addEventListener('click', handlePanelClick);
 
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    if (wrapperEl) wrapperEl.style.display = '';
+  // Now, and whenever someone signs in or out
+  userId.subscribe(id => {
     const mobileBtn = document.getElementById('mobileNotifBtn');
-    if (mobileBtn) mobileBtn.style.display = '';
-    loadNotifications();
-  });
-
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {
+    if (id) {
+      if (wrapperEl) wrapperEl.style.display = '';
+      if (mobileBtn) mobileBtn.style.display = '';
+      loadNotifications();
+      return;
+    }
     if (wrapperEl) wrapperEl.style.display = 'none';
-    const mobileBtn = document.getElementById('mobileNotifBtn');
     if (mobileBtn) mobileBtn.style.display = 'none';
     notifications = [];
     unreadCount = 0;
@@ -75,13 +75,6 @@ export function initNotifications() {
     closePanel();
   });
 
-  // AUTH_LOGIN may have already fired before this module initialized
-  if (currentUser) {
-    if (wrapperEl) wrapperEl.style.display = '';
-    const mobileBtn = document.getElementById('mobileNotifBtn');
-    if (mobileBtn) mobileBtn.style.display = '';
-    loadNotifications();
-  }
 }
 
 // ===== LOAD =====

@@ -1,7 +1,8 @@
 import { alert, prompt } from '../../ui/alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener, toggleLastSidebar } from '../../ui/sidepanel.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentUser, isAdminUser, setCurrentLesson, requireUser } from '../../core/state.js';
+import { currentUser, isAdminUser, setCurrentLesson, requireUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { applyPattern, serializePattern, dbSavePattern, refreshPatternSelect, snapshotCurrentState, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { stop } from '../../engine/noteplayer.js';
 import { supabase } from '../../core/supabase-client.js';
@@ -1172,7 +1173,8 @@ export function initCourses() {
   document.getElementById('lessonAppLinkBtn')?.addEventListener('click', (e) => openAppLink(/** @type {HTMLElement} */ (e.currentTarget).dataset.link));
 
   // BUS LISTENERS
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {
+  onChange(userId, id => {
+    if (id) { fetchCourses(); return; }
     activeCourseId = null;
     currentLesson = null;
     setCurrentLesson(null);
@@ -1182,10 +1184,6 @@ export function initCourses() {
     closeSidebar();
     const list = document.getElementById('courseList');
     if (list) list.innerHTML = '<p class="empty-state">Sign in to view your courses.</p>';
-  });
-
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    fetchCourses();
   });
 
   Bus.on(BUS_EVENT.COURSE_UNLOCKED, async (e) => {

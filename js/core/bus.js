@@ -1,7 +1,5 @@
 // `as const` keeps each value a literal, so Bus.emit/on can look up its payload type
 export const BUS_EVENT = /** @type {const} */ ({
-  AUTH_LOGOUT: 'auth:logout',
-  AUTH_LOGIN: 'auth:login',
   OPEN_COURSE: 'course:open',
   COURSE_UNLOCKED: 'course:unlocked',
   REQUEST_LOAD_LESSON: 'lesson:load',

@@ -5,7 +5,7 @@
 
 import { alert, prompt } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
-import { currentUser, isAdminUser } from '../../core/state.js';
+import { currentUser, isAdminUser, userId } from '../../core/state.js';
 
 import { dbListPatternNames, dbLoadPatternByName, dbSavePattern, applyPattern } from '../../engine/pattern-crud.js';
 import { start, stop } from '../../engine/noteplayer.js';
@@ -14,7 +14,6 @@ import { initCourseCopier } from '../courses/course-copier.js';
 import { openNewCourseEditor } from '../courses/course-editor-entry.js';
 import { initAssignments, openAssignments, prefetchAssignmentsData } from '../teaching/assignments.js';
 import { initProgressions } from './progressions.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { qsa, qs, targetEl, closestEl, byId } from '../../core/dom.js';
 import './admin.css';
 
@@ -32,11 +31,8 @@ let previewGrid = null;
 let currentPreviewPattern = null;
 
 export function initAdmin() {
-  // Also run on every AUTH_LOGIN so buttons appear without a refresh.
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => activateAdminIfAuthorized());
-
-  // Run immediately in case auth was already resolved before this module loaded.
-  activateAdminIfAuthorized();
+  // Now, and on every sign-in, so buttons appear without a refresh
+  userId.subscribe(id => { if (id) activateAdminIfAuthorized(); });
 }
 
 function activateAdminIfAuthorized() {

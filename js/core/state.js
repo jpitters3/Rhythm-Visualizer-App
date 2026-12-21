@@ -1,4 +1,4 @@
-import { writable } from 'svelte/store';
+import { writable, derived } from 'svelte/store';
 import { ADMIN_EMAILS } from './config.js';
 import { Bus, BUS_EVENT } from './bus.js';
 
@@ -123,6 +123,8 @@ export let currentUser = null;
 export const user = writable(/** @type {import('@supabase/supabase-js').User | null} */ (null));
 /** @param {import('@supabase/supabase-js').User | null} u */
 export function setCurrentUser(u) { currentUser = u; user.set(u); }
+/** The signed-in user's id: changes only when someone else signs in or out */
+export const userId = derived(user, u => u?.id ?? null);
 
 /** The signed-in user, for code that only runs signed in. Throws if nobody is. */
 export function requireUser() {

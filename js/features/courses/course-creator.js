@@ -1,4 +1,5 @@
-import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
+import { currentUser, isAdminUser, requireUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { navigate, getCurrentRoute } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { dbListPatternNames, dbLoadPatternByName, getSavedPatterns, serializePattern } from '../../engine/pattern-crud.js';
@@ -71,8 +72,8 @@ export function initCourseCreator() {
     if (e.detail.route === ROUTE) enterCourseCreator();
   });
   // A cold load on #course-creator routes before auth resolves.
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    if (getCurrentRoute() === ROUTE) enterCourseCreator();
+  onChange(userId, id => {
+    if (id && getCurrentRoute() === ROUTE) enterCourseCreator();
   });
 
   document.getElementById('saveCourseBtn')?.addEventListener('click', () => handleCourseSave(true));

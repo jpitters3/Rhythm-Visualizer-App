@@ -16,7 +16,8 @@ import { openVersionHistory } from './version-history.js';
 import { setPresentation } from './presentation-mode.js';
 import { getRange } from '../../engine/range-selection.js';
 import { exportAudioWav } from '../../audio/audio-export.js';
-import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, currentUser, requireUser } from '../../core/state.js';
+import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, currentUser, requireUser, userId } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { updateUserGridLabelNotation } from '../../core/profile.js';
 import { HistoryManager } from '../../engine/history.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
@@ -782,8 +783,8 @@ export function initControls() {
   });
 
   // Signing in: open the last-used phrase if the Studio grid is untouched
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => {
-    if (getCurrentRoute() === 'studio') trackAppWork(refreshPatternSelect().then(openLastUsedPhrase));
+  onChange(userId, id => {
+    if (id && getCurrentRoute() === 'studio') trackAppWork(refreshPatternSelect().then(openLastUsedPhrase));
   });
 
   // 5. Save / Load / Rename / Delete
