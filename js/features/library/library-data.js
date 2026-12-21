@@ -5,6 +5,7 @@ import {
   listPhrasesIn, listSharedPhrases, listArchivedPhrases, countPhrasesByFolder,
   setPhraseFolder, setPhraseArchived, movePhrasesBetweenFolders,
 } from '../../data/phrases.js';
+import * as compositions from '../../data/compositions.js';
 
 /** @import { PhraseState, LibraryFolderTab, LibraryFolder, Clip, PhraseRow, CompositionRow, PhraseItem, CompositionItem, LibraryItem } from '../../types/app' */
 /** @typedef {{ search: string, folderId: string | null, ascending: boolean }} ItemQuery */
@@ -40,11 +41,7 @@ export async function fetchFolders(tab) {
 /** @param {LibraryFolderTab} tab @returns {Promise<Record<string, number>>} */
 export async function fetchFolderCounts(tab) {
   if (tab === 'phrases') return countPhrasesByFolder().catch(() => ({}));
-  const { data } = await supabase.from('compositions').select('folder_id').not('folder_id', 'is', null).eq('is_snapshot', false);
-  /** @type {Record<string, number>} */
-  const counts = {};
-  (data || []).forEach(r => { if (r.folder_id) counts[r.folder_id] = (counts[r.folder_id] || 0) + 1; });
-  return counts;
+  return compositions.countCompositionsByFolder().catch(() => ({}));
 }
 
 /**
@@ -52,19 +49,7 @@ export async function fetchFolderCounts(tab) {
  * @param {LibraryFolderTab} tab @param {ItemQuery} query @returns {Promise<LibraryItem[]>}
  */
 export async function fetchItems(tab, { search, folderId, ascending }) {
-  if (tab === 'compositions') {
-    let q = supabase
-      .from('compositions')
-      .select('id, title, created_at, folder_id, composition_sections(position, type, pattern_snapshot)')
-      .eq('is_snapshot', false)
-      .not('archived', 'is', true)
-      .order('created_at', { ascending });
-    if (search) q = q.ilike('title', `%${search}%`);
-    else q = folderId ? q.eq('folder_id', folderId) : q.is('folder_id', null);
-    const { data, error } = await q;
-    if (error) throw error;
-    return (data || []).map(compositionItem);
-  }
+  if (tab === 'compositions') return (await compositions.listCompositionsIn({ search, folderId, ascending })).map(compositionItem);
   return (await listPhrasesIn({ search, folderId, ascending })).map(phraseItem);
 }
 
@@ -75,16 +60,11 @@ export async function fetchShared({ search, ascending }) {
 
 /** @param {boolean} ascending @returns {Promise<LibraryItem[]>} */
 export async function fetchArchive(ascending) {
-  const [phrases, compositions] = await Promise.all([
+  const [phrases, comps] = await Promise.all([
     listArchivedPhrases(ascending).catch(() => []),
-    supabase
-      .from('compositions')
-      .select('id, title, created_at, composition_sections(position, type, pattern_snapshot)')
-      .eq('is_snapshot', false)
-      .eq('archived', true)
-      .order('created_at', { ascending }),
+    compositions.listArchivedCompositions(ascending).catch(() => []),
   ]);
-  return [...phrases.map(phraseItem), ...(compositions.data || []).map(compositionItem)];
+  return [...phrases.map(phraseItem), ...comps.map(compositionItem)];
 }
 
 /** @returns {Promise<Clip[]>} */
@@ -108,23 +88,23 @@ const failureOf = write => write.then(() => null, err => (err instanceof Error ?
 /** @param {LibraryItem} item @param {string | null} folderId */
 export async function moveItem(item, folderId) {
   if (item.kind === 'phrase') return failureOf(setPhraseFolder(item.name, folderId));
-  return errorOf(await supabase.from('compositions').update({ folder_id: folderId }).eq('id', item.id));
+  return failureOf(compositions.setCompositionFolder(item.id, folderId));
 }
 
 /** @param {LibraryItem} item @param {boolean} archived */
 export async function setArchived(item, archived) {
   if (item.kind === 'phrase') return failureOf(setPhraseArchived(item.name, archived));
-  return errorOf(await supabase.from('compositions').update({ archived }).eq('id', item.id));
+  return failureOf(compositions.setCompositionArchived(item.id, archived));
 }
 
 /** @param {string} id @param {string} title */
 export async function renameComposition(id, title) {
-  return errorOf(await supabase.from('compositions').update({ title, updated_at: new Date().toISOString() }).eq('id', id));
+  return failureOf(compositions.renameComposition(id, title));
 }
 
 /** @param {string} id */
 export async function deleteComposition(id) {
-  return errorOf(await supabase.from('compositions').delete().eq('id', id));
+  return failureOf(compositions.deleteComposition(id));
 }
 
 /** @param {LibraryFolderTab} tab @param {string} name @param {string | null} parentId */
@@ -147,7 +127,7 @@ export async function deleteFolder(tab, folder) {
   const up = folder.parent_id;
   const items = tab === 'phrases'
     ? await failureOf(movePhrasesBetweenFolders(folder.id, up))
-    : errorOf(await supabase.from('compositions').update({ folder_id: up }).eq('folder_id', folder.id));
+    : await failureOf(compositions.moveCompositionsBetweenFolders(folder.id, up));
   const subfolders = await supabase.from('library_folders').update({ parent_id: up }).eq('parent_id', folder.id);
   return items ?? errorOf(subfolders) ?? errorOf(await supabase.from('library_folders').delete().eq('id', folder.id));
 }

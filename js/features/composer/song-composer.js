@@ -13,6 +13,11 @@ import { onChange } from '../../core/stores.js';
 import { openAuthModal } from '../../core/auth.js';
 import { dbSavePattern, applyPattern, serializePattern, hasUnsavedChanges, syncPhraseNameDisplay, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { loadPhrase, loadPhraseAnyOwner, listPhraseNames } from '../../data/phrases.js';
+import {
+  listMyCompositions, loadComposition, loadSharedComposition, shareTokenOf, insertComposition,
+  renameComposition as saveCompositionTitle, deleteComposition as deleteCompositionRow,
+  insertSection, insertSections, updateSection, deleteSection as deleteSectionRow, saveSectionPositions,
+} from '../../data/compositions.js';
 import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { getRange } from '../../engine/range-selection.js';
 import { addTickObserver, removeTickObserver, start, stop } from '../../engine/noteplayer.js';
@@ -132,15 +137,12 @@ async function flushPendingSectionSave() {
   const sectionId = pendingSaveToSectionId;
   pendingSaveToSectionId = null;
   const snapshot = serializePattern(gridA);
-  const { error } = await supabase
-    .from('composition_sections')
-    .update({ pattern_snapshot: snapshot })
-    .eq('id', sectionId);
+  const saved = await updateSection(sectionId, { pattern_snapshot: snapshot }).then(() => true, () => false);
   for (const c of compositions) {
     const s = c.sections.find(s => s.id === sectionId);
     if (s) { s.pattern_snapshot = snapshot; break; }
   }
-  setSaveStatus(error ? null : 'saved');
+  setSaveStatus(saved ? 'saved' : null);
 }
 
 function onGridChanged() {
@@ -153,15 +155,12 @@ function onGridChanged() {
     if (!sectionId) return;
     pendingSaveToSectionId = null;
     const snapshot = serializePattern(gridA);
-    const { error } = await supabase
-      .from('composition_sections')
-      .update({ pattern_snapshot: snapshot })
-      .eq('id', sectionId);
+    const saved = await updateSection(sectionId, { pattern_snapshot: snapshot }).then(() => true, () => false);
     for (const c of compositions) {
       const s = c.sections.find(s => s.id === sectionId);
       if (s) { s.pattern_snapshot = snapshot; break; }
     }
-    setSaveStatus(error ? null : 'saved');
+    setSaveStatus(saved ? 'saved' : null);
   }, 2000);
 }
 
@@ -169,11 +168,8 @@ function onGridChanged() {
 async function linkActiveSectionToPhrase(name) {
   if (!activeSectionId) return;
   const sectionId = activeSectionId;
-  const { error } = await supabase
-    .from('composition_sections')
-    .update({ phrase_name: name, title: name })
-    .eq('id', sectionId);
-  if (!error) {
+  const saved = await updateSection(sectionId, { phrase_name: name, title: name }).then(() => true, () => false);
+  if (saved) {
     for (const c of compositions) {
       const s = c.sections.find(s => s.id === sectionId);
       if (s) { s.phrase_name = name; s.title = name; break; }
@@ -237,12 +233,7 @@ async function fetchCompositions() {
       .eq('tab', 'compositions')
       .is('parent_id', null)
       .order('name'),
-    supabase
-      .from('compositions')
-      .select('id, title, created_at, folder_id, composition_sections(id, position, type, title, phrase_name, audio_url, note_text, color, pattern_snapshot)')
-      .eq('user_id', currentUser.id)
-      .eq('is_snapshot', false)
-      .order('created_at', { ascending: false }),
+    listMyCompositions().then(data => ({ data, error: null }), error => ({ data: null, error })),
   ]);
 
   if (version !== fetchVersion) return; // a newer fetch will render
@@ -251,10 +242,7 @@ async function fetchCompositions() {
 
   if (compsRes.error) { console.error('[Composer] fetch error', compsRes.error); return; }
 
-  compositions = (compsRes.data || []).map(c => ({
-    ...c,
-    sections: (c.composition_sections || []).sort((a, b) => a.position - b.position),
-  }));
+  compositions = compsRes.data ?? [];
 
   renderCompositions();
   prefetchMissingSnapshots();
@@ -288,14 +276,10 @@ async function createComposition() {
   const title = await prompt('Composition title:', 'Untitled Composition');
   if (!title?.trim()) return;
 
-  const { data, error } = await supabase
-    .from('compositions')
-    .insert({ user_id: currentUser.id, title: title.trim(), folder_id: composerFolderId || null })
-    .select('id, title, created_at, folder_id')
-    .single();
-
-  if (error) { await alert('Could not create composition.'); return; }
-  compositions.unshift({ ...data, sections: [] });
+  let data;
+  try { data = await insertComposition({ title: title.trim(), folder_id: composerFolderId || null }); }
+  catch { await alert('Could not create composition.'); return; }
+  compositions.unshift(data);
   expandedId = data.id;
   showPlaybar(data.title);
   updatePlaybarSection();
@@ -322,13 +306,7 @@ async function shareComposition(id) {
   if (!snapshotId) { await alert('Could not generate share link.'); return; }
 
   // Read back the token that copyCompositionAsSnapshot wrote onto the snapshot.
-  const { data } = await supabase
-    .from('compositions')
-    .select('share_token')
-    .eq('id', snapshotId)
-    .single();
-
-  const token = data?.share_token;
+  const token = await shareTokenOf(snapshotId).catch(() => null);
   if (!token) { await alert('Could not generate share link.'); return; }
 
   const url = `${location.origin}${location.pathname}?comp=${encodeURIComponent(token)}`;
@@ -348,12 +326,8 @@ async function renameComposition(id) {
   const title = await prompt('Rename composition:', comp.title);
   if (!title?.trim() || title.trim() === comp.title) return;
 
-  const { error } = await supabase
-    .from('compositions')
-    .update({ title: title.trim(), updated_at: new Date().toISOString() })
-    .eq('id', id);
-
-  if (error) { await alert('Could not rename.'); return; }
+  try { await saveCompositionTitle(comp.id, title.trim()); }
+  catch { await alert('Could not rename.'); return; }
   comp.title = title.trim();
   renderCompositions();
 }
@@ -579,8 +553,8 @@ async function deleteComposition(id) {
   const ok = await confirm(`Delete "${comp.title}"? This cannot be undone.`);
   if (!ok) return;
 
-  const { error } = await supabase.from('compositions').delete().eq('id', id);
-  if (error) { await alert('Could not delete.'); return; }
+  try { await deleteCompositionRow(comp.id); }
+  catch { await alert('Could not delete.'); return; }
 
   if (playback?.compositionId === id) stopPlayback();
   if (expandedId === id) expandedId = null;
@@ -601,13 +575,9 @@ async function addSection(compositionId, type, extra = {}) {
   const autoColor = type === 'phrase' ? PALETTE[position % PALETTE.length] : null;
   const row = { composition_id: compositionId, position, type, color: autoColor, ...extra };
 
-  const { data, error } = await supabase
-    .from('composition_sections')
-    .insert(row)
-    .select()
-    .single();
-
-  if (error) { await alert('Could not add section.'); return; }
+  let data;
+  try { data = await insertSection(row); }
+  catch { await alert('Could not add section.'); return; }
   comp.sections.push(data);
   renderCompositions();
   return data;
@@ -624,9 +594,9 @@ async function copySection(sectionId) {
 
   const insertAt = srcIdx + 1;
 
-  const { data, error } = await supabase
-    .from('composition_sections')
-    .insert({
+  let data;
+  try {
+    data = await insertSection({
       composition_id:   comp.id,
       position:         insertAt,
       type:             src.type,
@@ -636,11 +606,8 @@ async function copySection(sectionId) {
       note_text:        src.note_text        ?? null,
       color:            src.color            ?? null,
       pattern_snapshot: src.pattern_snapshot ?? null,
-    })
-    .select()
-    .single();
-
-  if (error) { await alert('Could not copy section.'); return; }
+    });
+  } catch { await alert('Could not copy section.'); return; }
 
   comp.sections.splice(insertAt, 0, data);
   await reorderSections(comp.id, comp.sections.map(s => s.id));
@@ -657,12 +624,8 @@ async function deleteSection(sectionId) {
     const idx = comp.sections.findIndex(s => s.id === sectionId);
     if (idx === -1) continue;
 
-    const { error } = await supabase
-      .from('composition_sections')
-      .delete()
-      .eq('id', sectionId);
-
-    if (error) { await alert('Could not delete section.'); return; }
+    try { await deleteSectionRow(comp.sections[idx].id); }
+    catch { await alert('Could not delete section.'); return; }
 
     comp.sections.splice(idx, 1);
     await reorderSections(comp.id, comp.sections.map(s => s.id));
@@ -686,11 +649,7 @@ async function reorderSections(compositionId, orderedIds) {
   const sectionsById = Object.fromEntries(comp.sections.map(s => [s.id, s]));
   comp.sections = orderedIds.map((id, i) => ({ ...sectionsById[id], position: i }));
 
-  await Promise.all(
-    comp.sections.map(s =>
-      supabase.from('composition_sections').update({ position: s.position }).eq('id', s.id)
-    )
-  );
+  await saveSectionPositions(comp.sections).catch(e => console.error('[Composer] reorder', e));
 }
 
 // ============================================================
@@ -784,7 +743,7 @@ async function updateNoteText(sectionId, text) {
     const section = comp.sections.find(s => s.id === sectionId);
     if (!section) continue;
     section.note_text = text;
-    await supabase.from('composition_sections').update({ note_text: text }).eq('id', sectionId);
+    await updateSection(section.id, { note_text: text }).catch(e => console.error('[Composer] note', e));
     return;
   }
 }
@@ -798,7 +757,7 @@ async function updateSectionColor(sectionId, color) {
     const section = comp.sections.find(s => s.id === sectionId);
     if (!section) continue;
     section.color = color;
-    await supabase.from('composition_sections').update({ color }).eq('id', sectionId);
+    await updateSection(section.id, { color }).catch(e => console.error('[Composer] colour', e));
     if (playback?.compositionId === comp.id && playback.boundaries) {
       playback.boundaries = playback.boundaries.map(b =>
         b.sectionId === sectionId ? { ...b, color } : b
@@ -904,12 +863,8 @@ async function onRecordingComplete() {
 
   if (uploadError) { await alert(uploadErrMsg(uploadError, blob.size)); return; }
 
-  const { error } = await supabase
-    .from('composition_sections')
-    .update({ audio_url: path })
-    .eq('id', sectionId);
-
-  if (error) { await alert('Failed to save recording reference.'); return; }
+  try { await updateSection(sectionId, { audio_url: path }); }
+  catch { await alert('Failed to save recording reference.'); return; }
 
   for (const comp of compositions) {
     const section = comp.sections.find(s => s.id === sectionId);
@@ -943,12 +898,8 @@ function uploadAudioForComp(compId) {
 
     if (uploadError) { await alert(uploadErrMsg(uploadError, file.size)); return; }
 
-    const { error } = await supabase
-      .from('composition_sections')
-      .update({ audio_url: path })
-      .eq('id', section.id);
-
-    if (error) { await alert('Failed to save audio reference.'); return; }
+    try { await updateSection(section.id, { audio_url: path }); }
+    catch { await alert('Failed to save audio reference.'); return; }
 
     for (const comp of compositions) {
       const s = comp.sections.find(s => s.id === section.id);
@@ -1592,7 +1543,7 @@ async function saveSectionLabel(sectionId, label) {
     const section = comp.sections.find(s => s.id === sectionId);
     if (!section) continue;
     section.title = label;
-    await supabase.from('composition_sections').update({ title: label }).eq('id', sectionId);
+    await updateSection(section.id, { title: label }).catch(e => console.error('[Composer] label', e));
     return;
   }
 }
@@ -1785,12 +1736,8 @@ async function saveActiveSectionAsPhrase(sectionId) {
   const snapshot = section.pattern_snapshot ?? serializePattern(gridA);
   await dbSavePattern(name.trim(), snapshot);
 
-  const { error } = await supabase
-    .from('composition_sections')
-    .update({ phrase_name: name.trim(), title: name.trim() })
-    .eq('id', sectionId);
-
-  if (!error) {
+  const saved = await updateSection(section.id, { phrase_name: name.trim(), title: name.trim() }).then(() => true, () => false);
+  if (saved) {
     section.phrase_name = name.trim();
     section.title = name.trim();
     if (activeSectionId === sectionId) syncPhraseNameDisplay(name.trim());
@@ -2350,29 +2297,18 @@ export async function loadSharedCompositionFromURL() {
 
 /** @param {string} token */
 async function _openSharedComposition(token) {
-  const { data, error } = await supabase
-    .from('compositions')
-    .select('id, title, user_id, share_token, composition_sections(*)')
-    .eq('share_token', token)
-    .maybeSingle();
-
-  if (error || !data) {
+  const comp = await loadSharedComposition(token).catch(() => null);
+  if (!comp) {
     await alert('That share link is invalid or the composition is no longer shared.');
     clearSharedCompURL();
     return false;
   }
 
-  // Build comp object and inject into panel
-  const comp = {
-    ...data,
-    sections: (data.composition_sections || []).sort((a, b) => a.position - b.position),
-  };
-
   // Get creator name
   let creatorName = 'Unknown';
   const { getProfileById } = await import('../../core/profile.js');
-  if (data.user_id) {
-    const profile = await getProfileById(data.user_id);
+  if (comp.user_id) {
+    const profile = await getProfileById(comp.user_id);
     if (profile?.username) creatorName = profile.username;
   }
 
@@ -2421,13 +2357,9 @@ async function addSharedCompToMyComposer(sourceComp) {
   if (!title?.trim()) return;
 
   // Create new composition
-  const { data: newComp, error } = await supabase
-    .from('compositions')
-    .insert({ user_id: currentUser.id, title: title.trim() })
-    .select('id, title, created_at')
-    .single();
-
-  if (error) { await alert('Could not add composition.'); return; }
+  let newComp;
+  try { newComp = await insertComposition({ title: title.trim() }); }
+  catch { await alert('Could not add composition.'); return; }
 
   // Copy sections — for phrase sections without a snapshot, fetch pattern data now
   // while we still have read access via the source composition's RLS context.
@@ -2450,14 +2382,10 @@ async function addSharedCompToMyComposer(sourceComp) {
     });
   }
 
-  let insertedSections = sectionsToInsert;
-  if (sectionsToInsert.length) {
-    const { data } = await supabase.from('composition_sections').insert(sectionsToInsert).select();
-    if (data) insertedSections = data.sort((a, b) => a.position - b.position);
-  }
+  newComp.sections = await insertSections(sectionsToInsert).catch(() => []);
 
   hideSharedCompBanner();
-  compositions.unshift({ ...newComp, sections: insertedSections });
+  compositions.unshift(newComp);
   expandedId = newComp.id;
   renderCompositions();
   await alert(`"${title.trim()}" added to your Composer!`);
@@ -2469,33 +2397,18 @@ async function addSharedCompToMyComposer(sourceComp) {
 // Returns the new composition ID, or null on failure.
 /** @param {string} sourceId */
 export async function copyCompositionAsSnapshot(sourceId) {
-  // Fetch source with sections
-  const { data: source, error: fetchErr } = await supabase
-    .from('compositions')
-    .select('id, title, user_id, composition_sections(*)')
-    .eq('id', sourceId)
-    .maybeSingle();
+  try {
+    const source = await loadComposition(sourceId);
+    if (!source) return null;
 
-  if (fetchErr || !source) return null;
-
-  const token = genCompShareToken();
-
-  const { data: newComp, error: insertErr } = await supabase
-    .from('compositions')
-    .insert({
+    const newComp = await insertComposition({
       user_id:     source.user_id,
       title:       source.title,
       is_snapshot: true,
-      share_token: token,
-    })
-    .select('id')
-    .single();
+      share_token: genCompShareToken(),
+    });
 
-  if (insertErr || !newComp) return null;
-
-  const sections = (source.composition_sections || [])
-    .sort((a, b) => a.position - b.position)
-    .map(s => ({
+    await insertSections(source.sections.map(s => ({
       composition_id:   newComp.id,
       position:         s.position,
       type:             s.type,
@@ -2505,16 +2418,11 @@ export async function copyCompositionAsSnapshot(sourceId) {
       color:            s.color,
       pattern_snapshot: s.pattern_snapshot,
       // audio_url intentionally omitted — recordings are user-specific storage paths
-    }));
-
-  if (sections.length) {
-    const { error: sectErr } = await supabase
-      .from('composition_sections')
-      .insert(sections);
-    if (sectErr) return null;
+    })));
+    return newComp.id;
+  } catch {
+    return null;
   }
-
-  return newComp.id;
 }
 
 // Open a composition by ID in the composer panel (read-only preview, same as shared link flow).
@@ -2523,26 +2431,16 @@ export async function copyCompositionAsSnapshot(sourceId) {
 // compositions_shared_read RLS policy grants students access without any fallback.
 /** @param {string} compositionId */
 export async function openCompositionById(compositionId) {
-  const { data, error } = await supabase
-    .from('compositions')
-    .select('id, title, user_id, share_token, composition_sections(*)')
-    .eq('id', compositionId)
-    .maybeSingle();
-
-  if (error || !data) {
+  const comp = await loadComposition(compositionId).catch(() => null);
+  if (!comp) {
     await alert('Could not load this composition.');
     return false;
   }
 
-  const comp = {
-    ...data,
-    sections: (data.composition_sections || []).sort((a, b) => a.position - b.position),
-  };
-
   let creatorName = 'Unknown';
   const { getProfileById } = await import('../../core/profile.js');
-  if (data.user_id) {
-    const profile = await getProfileById(data.user_id);
+  if (comp.user_id) {
+    const profile = await getProfileById(comp.user_id);
     if (profile?.username) creatorName = profile.username;
   }
 

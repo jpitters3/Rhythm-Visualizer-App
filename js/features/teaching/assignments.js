@@ -15,6 +15,7 @@ import { copyCompositionAsSnapshot } from '../composer/composer-entry.js';
 import { makeSortableGroup } from '../../ui/sortable.js';
 import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
 import { listPhrasesWithData } from '../../data/phrases.js';
+import { listCompositionTitles, listSectionSummaries } from '../../data/compositions.js';
 /** @import { Assignment, AssignmentItemDraft } from '../../types/app' */
 /** @import { Tables } from '../../types/database' */
 
@@ -441,13 +442,7 @@ async function loadCourses() {
 }
 
 async function loadCompositions() {
-  const { data } = await supabase
-    .from('compositions')
-    .select('id, title')
-    .eq('user_id', requireUser().id)
-    .eq('is_snapshot', false)
-    .order('created_at', { ascending: false });
-  compositionsList = data || [];
+  compositionsList = await listCompositionTitles().catch(() => []);
 }
 
 async function loadPhrases() {
@@ -1385,12 +1380,7 @@ async function handleItemsListChange(e) {
         if (!snapshotId) { await alert('Could not snapshot composition. Please try again.'); break; }
         item.config.composition_id = snapshotId;
 
-        const { data: sections } = await supabase
-          .from('composition_sections')
-          .select('id, type, title, phrase_name, color, position')
-          .eq('composition_id', snapshotId)
-          .order('position');
-        item.config.sections = sections || [];
+        item.config.sections = await listSectionSummaries(snapshotId).catch(() => []);
       }
 
       if (!item.title) {

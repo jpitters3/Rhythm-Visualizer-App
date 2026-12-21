@@ -5,6 +5,7 @@
 // and overwrites the file in Supabase Storage (destructive, no extra DB columns needed).
 
 import { supabase } from '../core/supabase-client.js';
+import { updateSection } from '../data/compositions.js';
 import { byId, qs, context2d } from '../core/dom.js';
 
 // ── State ──────────────────────────────────────────────────────────────────
@@ -356,12 +357,7 @@ async function applyTrim() {
     if (uploadErr) throw uploadErr;
 
     // 4. Update the DB so the section points to the new file
-    const { error: dbErr } = await supabase
-      .from('composition_sections')
-      .update({ audio_url: newPath })
-      .eq('id', sectionId);
-
-    if (dbErr) throw dbErr;
+    await updateSection(sectionId, { audio_url: newPath });
 
     // 5. Delete the original file (best-effort — don't fail if it errors)
     if (oldPath !== newPath) {

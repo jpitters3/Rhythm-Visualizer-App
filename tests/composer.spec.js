@@ -71,6 +71,50 @@ test.describe('Song Composer', () => {
     }).toPass({ timeout: 15000 });
   });
 
+  test('renaming, duplicating and deleting sections, and deleting the composition, are saved', async ({ page }) => {
+    const title = `Edit Me ${ts}`;
+    const renamed = `Renamed ${ts}`;
+    const sectionsOf = async () => {
+      const { data } = await supabaseAdmin
+        .from('compositions').select('title, composition_sections(type, position)').eq('user_id', user.user.id);
+      return data ?? [];
+    };
+    const menu = page.locator('.composer-context-menu');
+
+    await openNavPanel(page, '#toggleComposerBtn', '#composerSidebar');
+    await page.click('#newCompositionBtn');
+    await page.fill('#confirmInput', title);
+    await page.click('#confirmOkBtn');
+    const comp = page.locator('.composition-item.expanded');
+    await expect(comp).toContainText(title);
+    await comp.locator('[data-action="add-note"]').click();
+    await expect(comp.locator('.section-item')).toHaveCount(1);
+
+    await comp.locator('[data-action="menu-comp"]').click();
+    await menu.locator('[data-action="rename"]').click();
+    await page.fill('#confirmInput', renamed);
+    await page.click('#confirmOkBtn');
+    await expect(comp).toContainText(renamed);
+
+    await comp.locator('[data-action="section-menu"]').first().click();
+    await menu.locator('[data-action="copy"]').click();
+    await expect(comp.locator('.section-item')).toHaveCount(2);
+    await expect.poll(async () => (await sectionsOf())[0]?.composition_sections.map(s => s.position).sort())
+      .toEqual([0, 1]);
+    expect((await sectionsOf())[0].title).toBe(renamed);
+
+    await comp.locator('[data-action="section-menu"]').first().click();
+    await menu.locator('[data-action="delete"]').click();
+    await expect(comp.locator('.section-item')).toHaveCount(1);
+    await expect.poll(async () => (await sectionsOf())[0]?.composition_sections.map(s => s.position)).toEqual([0]);
+
+    await comp.locator('[data-action="menu-comp"]').click();
+    await menu.locator('[data-action="delete"]').click();
+    await page.click('#confirmOkBtn');
+    await expect(page.locator('.composition-item', { hasText: renamed })).toHaveCount(0);
+    await expect.poll(sectionsOf).toEqual([]);
+  });
+
   test('a share link opens its composition; the Composer code loads only then', async ({ page }) => {
     const composerLoaded = () => page.evaluate(() =>
       performance.getEntriesByType('resource').some(r => r.name.includes('song-composer')));

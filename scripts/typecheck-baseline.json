@@ -72,7 +72,7 @@
   "js/features/community/notifications.js": 8,
   "js/features/compose/compose-wizard.js": 58,
   "js/features/compose/composition-manager.js": 9,
-  "js/features/composer/song-composer.js": 176,
+  "js/features/composer/song-composer.js": 166,
   "js/features/courses/app-links.js": 1,
   "js/features/courses/course-copier.js": 57,
   "js/features/courses/course-creator.js": 118,
