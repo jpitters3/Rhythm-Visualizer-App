@@ -455,6 +455,31 @@ test('signed out, the Library asks you to sign in', async ({ page }) => {
   await expect(page.locator('#authModal')).toHaveClass(/open/);
 });
 
+// Signing in lands in the Studio (dashboard.js); back in the Library, the new user's phrases show
+test('after signing in from the Library, it shows your phrases', async ({ page }) => {
+  test.setTimeout(90000);
+  const user = await createTestUser();
+  const phrase = `Signed In Phrase ${Date.now()}`;
+  await seedPattern(user.user.id, phrase);
+  try {
+    await waitForPageReady(page);
+    await navigateTo(page, 'library');
+    await page.click('#librarySignInBtn');
+    await page.fill('#authEmail', user.email);
+    await page.click('#authContinueBtn');
+    await page.locator('#authPasswordRow').waitFor({ state: 'visible', timeout: 10000 });
+    await page.fill('#authPass', user.password);
+    await page.click('#authLogin');
+    await expect(page.locator('#authModal')).not.toHaveClass(/open/, { timeout: 15000 });
+    await expect(page.locator('#view-studio')).toBeVisible();
+    await navigateTo(page, 'library');
+    await expect(card(page, phrase)).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#libraryGrid')).not.toContainText('Sign in to view');
+  } finally {
+    await deleteTestUser(user.user.id);
+  }
+});
+
 // Regression: a slow load for one tab used to finish after a switch to another
 // tab and overwrite its grid (js/features/library/library.js renderSeq). Delaying the phrase list
 // makes the race deterministic. Full suite only; not @core.

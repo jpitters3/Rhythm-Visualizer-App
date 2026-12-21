@@ -1,5 +1,5 @@
 <script>
-  import { currentUser, isAdminUser } from '../../core/state.js';
+  import { user, isAdminUser } from '../../core/state.js';
   import { openAuthModal } from '../../core/auth.js';
   import { Bus, BUS_EVENT } from '../../core/bus.js';
   import { navigate, whenRouteReady } from '../../core/router.js';
@@ -21,11 +21,11 @@
    * @typedef {{ status: 'signedOut' } | { status: 'loading' } | { status: 'error', message: string }
    *   | { status: 'ready', counts: Record<string, number>, items: LibraryItem[], clips: Clip[] }} View
    * @typedef {{ view: View, folders: LibraryFolder[] | null }} Loaded folders: null when the tab has none
-   * @typedef {{ pickFolder: PickFolder }} Props
+   * @typedef {{ pickFolder: PickFolder, isShowing: () => boolean }} Props
    */
 
   /** @type {Props} */
-  let { pickFolder } = $props();
+  let { pickFolder, isShowing } = $props();
 
   /** @type {{ id: Tab, label: string }[]} */
   const TABS = [
@@ -47,7 +47,7 @@
   let allFolders = $state([]);
   let search = $state('');
   let searchText = $state('');
-  let admin = $state(false);
+  const admin = $derived(isAdminUser($user));
   /** @type {View} */
   let view = $state({ status: 'loading' });
   /** @type {{ anchor: HTMLElement, items: MenuItem[] } | null} */
@@ -86,8 +86,7 @@
    */
   export async function refresh({ quiet = false } = {}) {
     const seq = ++loadSeq;
-    admin = isAdminUser(currentUser);
-    if (!currentUser) { view = { status: 'signedOut' }; return; }
+    if (!$user) { view = { status: 'signedOut' }; return; }
     if (!quiet || view.status !== 'ready') view = { status: 'loading' };
     /** @type {Loaded} */
     let next;
@@ -104,6 +103,15 @@
     }
     view = next.view;
   }
+
+  // Another user signs in or out: reload if on screen, else the next visit loads
+  const userId = $derived($user?.id ?? null);
+  let seenUser = $user?.id ?? null;
+  $effect(() => {
+    if (userId === seenUser) return;
+    seenUser = userId;
+    if (!userId || isShowing()) refresh();
+  });
 
   /** @param {string} id */
   export function openTab(id) {

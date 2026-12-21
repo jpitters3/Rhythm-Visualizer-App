@@ -19,15 +19,13 @@ export function showFolderPicker(tab, onSelect, options) {
 
 export function initLibrary() {
   const view = byId('view-library');
-  const library = mount(Library, { target: view, props: { pickFolder: showFolderPicker } });
-  const showing = () => view.classList.contains('active');
+  const isShowing = () => view.classList.contains('active');
+  const library = mount(Library, { target: view, props: { pickFolder: showFolderPicker, isShowing } });
 
   // routeChanged follows this init, so that's the first load too
   window.addEventListener('routeChanged', (e) => {
     if (e.detail.route === 'library') library.refresh();
   });
-  Bus.on(BUS_EVENT.AUTH_LOGIN, () => { if (showing()) library.refresh(); });
-  Bus.on(BUS_EVENT.AUTH_LOGOUT, () => library.refresh());
   // Another view asks for a tab, e.g. Chord listen's "Open Clips"
   Bus.on(BUS_EVENT.OPEN_LIBRARY_TAB, (e) => { if (e.detail?.tab) library.openTab(e.detail.tab); });
 }

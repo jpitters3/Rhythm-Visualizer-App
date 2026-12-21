@@ -1,3 +1,4 @@
+import { writable } from 'svelte/store';
 import { ADMIN_EMAILS } from './config.js';
 import { Bus, BUS_EVENT } from './bus.js';
 
@@ -118,8 +119,10 @@ export function setFreePlay(on) { freePlay = on; }
 // Auth State (Migrated from auth.js/profile.js)
 /** @type {import('@supabase/supabase-js').User | null} */
 export let currentUser = null;
+/** The signed-in user as a store; currentUser mirrors it until every reader moves over. */
+export const user = writable(/** @type {import('@supabase/supabase-js').User | null} */ (null));
 /** @param {import('@supabase/supabase-js').User | null} u */
-export function setCurrentUser(u) { currentUser = u; }
+export function setCurrentUser(u) { currentUser = u; user.set(u); }
 
 /** The signed-in user, for code that only runs signed in. Throws if nobody is. */
 export function requireUser() {
