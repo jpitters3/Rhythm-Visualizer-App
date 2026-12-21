@@ -11,10 +11,8 @@ import { supabase } from '../../core/supabase-client.js';
 import { currentUser, getScale, userId } from '../../core/state.js';
 import { onChange } from '../../core/stores.js';
 import { openAuthModal } from '../../core/auth.js';
-import {
-  dbLoadPatternByName, dbSavePattern, applyPattern, serializePattern,
-  dbListPatternNames, hasUnsavedChanges, syncPhraseNameDisplay, showUnsavedPhrase,
-} from '../../engine/pattern-crud.js';
+import { dbSavePattern, applyPattern, serializePattern, hasUnsavedChanges, syncPhraseNameDisplay, showUnsavedPhrase } from '../../engine/pattern-crud.js';
+import { loadPhrase, loadPhraseAnyOwner, listPhraseNames } from '../../data/phrases.js';
 import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { getRange } from '../../engine/range-selection.js';
 import { addTickObserver, removeTickObserver, start, stop } from '../../engine/noteplayer.js';
@@ -270,7 +268,7 @@ async function prefetchMissingSnapshots() {
       if (section.type !== 'phrase' || !section.phrase_name) continue;
       if (section.pattern_snapshot?.labels?.length) continue;
       try {
-        const state = await dbLoadPatternByName(section.phrase_name);
+        const state = await loadPhraseAnyOwner(section.phrase_name);
         if (state?.labels?.length) section.pattern_snapshot = state;
       } catch (_) {}
     }
@@ -701,7 +699,7 @@ async function reorderSections(compositionId, orderedIds) {
 /** @param {string | null | undefined} compositionId */
 async function showPhrasePicker(compositionId) {
   let names = [];
-  try { names = await dbListPatternNames(); } catch (_) {}
+  try { names = await listPhraseNames(); } catch (_) {}
   renderCompositions(compositionId, { showPhrasePicker: true, phraseNames: names.filter(Boolean) });
 }
 
@@ -1730,7 +1728,7 @@ async function loadSectionPattern(section) {
   if (isValidState(section.pattern_snapshot)) return section.pattern_snapshot;
   if (section.phrase_name) {
     try {
-      const state = await dbLoadPatternByName(section.phrase_name);
+      const state = await loadPhraseAnyOwner(section.phrase_name);
       if (isValidState(state)) return state;
     } catch (_) {}
   }
@@ -1777,7 +1775,7 @@ async function saveActiveSectionAsPhrase(sectionId) {
   }
   if (!section) return;
 
-  const existing = new Set(await dbListPatternNames());
+  const existing = new Set(await listPhraseNames());
   let defaultName = section.title || 'New Phrase';
   let n = 2;
   while (existing.has(defaultName)) defaultName = `${section.title || 'New Phrase'} ${n++}`;
@@ -2149,9 +2147,9 @@ async function onComposerClick(e) {
       break;
 
     case 'pick-phrase': {
-      const name = btn.dataset.name;
+      const name = btn.dataset.name ?? '';
       let snapshot = null;
-      try { snapshot = await dbLoadPatternByName(name); } catch (_) {}
+      try { snapshot = await loadPhrase(name); } catch (_) {}
       await addSection(comp, 'phrase', { title: name, phrase_name: name, pattern_snapshot: snapshot });
       expandedId = comp;
       renderCompositions();
@@ -2437,7 +2435,7 @@ async function addSharedCompToMyComposer(sourceComp) {
   for (const [i, s] of (sourceComp.sections || []).entries()) {
     let snapshot = s.pattern_snapshot ?? null;
     if (!snapshot && s.type === 'phrase' && s.phrase_name) {
-      try { snapshot = await dbLoadPatternByName(s.phrase_name); } catch (_) {}
+      try { snapshot = await loadPhraseAnyOwner(s.phrase_name); } catch (_) {}
     }
     sectionsToInsert.push({
       composition_id:   newComp.id,

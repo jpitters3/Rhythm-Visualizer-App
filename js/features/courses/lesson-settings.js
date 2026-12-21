@@ -16,10 +16,8 @@ import { supabase } from '../../core/supabase-client.js';
 import { gridA } from '../../engine/grid-context.js';
 import { currentUser, currentLesson, requireUser } from '../../core/state.js';
 import { TransportRegistry } from '../../engine/transport-ui.js';
-import {
-  serializePattern, applyPattern, hasUnsavedChanges, snapshotCurrentState,
-  dbSavePattern, dbLoadPatternByName, dbListPatternNames,
-} from '../../engine/pattern-crud.js';
+import { serializePattern, applyPattern, hasUnsavedChanges, snapshotCurrentState, dbSavePattern } from '../../engine/pattern-crud.js';
+import { loadPhrase, listPhraseNames } from '../../data/phrases.js';
 import { getOpenPhraseName } from '../../engine/open-phrase.js';
 import { canAccess, FEATURE } from '../../core/gated-feature.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
@@ -100,7 +98,7 @@ export async function getLessonOverride(lessonId, { forceRefresh = false } = {})
 // the caller can skip its own default-pattern branch.
 export async function applyLessonOverride(lesson, override) {
   if (override?.custom_pattern_name) {
-    const pattern = await dbLoadPatternByName(override.custom_pattern_name);
+    const pattern = await loadPhrase(override.custom_pattern_name);
     if (pattern) {
       await applyPattern(pattern);
       return true;
@@ -165,7 +163,7 @@ export async function guardBeforeReplacingGrid(discardMessage = 'You have unsave
 // touches the shared lessons row) and links it to the lesson. Returns false
 // on cancel/quota-block without writing anything.
 async function savePhraseForLesson(lesson) {
-  const existingNames = await dbListPatternNames();
+  const existingNames = await listPhraseNames();
   const defaultName = lesson.title || 'My Version';
   const name = await prompt('Save this version as:', defaultName);
   if (!name?.trim()) return false;
@@ -305,7 +303,7 @@ export async function renderLessonSettingsControl(lesson) {
 // lesson's own pattern with just the bpm field swapped.
 async function effectivePatternFor(lesson, customBpm, customPatternName) {
   if (customPatternName) {
-    return await dbLoadPatternByName(customPatternName);
+    return await loadPhrase(customPatternName);
   }
   if (lesson.pattern_json) {
     return { ...lesson.pattern_json, bpm: customBpm };

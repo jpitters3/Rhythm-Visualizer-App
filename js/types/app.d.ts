@@ -146,6 +146,14 @@ export interface BusEvents {
 
 export type BusEventName = keyof BusEvents;
 
+// ===== Phrases (js/data/phrases.js) =====
+
+/** patterns.data is a PhraseState; js/data/phrases.js casts it once */
+export type PhraseWithData = { name: string; data: PhraseState };
+export type PhraseRow = PhraseWithData & { updated_at: string };
+export type SavedPhrase = Pick<Tables<'patterns'>, 'id' | 'name' | 'updated_at'>;
+export type PhraseVersion = Pick<Tables<'pattern_versions'>, 'id' | 'saved_at' | 'kind'>;
+
 // ===== Lesson player (js/features/courses/courses.js) =====
 
 export type CourseLesson = Pick<Tables<'lessons'>,
@@ -162,7 +170,6 @@ export type LibraryFolderTab = 'phrases' | 'compositions';
 export type LibraryFolder = Pick<Tables<'library_folders'>, 'id' | 'name' | 'parent_id'>;
 export type Clip = Pick<Tables<'clips'>, 'id' | 'title' | 'audio_url' | 'duration_secs' | 'created_at'>;
 
-export type PhraseRow = Pick<Tables<'patterns'>, 'name' | 'data' | 'updated_at'>;
 export type CompositionRow = Pick<Tables<'compositions'>, 'id' | 'title' | 'created_at'> & {
   composition_sections: Pick<Tables<'composition_sections'>, 'position' | 'type' | 'pattern_snapshot'>[];
 };

@@ -2,7 +2,6 @@
 import { alert, confirm } from '../ui/alert.js';
 import { supabase } from '../core/supabase-client.js';
 import { isAuthed } from '../core/auth.js';
-import { currentUser } from '../core/state.js';
 import { gridA, gridB, cloneSections } from './grid-context.js';
 import { start, stop, setBeats, setSubdivision } from './noteplayer.js';
 import { migratePatternState } from './rhythm-core.js';
@@ -14,6 +13,9 @@ import { trackAppWork } from '../core/app-ready.js';
 import { byId } from '../core/dom.js';
 import { get } from 'svelte/store';
 import { openPhrase, getOpenPhraseName, nextVersionName } from './open-phrase.js';
+import { listPhraseNames, phraseExists, upsertPhrase, insertPhrase, updatePhraseIfUnchanged } from '../data/phrases.js';
+
+/** @import { PhraseState, OpenPhrase, SavedPhrase } from '../types/app' */
 
 export const STORAGE_KEY = 'groovepan_patterns';
 export const LAST_USED_KEY = 'groovepan_last_pattern';
@@ -59,100 +61,9 @@ export function snapshotCurrentState() {
   }
 }
 
-// currentUser can lag the live session just after sign-in; without a user id a
-// query by user_id silently returns nothing
-async function sessionUserId() {
-  return currentUser?.id ?? (await supabase.auth.getUser()).data?.user?.id;
-}
-
-export async function dbListPatternNames() {
-  const userId = await sessionUserId();
-  if (!userId) return [];
-  const { data, error } = await supabase
-    .from('patterns')
-    .select('name')
-    .eq('user_id', userId)
-    .order('updated_at', { ascending: false });
-
-  if (error) throw error;
-  return (data || []).map(r => r.name);
-}
-
-export async function dbListPatternsWithData() {
-  const { data, error } = await supabase
-    .from('patterns')
-    .select('name, data')
-    .eq('user_id', currentUser?.id)
-    .order('updated_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
-}
-
-/** @param {string} name The user's own phrase, for opening it; null if there's none */
-export async function dbLoadPatternRow(name) {
-  const { data, error } = await supabase
-    .from('patterns')
-    .select('id, data, updated_at')
-    .eq('user_id', await sessionUserId() ?? '')
-    .eq('name', name)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data;
-}
-
-// Version history (pattern_versions: kept by a database trigger, and on Save).
-// The list has no notes; a version's notes load when it's shown.
-/** @param {string} patternId Newest first */
-export async function dbListPatternVersions(patternId) {
-  const { data, error } = await supabase
-    .from('pattern_versions')
-    .select('id, saved_at, kind')
-    .eq('pattern_id', patternId)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data ?? [];
-}
-
-/** @param {string} id */
-export async function dbLoadPatternVersion(id) {
-  const { data, error } = await supabase.from('pattern_versions').select('data').eq('id', id).single();
-  if (error) throw error;
-  return /** @type {import('../types/app').PhraseState} */ (data.data);
-}
-
-// A manual Save keeps the phrase as saved, labelled "Saved"
-/** @param {string} patternId @returns {Promise<boolean>} false: no change since the newest version */
-export async function dbKeepPatternCheckpoint(patternId) {
-  const { data, error } = await supabase.rpc('keep_pattern_checkpoint', { p_pattern_id: patternId });
-  if (error) throw error;
-  return data;
-}
-
-// Puts a version back; the phrase as it was is kept as a version first
-/** @param {string} id */
-export async function dbRestorePatternVersion(id) {
-  const { error } = await supabase.rpc('restore_pattern_version', { p_version_id: id });
-  if (error) throw error;
-}
-
-/** @returns {Promise<import('../types/app').PhraseState | null>} */
-export async function dbLoadPatternByName(name) {
-  const { data, error } = await supabase
-    .from('patterns')
-    .select('data')
-    .eq('name', name)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
-  return /** @type {import('../types/app').PhraseState | null} */ (data?.data || null);
-}
-
 /**
  * @param {string} name
- * @param {import('../types/app').PhraseState} stateObj
+ * @param {PhraseState} stateObj
  * @returns {Promise<false | SavedPhrase>} false if an overwrite was declined; a copy's
  *   name differs from `name` (the open phrase had changed elsewhere)
  */
@@ -160,46 +71,20 @@ export async function dbSavePattern(name, stateObj, source = 'manual', { replace
   const open = get(openPhrase);
   if (replace && open?.updatedAt && open.name === name) return saveOpenPhrase(stateObj, source);
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
-
   // replace: the caller is re-saving the phrase it has open, so don't ask.
   // Otherwise warn before an existing phrase with this name is overwritten.
-  const { data: existing } = replace ? { data: null } : await supabase
-    .from('patterns')
-    .select('name')
-    .eq('user_id', user.id)
-    .eq('name', name)
-    .maybeSingle();
-
-  if (existing) {
+  if (!replace && await phraseExists(name)) {
     const ok = await confirm(`A phrase named "${name}" already exists. Overwrite it?`);
     if (!ok) return false;
   }
 
-  const row = {
-    user_id: user.id,
-    name,
-    data: stateObj,
-    source,
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data: saved, error } = await supabase
-    .from('patterns')
-    .upsert(row, { onConflict: 'user_id,name' })
-    .select('id, name, updated_at')
-    .single();
-
-  if (error) throw error;
+  const saved = await upsertPhrase(name, stateObj, source);
   lastSavedState = JSON.stringify(stateObj);
   if (name === getOpenPhraseName()) {
     openPhrase.set({ name, id: saved.id, updatedAt: saved.updated_at });
   }
   return saved;
 }
-
-/** @typedef {{ id: string, name: string, updated_at: string }} SavedPhrase */
 
 // Saves of the open phrase run one at a time, so each sees the last one's
 // save time and the tab never mistakes its own save for a change elsewhere
@@ -208,9 +93,9 @@ let openPhraseWrites = Promise.resolve();
 /** @type {Map<string, string>} a phrase's id → the copy its edits went to */
 const copiedTo = new Map();
 
-/** @param {import('../types/app').PhraseState} stateObj @param {string} source */
+/** @param {PhraseState} stateObj @param {string} source */
 function saveOpenPhrase(stateObj, source) {
-  const asCalled = /** @type {import('../types/app').OpenPhrase} */ (get(openPhrase));
+  const asCalled = /** @type {OpenPhrase} */ (get(openPhrase));
   /** @type {Promise<SavedPhrase>} */
   const write = openPhraseWrites.then(() => writeUnlessChanged(asCalled, stateObj, source));
   openPhraseWrites = write.catch(() => {});
@@ -219,21 +104,14 @@ function saveOpenPhrase(stateObj, source) {
 
 // Writes only if the phrase is as this tab last saw it. If it changed elsewhere
 // (another tab or device, or was renamed or deleted), the edits go to a copy.
-/** @param {import('../types/app').OpenPhrase} asCalled @param {import('../types/app').PhraseState} stateObj @param {string} source */
+/** @param {OpenPhrase} asCalled @param {PhraseState} stateObj @param {string} source */
 async function writeUnlessChanged(asCalled, stateObj, source) {
   const now = get(openPhrase);
   // Still open (maybe as the copy an earlier save made): use its latest save time
   const isOpen = !!now && (now.id === asCalled.id || now.id === copiedTo.get(asCalled.id ?? ''));
   const phrase = isOpen && now ? now : asCalled;
 
-  const { data: saved, error } = await supabase
-    .from('patterns')
-    .update({ data: stateObj, source, updated_at: new Date().toISOString() })
-    .eq('id', phrase.id ?? '')
-    .eq('updated_at', phrase.updatedAt ?? '')
-    .select('id, name, updated_at')
-    .maybeSingle();
-  if (error) throw error;
+  const saved = await updatePhraseIfUnchanged(phrase.id ?? '', phrase.updatedAt ?? '', stateObj, source);
   if (!saved) return keepAsCopy(phrase, stateObj, source, isOpen);
 
   lastSavedState = JSON.stringify(stateObj);
@@ -241,20 +119,10 @@ async function writeUnlessChanged(asCalled, stateObj, source) {
   return saved;
 }
 
-/**
- * @param {import('../types/app').OpenPhrase} from
- * @param {import('../types/app').PhraseState} stateObj
- * @param {string} source
- * @param {boolean} isOpen
- */
+/** @param {OpenPhrase} from @param {PhraseState} stateObj @param {string} source @param {boolean} isOpen */
 async function keepAsCopy(from, stateObj, source, isOpen) {
-  const name = nextVersionName(from.name, await dbListPatternNames());
-  const { data: saved, error } = await supabase
-    .from('patterns')
-    .insert({ user_id: await sessionUserId() ?? '', name, data: stateObj, source, updated_at: new Date().toISOString() })
-    .select('id, name, updated_at')
-    .single();
-  if (error) throw error;
+  const name = nextVersionName(from.name, await listPhraseNames());
+  const saved = await insertPhrase(name, stateObj, source);
 
   copiedTo.set(from.id ?? '', saved.id);
   if (isOpen) {
@@ -273,33 +141,6 @@ function withTimeout(promise, ms = 3000, label = 'timeout') {
     promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error(label)), ms)),
   ]);
-}
-
-
-/** @param {string} name */
-export async function dbDeletePattern(name) {
-  // Since RLS is on, we don't strictly need user_id in .eq() if calling delete() on own rows,
-  // but it's safer to rely on RLS + name logic.
-  const { error } = await supabase
-    .from('patterns')
-    .delete()
-    .eq('name', name);
-
-  if (error) throw error;
-}
-
-/**
- * @param {string} oldName
- * @param {string} newName
- */
-export async function dbRenamePattern(oldName, newName) {
-  // rename = update name (unique per user enforced)
-  const { error } = await supabase
-    .from('patterns')
-    .update({ name: newName, updated_at: new Date().toISOString() })
-    .eq('name', oldName);
-
-  if (error) throw error;
 }
 
 
@@ -365,7 +206,7 @@ export async function refreshPatternSelect() {
       if (authed) {
         loadLocal = false;
         try {
-          const cloudNames = await withTimeout(dbListPatternNames(), 8000, 'list-patterns');
+          const cloudNames = await withTimeout(listPhraseNames(), 8000, 'list-patterns');
           names = cloudNames || [];
         } catch (e) {
           // A signed-in user's phrases live in the cloud, not localStorage —

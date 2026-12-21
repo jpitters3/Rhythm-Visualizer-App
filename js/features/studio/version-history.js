@@ -4,10 +4,8 @@
 // Free members see the last few versions; Panafide+ sees them all.
 // Desktop: a slim ◀ ▶ bar under the title. Mobile: a sheet listing the versions.
 import { get } from 'svelte/store';
-import {
-  dbListPatternVersions, dbLoadPatternVersion, dbRestorePatternVersion,
-  applyPattern, serializePattern, showUnsavedPhrase, syncPhraseNameDisplay,
-} from '../../engine/pattern-crud.js';
+import { applyPattern, serializePattern, showUnsavedPhrase, syncPhraseNameDisplay } from '../../engine/pattern-crud.js';
+import { listPhraseVersions, loadPhraseVersion, restorePhraseVersion } from '../../data/phrases.js';
 import { openPhrase } from '../../engine/open-phrase.js';
 import { loadPatternByName } from './controls.js';
 import { guardBeforeReplacingGrid } from '../courses/lesson-settings.js';
@@ -52,7 +50,7 @@ export async function openVersionHistory() {
 
   // A checkpoint of the phrase as it is now is the same as "Now"
   const savedNow = new Date(phrase.updatedAt ?? 0).getTime();
-  const versions = (await dbListPatternVersions(phrase.id))
+  const versions = (await listPhraseVersions(phrase.id))
     .filter(v => new Date(v.saved_at).getTime() !== savedNow);
   if (!versions.length) {
     await alert('No earlier versions yet. Each time you press Save, the phrase as saved is kept here. Auto-save also keeps the version before each editing session.', 'Version history');
@@ -91,7 +89,7 @@ async function stateAt(index) {
   const { id } = s.versions[index - 1];
   let state = s.loaded.get(id);
   if (!state) {
-    state = await dbLoadPatternVersion(id);
+    state = await loadPhraseVersion(id);
     s.loaded.set(id, state);
   }
   return state;
@@ -101,7 +99,7 @@ async function restore() {
   if (!session?.index) return;
   const version = session.versions[session.index - 1];
   try {
-    await dbRestorePatternVersion(version.id);
+    await restorePhraseVersion(version.id);
   } catch (err) {
     console.error('Restore failed', err);
     await alert('Could not restore that version. Please try again.', 'Version history');

@@ -1,5 +1,8 @@
 import globals from 'globals';
 
+// Tables whose queries all live in js/data/; add each one as it moves there
+const DATA_TABLES = ['patterns', 'pattern_versions'];
+
 export default [
   {
     ignores: [
@@ -34,6 +37,16 @@ export default [
       // convention (183 existing uses) — only flag stray console.log
       // debug statements.
       'no-console': ['warn', { allow: ['warn', 'error', 'info'] }],
+    },
+  },
+  {
+    files: ['js/**/*.js'],
+    ignores: ['js/data/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...DATA_TABLES.map(table => ({
+        selector: `CallExpression[callee.property.name='from'][arguments.0.value='${table}']`,
+        message: `Query '${table}' through js/data/, not here.`,
+      }))],
     },
   },
 ];

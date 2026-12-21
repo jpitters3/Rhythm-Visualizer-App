@@ -8,6 +8,7 @@ import { show, hide, setVisible, isHidden, targetEl, qsa, byId, qs } from '../..
 
 import { Modal } from '../../ui/modal.js';
 import './exercises.css';
+import { listPhrasesWithData } from '../../data/phrases.js';
 let exercises = [];
 let categoryOrder = [];      // [{name, sort_order}] from exercise_categories
 let progressMap = {};        // exercise_id → status
@@ -678,13 +679,7 @@ function populateCategoryList() {
 
 async function loadPhrasesIfNeeded() {
   if (phrasesList.length || !currentUser) return;
-  const { data } = await supabase
-    .from('patterns')
-    .select('name, data')
-    .eq('user_id', currentUser.id)
-    .not('archived', 'is', true)
-    .order('updated_at', { ascending: false });
-  phrasesList = data || [];
+  phrasesList = await listPhrasesWithData({ archived: false }).catch(() => []);
 }
 
 async function initPhraseSearch(currentPatternJson) {

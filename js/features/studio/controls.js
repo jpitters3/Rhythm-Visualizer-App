@@ -1,22 +1,17 @@
 // ==== EVENTS FOR BUTTONS / CONTROLS ====
-import { supabase } from '../../core/supabase-client.js';
 import { gridA, gridB, activeGrid } from '../../engine/grid-context.js';
 import { isAuthed, openAuthModal } from '../../core/auth.js';
 import { start, stop, addTickObserver } from '../../engine/noteplayer.js';
 import { renderAllMeasures, invertRange, invertFollowing, setDualGrid, clearGrid, resetGridToDefault } from '../../engine/notegrid.js';
 import { TransportRegistry, TransportUI } from '../../engine/transport-ui.js';
-import {
-  dbSavePattern, dbKeepPatternCheckpoint, dbDeletePattern, dbRenamePattern, dbLoadPatternRow, dbListPatternNames,
-  serializePattern, applyPattern, getSavedPatterns, setSavedPatterns,
-  refreshPatternSelect, updatePatternButtons, ensureHasSelection,
-  LAST_USED_KEY, hasUnsavedChanges, syncPhraseNameDisplay, detachOpenPhrase, showUnsavedPhrase
-} from '../../engine/pattern-crud.js';
+import { dbSavePattern, serializePattern, applyPattern, getSavedPatterns, setSavedPatterns, refreshPatternSelect, updatePatternButtons, ensureHasSelection, LAST_USED_KEY, hasUnsavedChanges, syncPhraseNameDisplay, detachOpenPhrase, showUnsavedPhrase } from '../../engine/pattern-crud.js';
+import { keepPhraseCheckpoint, deletePhrase, renamePhrase, loadPhraseRow, listPhraseNames, setPhraseFolder } from '../../data/phrases.js';
 import { openPhrase, getOpenPhraseName, getOpenPhraseId } from '../../engine/open-phrase.js';
 import { openVersionHistory } from './version-history.js';
 import { setPresentation } from './presentation-mode.js';
 import { getRange } from '../../engine/range-selection.js';
 import { exportAudioWav } from '../../audio/audio-export.js';
-import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, gridNotation, currentUser, requireUser, userId } from '../../core/state.js';
+import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, gridNotation, currentUser, userId } from '../../core/state.js';
 import { onChange } from '../../core/stores.js';
 import { updateUserGridLabelNotation } from '../../core/profile.js';
 import { HistoryManager } from '../../engine/history.js';
@@ -130,7 +125,7 @@ function updateNotationUI() {
 
 export async function createNewPhrase() {
   if (!await guardBeforeReplacingGrid('You have unsaved changes. Discard and start a new phrase?')) return false;
-  const existing = new Set(await dbListPatternNames());
+  const existing = new Set(await listPhraseNames());
   let defaultName = 'New Phrase';
   let n = 2;
   while (existing.has(defaultName)) defaultName = `New Phrase ${n++}`;
@@ -159,7 +154,7 @@ export async function saveAsNewPhrase(baseName) {
     showUnsavedPhrase(base);
     return null;
   }
-  const taken = new Set(await dbListPatternNames().catch(() => []));
+  const taken = new Set(await listPhraseNames().catch(() => []));
   let name = base;
   for (let n = 2; taken.has(name); n++) name = `${base} (${n})`;
   if (await saveCurrentPatternAs(name)) return name;
@@ -182,7 +177,7 @@ export async function deleteCurrentPhrase() {
 
   try {
     if (await isAuthed()) {
-      await dbDeletePattern(name);
+      await deletePhrase(name);
     } else {
       const saved = getSavedPatterns();
       if (!saved[name]) return;
@@ -220,7 +215,7 @@ export async function renameCurrentPhrase() {
 
   try {
     if (await isAuthed()) {
-      await dbRenamePattern(oldName, trimmed);
+      await renamePhrase(oldName, trimmed);
       localStorage.setItem(LAST_USED_KEY, trimmed);
       openPhrase.update(p => p && { ...p, name: trimmed });
       await refreshPatternSelect();
@@ -263,12 +258,7 @@ export async function moveCurrentPhrase() {
 
   const { showFolderPicker } = await import('../library/library.js');
   await showFolderPicker('phrases', async (folderId) => {
-    const { error } = await supabase
-      .from('patterns')
-      .update({ folder_id: folderId })
-      .eq('name', name)
-      .eq('user_id', requireUser().id);
-    if (error) await alert('Could not move phrase.');
+    await setPhraseFolder(name, folderId).catch(() => alert('Could not move phrase.'));
   });
 }
 
@@ -284,7 +274,7 @@ export async function saveCurrentPatternAs(name, source = 'manual') {
   // Snapshot the grid NOW, before any awaits — this is what's being saved
   // "as of the moment Save was clicked/confirmed." Calling serializePattern()
   // later (e.g. inline in the dbSavePattern call below) meant it only ran
-  // after isAuthed()/dbListPatternNames() had already resolved; if the user
+  // after isAuthed()/listPhraseNames() had already resolved; if the user
   // (or a fast automated test) changed the grid again during that network
   // round-trip, the save would silently capture the *new* state under the
   // *old* name instead of what was actually on screen when they saved.
@@ -303,7 +293,7 @@ export async function saveCurrentPatternAs(name, source = 'manual') {
     }
 
     // PRO Gating: check count for NEW patterns
-    const existingNames = await dbListPatternNames();
+    const existingNames = await listPhraseNames();
     const isNew = !existingNames.includes(trimmed);
 
     if (isNew && !canAccess(FEATURE.UNLIMITED_PATTERNS, { count: existingNames.length })) {
@@ -321,7 +311,7 @@ export async function saveCurrentPatternAs(name, source = 'manual') {
     // A checkpoint in version history; the save stands even if this fails
     /** @type {'new' | 'unchanged' | undefined} */
     const checkpoint = source === 'manual'
-      ? await dbKeepPatternCheckpoint(saved.id).then(kept => (kept ? 'new' : 'unchanged'),
+      ? await keepPhraseCheckpoint(saved.id).then(kept => (kept ? 'new' : 'unchanged'),
         (err) => { console.error('Checkpoint failed', err); return undefined; })
       : undefined;
     await refreshPatternSelect();
@@ -348,7 +338,7 @@ export async function loadPatternByName(pattern) {
     // CLOUD MODE
     if (await isAuthed()) {
       if (!pattern) return;
-      const row = await dbLoadPatternRow(pattern);
+      const row = await loadPhraseRow(pattern);
       if (!row) {
         await showCustomModal({
           title: 'Load Failed',
@@ -546,7 +536,7 @@ async function showOpenPhraseModal() {
   try {
     let names = [];
     if (await isAuthed()) {
-      names = await dbListPatternNames();
+      names = await listPhraseNames();
     } else {
       const saved = getSavedPatterns();
       names = Object.keys(saved).sort((a, b) => a.localeCompare(b));

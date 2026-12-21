@@ -31,7 +31,7 @@
   "js/engine/history.js": 5,
   "js/engine/notegrid.js": 61,
   "js/engine/noteplayer.js": 89,
-  "js/engine/pattern-crud.js": 12,
+  "js/engine/pattern-crud.js": 10,
   "js/engine/range-selection.js": 13,
   "js/engine/rhythm-core.js": 2,
   "js/engine/transport-ui.js": 26,

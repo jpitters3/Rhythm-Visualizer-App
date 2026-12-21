@@ -1,4 +1,5 @@
-import { dbListPatternsWithData, getSavedPatterns, applyPattern, serializePattern } from '../../engine/pattern-crud.js';
+import { getSavedPatterns, applyPattern, serializePattern } from '../../engine/pattern-crud.js';
+import { listPhrasesWithData } from '../../data/phrases.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { gridA, gridB } from '../../engine/grid-context.js';
@@ -194,7 +195,7 @@ async function loadAllPatterns() {
   // 2. Fetch Cloud for user
   if (typeof supabase !== 'undefined') {
     try {
-      const cloudPatterns = await dbListPatternsWithData();
+      const cloudPatterns = await listPhrasesWithData();
       cloudPatterns.forEach(p => {
         // Prevent dupes from local
         if (!cachedUserPatterns.find(cp => cp.name === p.name)) {

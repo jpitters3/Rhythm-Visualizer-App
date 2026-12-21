@@ -2,7 +2,8 @@ import { currentUser, isAdminUser, requireUser, userId } from '../../core/state.
 import { onChange } from '../../core/stores.js';
 import { navigate, getCurrentRoute } from '../../core/router.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { dbListPatternNames, dbLoadPatternByName, getSavedPatterns, serializePattern } from '../../engine/pattern-crud.js';
+import { getSavedPatterns, serializePattern } from '../../engine/pattern-crud.js';
+import { listPhraseNames, loadPhrase } from '../../data/phrases.js';
 import { supabase } from '../../core/supabase-client.js';
 import { alert, confirm, prompt } from '../../ui/alert.js';
 import { escapeHtml } from '../../core/utils.js';
@@ -85,7 +86,7 @@ export function initCourseCreator() {
 async function loadPatternOptions() {
   try {
     if (currentUser) {
-      availablePatterns = await dbListPatternNames();
+      availablePatterns = await listPhraseNames();
     } else {
       const saved = getSavedPatterns();
       availablePatterns = Object.keys(saved).sort((a, b) => a.localeCompare(b));
@@ -425,7 +426,7 @@ async function handlePatternSelect(selectEl, sIdx, lIdx) {
     let patternData = null;
 
     if (currentUser) {
-      patternData = await dbLoadPatternByName(patternName);
+      patternData = await loadPhrase(patternName);
     } else {
       const saved = getSavedPatterns();
       patternData = saved[patternName];

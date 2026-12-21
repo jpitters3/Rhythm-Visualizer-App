@@ -11,7 +11,7 @@ import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser, requireUser } from '../../core/state.js';
-import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-crud.js';
+import { listPhraseNames, loadPhrase } from '../../data/phrases.js';
 import { SCALES } from '../../core/config.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { qs, targetEl, byId } from '../../core/dom.js';
@@ -152,7 +152,7 @@ async function openEditor(progressionId) {
 
   if (allPhraseNames.length === 0) {
     try {
-      allPhraseNames = await dbListPatternNames();
+      allPhraseNames = await listPhraseNames();
     } catch (err) {
       console.error('[Progressions] Failed to load phrase names:', err);
       allPhraseNames = [];
@@ -416,7 +416,7 @@ async function generateMiniCourse() {
 
     for (let i = 0; i < selectedPhraseNames.length; i++) {
       const phraseName = selectedPhraseNames[i];
-      const patternData = await dbLoadPatternByName(phraseName);
+      const patternData = await loadPhrase(phraseName);
 
       const { data: lesson, error: lErr } = await supabase.from('lessons').insert([{
         section_id: section.id,

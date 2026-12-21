@@ -7,7 +7,8 @@ import { alert, prompt } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
 import { currentUser, isAdminUser, userId } from '../../core/state.js';
 
-import { dbListPatternNames, dbLoadPatternByName, dbSavePattern, applyPattern } from '../../engine/pattern-crud.js';
+import { dbSavePattern, applyPattern } from '../../engine/pattern-crud.js';
+import { listPhraseNames, loadPhrase } from '../../data/phrases.js';
 import { start, stop } from '../../engine/noteplayer.js';
 import { GridContext } from '../../engine/grid-context.js';
 import { initCourseCopier } from '../courses/course-copier.js';
@@ -130,7 +131,7 @@ async function openPatternOrgModal() {
 
   try {
     // 1. Fetch all pattern names
-    const names = await dbListPatternNames();
+    const names = await listPhraseNames();
 
     // 2. Fetch full data for each (to get tags)
     patternCache = [];
@@ -140,7 +141,7 @@ async function openPatternOrgModal() {
     for (let i = 0; i < names.length; i += batchSize) {
       const batch = names.slice(i, i + batchSize);
       const results = await Promise.all(batch.map(async (name) => {
-        const data = await dbLoadPatternByName(name);
+        const data = await loadPhrase(name);
         return { name, data };
       }));
       patternCache.push(...results);

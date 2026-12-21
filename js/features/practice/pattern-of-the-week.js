@@ -3,6 +3,7 @@ import { supabase } from '../../core/supabase-client.js';
 import { currentUser } from '../../core/state.js';
 import { Modal } from '../../ui/modal.js';
 import { targetEl, byId } from '../../core/dom.js';
+import { listPhraseIds } from '../../data/phrases.js';
 
 /* POTW Dashboard Logic */
 // State
@@ -145,15 +146,7 @@ async function fetchPotwPatterns() {
   if (!supabase || !currentUser) return;
 
   try {
-    const { data, error } = await supabase
-      .from('patterns')
-      .select('id, name')
-      .eq('user_id', currentUser.id)
-      .order('updated_at', { ascending: false });
-
-    if (error) throw error;
-
-    patternsCache = data || [];
+    patternsCache = await listPhraseIds();
 
     patternSelect.innerHTML = '<option value="">-- Select Pattern --</option>';
     patternsCache.forEach(p => {

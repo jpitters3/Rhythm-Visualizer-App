@@ -14,6 +14,7 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { copyCompositionAsSnapshot } from '../composer/composer-entry.js';
 import { makeSortableGroup } from '../../ui/sortable.js';
 import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
+import { listPhrasesWithData } from '../../data/phrases.js';
 /** @import { Assignment, AssignmentItemDraft } from '../../types/app' */
 /** @import { Tables } from '../../types/database' */
 
@@ -450,13 +451,7 @@ async function loadCompositions() {
 }
 
 async function loadPhrases() {
-  const { data } = await supabase
-    .from('patterns')
-    .select('name, data')
-    .eq('user_id', requireUser().id)
-    .not('archived', 'is', true)
-    .order('updated_at', { ascending: false });
-  phrasesList = data || [];
+  phrasesList = await listPhrasesWithData({ archived: false }).catch(() => []);
 }
 
 async function loadStudents() {

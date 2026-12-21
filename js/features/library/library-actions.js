@@ -1,6 +1,7 @@
 // What the Library's menus do: ask, write, report. Each resolves to true when the Library should reload.
 import { alert, confirmCustom, prompt } from '../../ui/alert.js';
-import { dbDeletePattern, dbRenamePattern, dbSavePattern, dbListPatternNames } from '../../engine/pattern-crud.js';
+import { dbSavePattern } from '../../engine/pattern-crud.js';
+import { deletePhrase, renamePhrase, listPhraseNames } from '../../data/phrases.js';
 import { showShareLinkModal } from '../studio/share-patterns.js';
 import * as data from './library-data.js';
 
@@ -40,7 +41,7 @@ export async function renameItem(item) {
   const name = newName(await prompt('New name', item.name, 'Rename phrase'), item.name);
   if (!name) return false;
   try {
-    await dbRenamePattern(item.name, name);
+    await renamePhrase(item.name, name);
     return true;
   } catch (err) {
     return reported('rename', messageOf(err));
@@ -52,7 +53,7 @@ export async function duplicatePhrase(item) {
   const name = newName(await prompt('Name for the copy', `${item.name} (copy)`, 'Duplicate phrase'));
   if (!name) return false;
   try {
-    if ((await dbListPatternNames()).includes(name)) {
+    if ((await listPhraseNames()).includes(name)) {
       await alert(`A phrase named "${name}" already exists.`);
       return false;
     }
@@ -69,7 +70,7 @@ export async function deleteItem(item) {
   if (!await confirmCustom(`"${item.title}" will be deleted. This can't be undone.`, `Delete ${what}?`, 'Delete')) return false;
   if (item.kind === 'composition') return reported('delete', await data.deleteComposition(item.id));
   try {
-    await dbDeletePattern(item.name);
+    await deletePhrase(item.name);
     return true;
   } catch (err) {
     return reported('delete', messageOf(err));

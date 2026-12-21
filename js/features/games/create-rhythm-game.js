@@ -12,7 +12,7 @@ import { duplicateSelection } from '../studio/measure-actions.js';
 import { setRange, clearRange } from '../../engine/range-selection.js';
 import { labelNotation, setLabelNotation, setIsListening, setTapToDingMode } from '../../core/state.js';
 import { releaseOpenPhrase, saveCurrentPatternAs } from '../studio/controls.js';
-import { dbListPatternNames } from '../../engine/pattern-crud.js';
+import { listPhraseNames } from '../../data/phrases.js';
 import { navigate } from '../../core/router.js';
 import { showToast } from '../../ui/toast.js';
 import { startClapListening, stopClapListening } from '../../audio/clap-detector.js';
@@ -272,7 +272,7 @@ class CreateRhythmGame {
   }
 
   async saveAsMyRhythm() {
-    const existing = new Set(await dbListPatternNames());
+    const existing = new Set(await listPhraseNames());
     let name = 'My Rhythm';
     let n = 2;
     while (existing.has(name)) name = `My Rhythm ${n++}`;

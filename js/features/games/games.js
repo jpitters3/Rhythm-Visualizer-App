@@ -270,7 +270,7 @@ async function startGameLoop() {
 /**
  * Begin a specific level
  */
-import { dbListPatternNames, dbLoadPatternByName } from '../../engine/pattern-crud.js';
+import { listPhraseNames, loadPhrase } from '../../data/phrases.js';
 import { qs, byId } from '../../core/dom.js';
 
 /**
@@ -281,7 +281,7 @@ import { qs, byId } from '../../core/dom.js';
 async function fetchPatternsByTag(tag) {
   try {
     // Get all pattern names
-    const names = await dbListPatternNames();
+    const names = await listPhraseNames();
 
     // Load patterns in batches and filter by tag
     const patterns = [];
@@ -290,7 +290,7 @@ async function fetchPatternsByTag(tag) {
     for (let i = 0; i < names.length; i += batchSize) {
       const batch = names.slice(i, i + batchSize);
       const results = await Promise.all(batch.map(async (name) => {
-        const data = await dbLoadPatternByName(name);
+        const data = await loadPhrase(name);
         return { name, data };
       }));
 

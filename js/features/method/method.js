@@ -11,7 +11,8 @@
 
 import { supabase } from '../../core/supabase-client.js';
 import { GridContext } from '../../engine/grid-context.js';
-import { applyPattern, serializePattern, dbListPatternsWithData } from '../../engine/pattern-crud.js';
+import { applyPattern, serializePattern } from '../../engine/pattern-crud.js';
+import { listPhrasesWithData } from '../../data/phrases.js';
 import { start, stop, ensureAudio, playNoteByLabel, getMetronomeSound, setMetronomeSound } from '../../engine/noteplayer.js';
 import { gridA } from '../../engine/grid-context.js';
 import { getScale } from '../../core/state.js';
@@ -144,7 +145,7 @@ async function loadLibraryPhrases() {
   sel.disabled = true;
 
   try {
-    const patterns = await dbListPatternsWithData();
+    const patterns = await listPhrasesWithData();
     if (!patterns?.length) {
       sel.innerHTML = '<option value="">No saved phrases found</option>';
       return;

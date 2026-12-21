@@ -1,16 +1,20 @@
 // The Library's reads and writes. Each returns plain data; the components decide what to show.
 import { supabase } from '../../core/supabase-client.js';
 import { requireUser } from '../../core/state.js';
+import {
+  listPhrasesIn, listSharedPhrases, listArchivedPhrases, countPhrasesByFolder,
+  setPhraseFolder, setPhraseArchived, movePhrasesBetweenFolders,
+} from '../../data/phrases.js';
 
 /** @import { PhraseState, LibraryFolderTab, LibraryFolder, Clip, PhraseRow, CompositionRow, PhraseItem, CompositionItem, LibraryItem } from '../../types/app' */
 /** @typedef {{ search: string, folderId: string | null, ascending: boolean }} ItemQuery */
 
-// patterns.data and pattern_snapshot hold saved phrases
 /** @param {PhraseRow} row @returns {PhraseItem} */
 function phraseItem(row) {
-  const patternData = /** @type {PhraseState} */ (row.data);
-  return { kind: 'phrase', key: `p:${row.name}`, name: row.name, title: row.name, date: row.updated_at, patternData };
+  return { kind: 'phrase', key: `p:${row.name}`, name: row.name, title: row.name, date: row.updated_at, patternData: row.data };
 }
+
+// pattern_snapshot holds a saved phrase
 
 /** @param {CompositionRow} row @returns {CompositionItem} */
 function compositionItem(row) {
@@ -35,9 +39,8 @@ export async function fetchFolders(tab) {
 
 /** @param {LibraryFolderTab} tab @returns {Promise<Record<string, number>>} */
 export async function fetchFolderCounts(tab) {
-  const { data } = tab === 'phrases'
-    ? await supabase.from('patterns').select('folder_id').not('folder_id', 'is', null)
-    : await supabase.from('compositions').select('folder_id').not('folder_id', 'is', null).eq('is_snapshot', false);
+  if (tab === 'phrases') return countPhrasesByFolder().catch(() => ({}));
+  const { data } = await supabase.from('compositions').select('folder_id').not('folder_id', 'is', null).eq('is_snapshot', false);
   /** @type {Record<string, number>} */
   const counts = {};
   (data || []).forEach(r => { if (r.folder_id) counts[r.folder_id] = (counts[r.folder_id] || 0) + 1; });
@@ -62,43 +65,18 @@ export async function fetchItems(tab, { search, folderId, ascending }) {
     if (error) throw error;
     return (data || []).map(compositionItem);
   }
-  let q = supabase
-    .from('patterns')
-    .select('name, data, updated_at, folder_id')
-    .eq('user_id', requireUser().id)
-    .not('archived', 'is', true)
-    .order('updated_at', { ascending });
-  if (search) q = q.ilike('name', `%${search}%`);
-  else q = folderId ? q.eq('folder_id', folderId) : q.is('folder_id', null);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data || []).map(phraseItem);
+  return (await listPhrasesIn({ search, folderId, ascending })).map(phraseItem);
 }
 
 /** Phrases saved from someone else's share link. @param {ItemQuery} query */
 export async function fetchShared({ search, ascending }) {
-  let q = supabase
-    .from('patterns')
-    .select('name, data, updated_at')
-    .eq('user_id', requireUser().id)
-    .eq('source', 'shared')
-    .not('archived', 'is', true)
-    .order('updated_at', { ascending });
-  if (search) q = q.ilike('name', `%${search}%`);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data || []).map(phraseItem);
+  return (await listSharedPhrases({ search, ascending })).map(phraseItem);
 }
 
 /** @param {boolean} ascending @returns {Promise<LibraryItem[]>} */
 export async function fetchArchive(ascending) {
   const [phrases, compositions] = await Promise.all([
-    supabase
-      .from('patterns')
-      .select('name, data, updated_at')
-      .eq('user_id', requireUser().id)
-      .eq('archived', true)
-      .order('updated_at', { ascending }),
+    listArchivedPhrases(ascending).catch(() => []),
     supabase
       .from('compositions')
       .select('id, title, created_at, composition_sections(position, type, pattern_snapshot)')
@@ -106,7 +84,7 @@ export async function fetchArchive(ascending) {
       .eq('archived', true)
       .order('created_at', { ascending }),
   ]);
-  return [...(phrases.data || []).map(phraseItem), ...(compositions.data || []).map(compositionItem)];
+  return [...phrases.map(phraseItem), ...(compositions.data || []).map(compositionItem)];
 }
 
 /** @returns {Promise<Clip[]>} */
@@ -124,21 +102,19 @@ export async function fetchClips() {
 
 /** @param {{ error: { message: string } | null }} result */
 const errorOf = ({ error }) => error?.message ?? null;
+/** The same for a write that throws. @param {Promise<void>} write */
+const failureOf = write => write.then(() => null, err => (err instanceof Error ? err.message : String(err)));
 
 /** @param {LibraryItem} item @param {string | null} folderId */
 export async function moveItem(item, folderId) {
-  const q = item.kind === 'phrase'
-    ? supabase.from('patterns').update({ folder_id: folderId }).eq('name', item.name).eq('user_id', requireUser().id)
-    : supabase.from('compositions').update({ folder_id: folderId }).eq('id', item.id);
-  return errorOf(await q);
+  if (item.kind === 'phrase') return failureOf(setPhraseFolder(item.name, folderId));
+  return errorOf(await supabase.from('compositions').update({ folder_id: folderId }).eq('id', item.id));
 }
 
 /** @param {LibraryItem} item @param {boolean} archived */
 export async function setArchived(item, archived) {
-  const q = item.kind === 'phrase'
-    ? supabase.from('patterns').update({ archived }).eq('name', item.name)
-    : supabase.from('compositions').update({ archived }).eq('id', item.id);
-  return errorOf(await q);
+  if (item.kind === 'phrase') return failureOf(setPhraseArchived(item.name, archived));
+  return errorOf(await supabase.from('compositions').update({ archived }).eq('id', item.id));
 }
 
 /** @param {string} id @param {string} title */
@@ -170,10 +146,10 @@ export async function moveFolder(id, parentId) {
 export async function deleteFolder(tab, folder) {
   const up = folder.parent_id;
   const items = tab === 'phrases'
-    ? await supabase.from('patterns').update({ folder_id: up }).eq('folder_id', folder.id)
-    : await supabase.from('compositions').update({ folder_id: up }).eq('folder_id', folder.id);
+    ? await failureOf(movePhrasesBetweenFolders(folder.id, up))
+    : errorOf(await supabase.from('compositions').update({ folder_id: up }).eq('folder_id', folder.id));
   const subfolders = await supabase.from('library_folders').update({ parent_id: up }).eq('parent_id', folder.id);
-  return errorOf(items) ?? errorOf(subfolders) ?? errorOf(await supabase.from('library_folders').delete().eq('id', folder.id));
+  return items ?? errorOf(subfolders) ?? errorOf(await supabase.from('library_folders').delete().eq('id', folder.id));
 }
 
 /** A public link to a phrase, reusing its share id if it has one. @param {string} name @param {PhraseState} patternData */
