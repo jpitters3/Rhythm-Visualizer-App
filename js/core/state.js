@@ -116,7 +116,7 @@ export let freePlay = false;
 /** @param {boolean} on */
 export function setFreePlay(on) { freePlay = on; }
 
-// Auth State (Migrated from auth.js/profile.js)
+// Auth State (Migrated from auth.js / profile.js)
 /** @type {import('@supabase/supabase-js').User | null} */
 export let currentUser = null;
 /** The signed-in user as a store; currentUser mirrors it until every reader moves over. */
