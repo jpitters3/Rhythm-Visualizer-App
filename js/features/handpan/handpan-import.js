@@ -12,6 +12,7 @@ import { ENVIRONMENTS } from '../../core/config.js';
 import { sha256Hex } from '../../core/utils.js';
 import { uploadHandpanPhoto } from './handpan-photo.js';
 import { addSharedHandpan } from './handpan-share.js';
+import { insertHandpan } from '../../data/handpans.js';
 
 export function currentEnvironment() {
   return Object.keys(ENVIRONMENTS).find(k => ENVIRONMENTS[k].supabaseUrl === SUPABASE_URL) ?? null;
@@ -81,7 +82,7 @@ async function copyFromEnvironment(envKey, token, { userId, sortOrder }) {
   });
 
   const { data: name } = await supabase.rpc('free_handpan_name', { p_name: handpan.name });
-  const { data, error } = await supabase.from('user_handpans').insert({
+  return insertHandpan({
     user_id: userId,
     name: name || handpan.name,
     builder: handpan.builder,
@@ -94,9 +95,7 @@ async function copyFromEnvironment(envKey, token, { userId, sortOrder }) {
     sort_order: sortOrder,
     is_active: true,
     copied_from: { env: envKey, id: handpan.id, owner_name: handpan.owner_name },
-  }).select().single();
-  if (error) throw error;
-  return data;
+  });
 }
 
 // The path of this recording in this environment: reused if the same bytes

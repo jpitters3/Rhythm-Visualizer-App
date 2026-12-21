@@ -1,7 +1,7 @@
+import { loadNoteMap, updateHandpan } from '../../data/handpans.js';
 // Saving a custom handpan's note_map without losing someone else's edits.
 // Several screens change it (Calibrate, Adjust Tonefields, setup, Chord Listen's
 // Note sounds), each from its own copy, so every save re-reads the saved one first.
-import { supabase } from '../../core/supabase-client.js';
 
 // Whether a note_map entry is the note the pan calls `label` (js/features/handpan/handpanmap.js
 // applyCustomHandpan: the assigned number, 'Ding'/'D', or else its pitch)
@@ -15,11 +15,8 @@ const sameEntry = (a, b) => (a.id != null || b.id != null ? a.id === b.id : a.as
 
 // `change(savedMap)` returns the map to save. Returns the saved map.
 export async function updateNoteMap(handpanId, change) {
-  const { data, error } = await supabase.from('user_handpans').select('note_map').eq('id', handpanId).single();
-  if (error) throw error;
-  const noteMap = change(data.note_map || []);
-  const { error: saveError } = await supabase.from('user_handpans').update({ note_map: noteMap }).eq('id', handpanId);
-  if (saveError) throw saveError;
+  const noteMap = change(await loadNoteMap(handpanId));
+  await updateHandpan(handpanId, { note_map: noteMap });
   return noteMap;
 }
 

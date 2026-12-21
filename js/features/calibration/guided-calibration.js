@@ -13,7 +13,6 @@
 // and reopening later resumes instead of restarting.
 
 import { openMic } from '../../audio/ios-audio.js';
-import { supabase } from '../../core/supabase-client.js';
 import { openHandpanShareDialog, startSharingFields } from '../handpan/handpan-share.js';
 import { uploadNoteAudio } from '../handpan/note-audio.js';
 import { startNoteTake, TAKE_MS } from '../handpan/note-take.js';
@@ -21,6 +20,8 @@ import { applyStudioFrame } from './studio-frame.js';
 import { drawPerimeterNotes } from './perimeter-arc.js';
 import { show, hide, byId } from '../../core/dom.js';
 import { stripNotes, stripHtml, recordedCount } from './calibration-strip.js';
+import { updateHandpan } from '../../data/handpans.js';
+/** @import { Tonefield } from '../../types/app' */
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let handpanData    = null;
@@ -538,13 +539,9 @@ function showSharePrompt() {
  */
 async function finishAndSave(shareScale, shareAudio) {
   const fields = shareScale ? startSharingFields(shareAudio) : { is_scale_shared: false, is_audio_shared: shareAudio };
-  const { error } = await supabase
-    .from('user_handpans')
-    .update(fields)
-    .eq('id', handpanData.id);
-
-  if (error) {
-    setStatus(`<h2>Save failed</h2><p>${error.message}</p>`);
+  try { await updateHandpan(handpanData.id, fields); }
+  catch (error) {
+    setStatus(`<h2>Save failed</h2><p>${error instanceof Error ? error.message : error}</p>`);
     return;
   }
 
@@ -564,7 +561,9 @@ function numberedNotes() {
   return [...rest.filter(n => (n.side || 'top') === 'top'), ...rest.filter(n => n.side === 'bottom')];
 }
 
+/** @returns {Tonefield[]} */
 function buildNoteMap(ding, rest) {
+  /** @type {Tonefield[]} */
   const noteMap = [];
   const defaultSize = NOTE_SIZE;
 
@@ -623,11 +622,11 @@ async function saveProgress() {
   }
 
   const noteMap = buildNoteMap(ding, rest);
-  const { error } = await supabase.from('user_handpans').update({ note_map: noteMap }).eq('id', handpanData.id);
-  if (error) {
-    console.error('[GuidedCal] Autosave failed:', error);
-  } else {
+  try {
+    await updateHandpan(handpanData.id, { note_map: noteMap });
     handpanData = { ...handpanData, note_map: noteMap };
+  } catch (error) {
+    console.error('[GuidedCal] Autosave failed:', error);
   }
 }
 

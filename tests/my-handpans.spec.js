@@ -165,4 +165,28 @@ test.describe('My Handpans', () => {
     await expect(panel.locator('.hp-card.in-use')).toContainText('D Kurd (copy)');
     await expect(panel.locator('.hp-card.in-use').getByRole('button', { name: 'In use' })).toBeDisabled();
   });
+
+  test('Move up saves the new order, and Use makes only that handpan active', async ({ page }) => {
+    await page.evaluate(() => document.getElementById('myScalesBtn')?.click());
+    const panel = page.locator('#myScalesModal');
+    await panel.locator('.hp-card', { hasText: 'Test Makers D Kurd' }).getByRole('button', { name: /^Duplicate/ }).click();
+    const copy = panel.locator('.hp-card', { hasText: 'D Kurd (copy)' });
+    await expect(copy).toBeVisible();
+
+    const rows = async () => {
+      const { data } = await supabaseAdmin.from('user_handpans')
+        .select('name, sort_order, is_active').eq('user_id', user.user.id).order('sort_order');
+      return data ?? [];
+    };
+
+    await copy.getByRole('button', { name: 'Move up' }).click();
+    await expect(panel.locator('.hp-card').first()).toContainText('D Kurd (copy)');
+    await expect.poll(async () => (await rows()).map(r => `${r.sort_order}:${r.name}`))
+      .toEqual(['0:Test Makers D Kurd (copy)', '1:Test Makers D Kurd']);
+
+    // The copy was saved active; using the original switches that over
+    await panel.locator('.hp-card').filter({ hasNotText: '(copy)' }).getByRole('button', { name: 'Use', exact: true }).click();
+    await expect.poll(async () => (await rows()).filter(r => r.is_active).map(r => r.name))
+      .toEqual(['Test Makers D Kurd']);
+  });
 });

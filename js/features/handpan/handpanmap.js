@@ -25,6 +25,7 @@ import { updateNoteMap, withPositions } from './note-map.js';
 import { perimeterArc, perimeterArcRadius, dragAroundPerimeter } from '../calibration/perimeter-arc.js';
 import { openHandpanShareDialog, showSharedHandpanPreview, addSharedHandpan, closeSharedHandpanPreview, rotateStyle } from './handpan-share.js';
 import { byId, targetEl, qs, qsa, closestEl, context2d } from '../../core/dom.js';
+import { listMyHandpans, insertHandpan, updateHandpan, deleteHandpan, saveHandpanOrder, setActiveHandpan } from '../../data/handpans.js';
 /** @import { UserHandpan } from '../../types/app' */
 
 // DOM Elements (previously globals)
@@ -239,13 +240,7 @@ export async function loadAllUserCustomHandpans() {
   console.log('LOADING CUSTOM HANDPANDS...');
   if (!currentUser) return;
 
-  const { data, error } = await supabase
-    .from('user_handpans')
-    .select('*')
-    .eq('user_id', currentUser.id)
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: false });
-
+  const data = await listMyHandpans().catch(e => { console.error('[Handpans] load failed', e); return null; });
   if (data) {
     customHandpansCache = data;
     console.log('Render custom handpan options:', customHandpansCache);
@@ -963,24 +958,25 @@ async function duplicateHandpan(hp) {
     return;
   }
   const scaleName = `${hp.scale_name || hp.name} (copy)`;
-  const { data, error } = await supabase.from('user_handpans').insert({
-    user_id: requireUser().id,
-    name: hp.builder ? `${hp.builder} ${scaleName}` : scaleName,
-    builder: hp.builder,
-    scale_name: scaleName,
-    top_image_url: hp.top_image_url,
-    bottom_image_url: hp.bottom_image_url,
-    image_rotation: hp.image_rotation || 0,
-    bottom_image_rotation: hp.bottom_image_rotation || 0,
-    note_map: structuredClone(hp.note_map || []),
-    sort_order: customHandpansCache.length,
-    is_active: true,
-    copied_from: { env: 'self', id: hp.id },
-  }).select().single();
-  if (error) {
+  let data;
+  try {
+    data = await insertHandpan({
+      name: hp.builder ? `${hp.builder} ${scaleName}` : scaleName,
+      builder: hp.builder,
+      scale_name: scaleName,
+      top_image_url: hp.top_image_url,
+      bottom_image_url: hp.bottom_image_url,
+      image_rotation: hp.image_rotation || 0,
+      bottom_image_rotation: hp.bottom_image_rotation || 0,
+      note_map: structuredClone(hp.note_map || []),
+      sort_order: customHandpansCache.length,
+      is_active: true,
+      copied_from: { env: 'self', id: hp.id },
+    });
+  } catch (error) {
     if (showUpgradeIfAtLimit(error)) return;
     console.error('Duplicate failed:', error);
-    await alert(`Couldn't duplicate this handpan: ${error.message}`);
+    await alert(`Couldn't duplicate this handpan: ${error instanceof Error ? error.message : error}`);
     return;
   }
   customHandpansCache = [...customHandpansCache, data];
@@ -1002,9 +998,7 @@ async function swapHandpanOrder(indexA, indexB) {
 
   // Sync DB: Update everyone's sort_order to match new index
   // This is robust against nulls/misses
-  for (let i = 0; i < newCache.length; i++) {
-    await supabase.from('user_handpans').update({ sort_order: i }).eq('id', newCache[i].id);
-  }
+  await saveHandpanOrder(newCache).catch(e => console.error('[Handpans] reorder failed', e));
   // Also refresh dropdowns in background
   renderCustomOptions();
 }
@@ -1012,9 +1006,9 @@ async function swapHandpanOrder(indexA, indexB) {
 async function deleteUserHandpan(id) {
   if (!await confirm("Are you sure you want to delete this scale? This cannot be undone.")) return;
 
-  const { error } = await supabase.from('user_handpans').delete().eq('id', id);
+  const error = await deleteHandpan(id).then(() => null, e => e);
   if (error) {
-    await alert("Error deleting: " + error.message);
+    await alert("Error deleting: " + (error instanceof Error ? error.message : error));
   } else {
     // Refresh
     await loadAllUserCustomHandpans(); // Reloads cache and selects
@@ -1788,12 +1782,7 @@ function attachCreationListeners() {
         if (topUrl) updates.top_image_url = topUrl;
         if (bottomUrl) updates.bottom_image_url = bottomUrl;
 
-        const { error: updateError } = await supabase
-          .from('user_handpans')
-          .update(updates)
-          .eq('id', editingHandpanId);
-
-        if (updateError) throw updateError;
+        await updateHandpan(editingHandpanId, updates);
 
         await alert('Handpan updated successfully!');
         // Refresh list
@@ -1809,10 +1798,7 @@ function attachCreationListeners() {
 
       } else {
         // --- INSERT ---
-        const { data: insertData, error: insertError } = await supabase
-          .from('user_handpans')
-          .insert([{
-            user_id: currentUser.id,
+        const insertData = await insertHandpan({
             name: `${builder} ${scaleName}`,
             builder: builder,
             scale_name: scaleName,
@@ -1820,11 +1806,7 @@ function attachCreationListeners() {
             bottom_image_url: bottomUrl,
             note_map: [],
             is_active: true
-          }])
-          .select()
-          .single();
-
-        if (insertError) throw insertError;
+          });
 
         closeMyScalesModal();
         startGuidedCalibration(insertData, (updatedData) => {
@@ -2177,8 +2159,7 @@ export function initHandpanMap() {
         applyCustomHandpan(customHp);
         updateGridLabels();
         if (currentUser) {
-          await supabase.from('user_handpans').update({ is_active: false }).eq('user_id', currentUser.id);
-          await supabase.from('user_handpans').update({ is_active: true }).eq('id', id);
+          await setActiveHandpan(id).catch(e => console.error('[Handpans] set active failed', e));
         }
       }
       return;

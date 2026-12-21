@@ -12,6 +12,7 @@ import { show, hide, byId, qsa, qs, targetEl, closestEl, context2d } from '../..
 import { trackPointer } from './pointer-drag.js';
 import { addHandles, dragHandle, startNoteGesture, noteSize, clampSize, RATIO_LIMITS } from './calibration-handles.js';
 import { noteLabel, stripNotes, renderStrip as drawStrip, markStripSelection, nextNoteId } from './calibration-strip.js';
+import { updateHandpan } from '../../data/handpans.js';
 
 const CAL_PITCHES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -845,8 +846,7 @@ async function saveOnce() {
   try {
     if (rotationUnsaved) {
       const rotations = photoRotations();
-      const { error } = await supabase.from('user_handpans').update(rotations).eq('id', currentHandpanId);
-      if (error) throw error;
+      await updateHandpan(currentHandpanId, rotations);
       const now = photoRotations();
       if (now.image_rotation === rotations.image_rotation && now.bottom_image_rotation === rotations.bottom_image_rotation) rotationUnsaved = false;
     }
