@@ -7,7 +7,6 @@
 // category filter are new.
 
 import { Modal } from '../../ui/modal.js';
-import { supabase } from '../../core/supabase-client.js';
 import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { fetchCourses, setActiveCourse, openSidebar } from './courses.js';
 import {
@@ -16,6 +15,7 @@ import {
 import { mountHandpanPreview } from '../handpan/handpan-pattern-preview.js';
 import { SCALES, BASE_PATH } from '../../core/config.js';
 import { qs, byId, targetEl, closestEl } from '../../core/dom.js';
+import { listMiniCourses, listEnrollments, listLessonPhrases, listSectionsOfCourses, listLessonPhrasesInSections } from '../../data/courses.js';
 
 // Hollow (stroke-only) icons for the play/stop button — deliberately not
 // filled shapes, per design direction.
@@ -51,22 +51,14 @@ export async function openPatternsModal() {
   gridEl.innerHTML = '<div class="loading-spinner">Loading patterns...</div>';
 
   try {
-    const { data: allCourses, error: cErr } = await supabase
-      .from('courses')
-      .select('id, title, description, price, is_paid, thumbnail_url, owner_id, is_published, category, tags, intended_scale, preview_lesson_id')
-      .not('progression_id', 'is', null)
-      .order('created_at', { ascending: false });
-    if (cErr) throw cErr;
+    const allCourses = await listMiniCourses();
 
     let ownedIds = new Set();
     let archivedIds = new Set();
     if (currentUser) {
-      const { data: result } = await supabase
-        .from('user_courses')
-        .select('course_id, is_archived')
-        .eq('user_id', currentUser.id);
+      const result = await listEnrollments().catch(() => []);
 
-      (result || []).forEach(r => {
+      result.forEach(r => {
         ownedIds.add(r.course_id);
         if (r.is_archived) archivedIds.add(r.course_id);
       });
@@ -108,12 +100,9 @@ async function resolvePreviewPatterns(courses) {
   }
 
   if (previewLessonIds.length > 0) {
-    const { data: lessons } = await supabase
-      .from('lessons')
-      .select('id, pattern_json')
-      .in('id', previewLessonIds);
+    const lessons = await listLessonPhrases(previewLessonIds).catch(() => []);
 
-    for (const l of (lessons || [])) {
+    for (const l of lessons) {
       const courseId = courseIdByPreviewLessonId.get(l.id);
       if (courseId && l.pattern_json) result.set(courseId, l.pattern_json);
       else if (courseId) needsFallback.push(courseId); // linked lesson vanished — fall back
@@ -134,27 +123,19 @@ async function fetchFirstLessonPatterns(courseIds) {
   const result = new Map();
   if (courseIds.length === 0) return result;
 
-  const { data: sections } = await supabase
-    .from('sections')
-    .select('id, course_id, order_index')
-    .in('course_id', courseIds)
-    .order('order_index', { ascending: true });
+  const sections = await listSectionsOfCourses(courseIds).catch(() => []);
 
   const firstSectionByCourse = new Map();
-  for (const s of (sections || [])) {
+  for (const s of sections) {
     if (!firstSectionByCourse.has(s.course_id)) firstSectionByCourse.set(s.course_id, s.id);
   }
   const sectionIds = [...firstSectionByCourse.values()];
   if (sectionIds.length === 0) return result;
 
-  const { data: lessons } = await supabase
-    .from('lessons')
-    .select('section_id, pattern_json, order_index')
-    .in('section_id', sectionIds)
-    .order('order_index', { ascending: true });
+  const lessons = await listLessonPhrasesInSections(sectionIds).catch(() => []);
 
   const firstLessonBySection = new Map();
-  for (const l of (lessons || [])) {
+  for (const l of lessons) {
     if (!firstLessonBySection.has(l.section_id)) firstLessonBySection.set(l.section_id, l.pattern_json);
   }
 

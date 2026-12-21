@@ -9,6 +9,7 @@ import { startTour, TOUR_KEY } from '../account/onboarding-tour.js';
 import { togglePracticeSidebar } from '../practice/practice.js';
 import { refreshRemindersButton } from '../account/practice-reminders.js';
 import { byId, qsa } from '../../core/dom.js';
+import { listActiveCourseIds, listCourseTitlesByIds } from '../../data/courses.js';
 
 // ── Module state ──────────────────────────────────────────────────────────────
 
@@ -123,7 +124,7 @@ export async function loadDashboard() {
 
   // Fetch all data in parallel
   const goalsVersionAtFetch = goalsSaveVersion;
-  const [assignmentRow, goalsRow, practiceRes, courseIdsRes] = await Promise.all([
+  const [assignmentRow, goalsRow, practiceRes, courseIds] = await Promise.all([
     fetchCurrentAssignment(userId),
     fetchGoals(userId),
     supabase
@@ -132,17 +133,13 @@ export async function loadDashboard() {
       .eq('user_id', userId)
       .order('sort_order', { ascending: true })
       .limit(5),
-    supabase
-      .from('user_courses')
-      .select('course_id')
-      .eq('user_id', userId)
-      .neq('is_archived', true),
+    listActiveCourseIds(userId).catch(() => []),
   ]);
 
   renderAssignment(assignmentRow);
   if (goalsVersionAtFetch === goalsSaveVersion) renderGoals(goalsRow);
   renderPractice(practiceRes.data || []);
-  await renderCourses((courseIdsRes.data || []).map(r => r.course_id));
+  await renderCourses(courseIds);
   renderDailyQuote();
 }
 
@@ -379,12 +376,9 @@ async function renderCourses(courseIds) {
     return;
   }
 
-  const { data: courses } = await supabase
-    .from('courses')
-    .select('id, title')
-    .in('id', courseIds);
+  const courses = await listCourseTitlesByIds(courseIds).catch(() => []);
 
-  if (!courses || courses.length === 0) {
+  if (courses.length === 0) {
     el.innerHTML = `<div class="dash-list-empty">No active courses.</div>`;
     return;
   }

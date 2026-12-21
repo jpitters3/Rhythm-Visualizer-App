@@ -10,6 +10,10 @@ import { escapeHtml } from '../../core/utils.js';
 import { appLinkChoices, cleanCustomLink, isPickedLink } from './app-links.js';
 import { offerCourseUpdate } from './course-updates.js';
 import { targetEl, byId, qsa, qs, closestEl } from '../../core/dom.js';
+import {
+  listCourseCategories, insertCourse, updateCourse, insertCourseSection, updateCourseSection, listCourseSectionIds,
+  deleteCourseSections, insertLesson, updateLesson, deleteLessons, listLessonIdsInSections,
+} from '../../data/courses.js';
 import './course-creator.css';
 
 // ===== STATE =====
@@ -100,8 +104,7 @@ async function loadPatternOptions() {
 async function populateCategoryDatalist() {
   const listEl = document.getElementById('courseCategoryList');
   if (!listEl) return;
-  const { data } = await supabase.from('courses').select('category').not('category', 'is', null);
-  const unique = [...new Set((data || []).map(r => r.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const unique = await listCourseCategories().catch(() => []);
   listEl.innerHTML = unique.map(c => `<option value="${escapeHtml(c)}">`).join('');
 }
 
@@ -1165,16 +1168,10 @@ async function handleCourseSave(shouldClose = true) {
 
     if (courseId) {
       // === UPDATE Metatdata ===
-      const { error: uErr } = await supabase
-        .from('courses')
-        .update({ title, description, level, category, tags, progression_id: progressionId, thumbnail_url: currentCourseData.thumbnail_url || null })
-        .eq('id', courseId);
-      if (uErr) throw uErr;
+await updateCourse(courseId, { title, description, level, category, tags, progression_id: progressionId, thumbnail_url: currentCourseData.thumbnail_url || null });
     } else {
       // === CREATE New Course ===
-      const { data: newCourse, error: cErr } = await supabase
-        .from('courses')
-        .insert([{
+      const newCourse = await insertCourse({
           title,
           description,
           level,
@@ -1182,11 +1179,8 @@ async function handleCourseSave(shouldClose = true) {
           tags,
           progression_id: progressionId,
           thumbnail_url: currentCourseData.thumbnail_url || null,
-          owner_id: currentUser.id,
           is_published: false // Explicitly draft
-        }])
-        .select().single();
-      if (cErr) throw cErr;
+        });
       courseId = newCourse.id;
       // Update local ref
       currentCourseData.id = courseId;
@@ -1203,27 +1197,15 @@ async function handleCourseSave(shouldClose = true) {
 
       if (sId) {
         // Update Existing Section
-        const { error: sUpdErr } = await supabase
-          .from('sections')
-          .update({
-            title: sData.title,
-            order_index: sIdx,
-            is_published: sData.is_published
-          })
-          .eq('id', sId);
-        if (sUpdErr) throw sUpdErr;
+        await updateCourseSection(sId, { title: sData.title, order_index: sIdx, is_published: sData.is_published });
       } else {
         // Insert New Section
-        const { data: newSec, error: sInsErr } = await supabase
-          .from('sections')
-          .insert([{
-            course_id: courseId,
-            title: sData.title,
-            order_index: sIdx,
-            is_published: sData.is_published ?? false
-          }])
-          .select().single();
-        if (sInsErr) throw sInsErr;
+        const newSec = await insertCourseSection({
+          course_id: courseId,
+          title: sData.title,
+          order_index: sIdx,
+          is_published: sData.is_published ?? false
+        });
         sId = newSec.id;
         sData.id = sId; // Update local state
       }
@@ -1246,18 +1228,10 @@ async function handleCourseSave(shouldClose = true) {
 
         if (lId) {
           // Update Existing Lesson
-          const { error: lUpdErr } = await supabase
-            .from('lessons')
-            .update(lPayload)
-            .eq('id', lId);
-          if (lUpdErr) throw lUpdErr;
+          await updateLesson(lId, lPayload);
         } else {
           // Insert New Lesson
-          const { data: newLes, error: lInsErr } = await supabase
-            .from('lessons')
-            .insert([lPayload])
-            .select().single();
-          if (lInsErr) throw lInsErr;
+          const newLes = await insertLesson(lPayload);
           lId = newLes.id;
           lData.id = lId; // Update local state
         }
@@ -1270,39 +1244,20 @@ async function handleCourseSave(shouldClose = true) {
 
     // A. Delete Removed Lessons (from kept sections)
     if (keptSectionIds.length > 0) {
-      const { data: existingLessons } = await supabase
-        .from('lessons')
-        .select('id')
-        .in('section_id', keptSectionIds);
-
-      if (existingLessons) {
-        const toDeleteIds = existingLessons
-          .map(l => l.id)
-          .filter(id => !keptLessonIds.includes(id));
-
-        if (toDeleteIds.length > 0) {
-          console.log("Deleting orphaned lessons:", toDeleteIds);
-          await supabase.from('lessons').delete().in('id', toDeleteIds);
-        }
+      const existingLessonIds = await listLessonIdsInSections(keptSectionIds).catch(() => []);
+      const toDeleteIds = existingLessonIds.filter(id => !keptLessonIds.includes(id));
+      if (toDeleteIds.length > 0) {
+        console.log("Deleting orphaned lessons:", toDeleteIds);
+        await deleteLessons(toDeleteIds).catch(e => console.error('[CourseCreator] prune lessons', e));
       }
     }
 
     // B. Delete Removed Sections
-    const { data: existingSections } = await supabase
-      .from('sections')
-      .select('id')
-      .eq('course_id', courseId);
-
-    if (existingSections) {
-      const secToDelete = existingSections
-        .map(s => s.id)
-        .filter(id => !keptSectionIds.includes(id));
-
-      if (secToDelete.length > 0) {
-        console.log("Deleting orphaned sections:", secToDelete);
-        await supabase.from('lessons').delete().in('section_id', secToDelete);
-        await supabase.from('sections').delete().in('id', secToDelete);
-      }
+    const existingSectionIds = await listCourseSectionIds(courseId).catch(() => []);
+    const secToDelete = existingSectionIds.filter(id => !keptSectionIds.includes(id));
+    if (secToDelete.length > 0) {
+      console.log("Deleting orphaned sections:", secToDelete);
+      await deleteCourseSections(secToDelete).catch(e => console.error('[CourseCreator] prune sections', e));
     }
 
     console.log("Save successful!");

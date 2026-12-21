@@ -16,6 +16,7 @@ import { makeSortableGroup } from '../../ui/sortable.js';
 import { show, hide, setVisible, qsa, byId } from '../../core/dom.js';
 import { listPhrasesWithData } from '../../data/phrases.js';
 import { listCompositionTitles, listSectionSummaries } from '../../data/compositions.js';
+import { listCourseTitles } from '../../data/courses.js';
 /** @import { Assignment, AssignmentItemDraft } from '../../types/app' */
 /** @import { Tables } from '../../types/database' */
 
@@ -433,11 +434,7 @@ async function deleteFolder(id) {
 }
 
 async function loadCourses() {
-  const { data } = await supabase
-    .from('courses')
-    .select('id, title')
-    .order('title');
-  coursesList = data || [];
+  coursesList = await listCourseTitles().catch(() => []);
   populateCourseSelect();
 }
 

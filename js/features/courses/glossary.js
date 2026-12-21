@@ -3,6 +3,7 @@ import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { targetEl, qsa, byId } from '../../core/dom.js';
+import { listPublishedCourseTitles, listPublishedCoursesByIds } from '../../data/courses.js';
 
 let glossaryTerms = [];
 let availableCourses = [];
@@ -223,16 +224,10 @@ function setupAdminEventListeners() {
 
 async function loadCoursesForSelector() {
   if (availableCourses.length === 0) {
-    const { data: courses, error } = await supabase
-      .from('courses')
-      .select('id, title')
-      .eq('is_published', true)
-      .order('title', { ascending: true });
-
-    if (error) {
+    availableCourses = await listPublishedCourseTitles().catch(error => {
       console.error("Error fetching courses for glossary:", error);
-    }
-    availableCourses = courses || [];
+      return [];
+    });
   }
 
   courseSelector.innerHTML = '';
@@ -491,13 +486,9 @@ export async function openGlossaryTerm(slug) {
     gvRelatedCoursesList.innerHTML = '<div style="opacity: 0.7; font-size: 14px;">Loading related courses...</div>';
 
     // Fetch specific courses
-    const { data: courses } = await supabase
-      .from('courses')
-      .select(`id, title, description`)
-      .in('id', termObj.related_course_ids)
-      .eq('is_published', true);
+    const courses = await listPublishedCoursesByIds(termObj.related_course_ids).catch(() => []);
 
-    if (courses && courses.length > 0) {
+    if (courses.length > 0) {
       gvRelatedCoursesList.innerHTML = '';
       courses.forEach(course => {
         const card = document.createElement('div');

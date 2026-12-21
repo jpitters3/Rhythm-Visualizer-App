@@ -1,11 +1,11 @@
 import { alert, confirm } from '../../ui/alert.js';
 import { Modal } from '../../ui/modal.js';
-import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { currentUser, isAdminUser, requireUser } from '../../core/state.js';
 import { fetchCourses, setActiveCourse, openSidebar } from './courses.js';
 import { openAuthModal } from '../../core/auth.js';
 import { targetEl, closestEl, byId } from '../../core/dom.js';
+import { listMarketplaceCourses, listEnrollments, setCoursePublished, deleteCourse as deleteCourseRow, setEnrollmentArchived, enroll } from '../../data/courses.js';
 
 /** @type {HTMLElement} */
 let marketplaceModal;
@@ -86,28 +86,17 @@ export async function openMarketplace({ search } = {}) {
 
   try {
     // 1. Fetch ALL courses
-    const { data: allCourses, error: cErr } = await supabase
-      .from('courses')
-      .select('id, title, description, price, is_paid, thumbnail_url, owner_id, is_published')
-      .order('created_at', { ascending: false });
-
-    if (cErr) throw cErr;
+    const allCourses = await listMarketplaceCourses();
 
     // 2. Fetch User's Owned Courses (with archive status)
     let ownedIds = new Set();
     let archivedIds = new Set();
     if (currentUser) {
-      const { data: result, error: uErr } = await supabase
-        .from('user_courses')
-        .select('course_id, is_archived')
-        .eq('user_id', currentUser.id);
-
-      if (!uErr && result) {
-        result.forEach(r => {
-          ownedIds.add(r.course_id);
-          if (r.is_archived) archivedIds.add(r.course_id);
-        });
-      }
+      const result = await listEnrollments().catch(() => []);
+      result.forEach(r => {
+        ownedIds.add(r.course_id);
+        if (r.is_archived) archivedIds.add(r.course_id);
+      });
 
       // Also owner owns their own courses
       allCourses.forEach(c => {
@@ -233,21 +222,7 @@ export async function togglePublish(courseId, currentStatus) {
   if (!await confirm(`ADMIN: Are you sure you want to ${action} this course?`)) return;
 
   try {
-    const { error: cErr } = await supabase
-      .from('courses')
-      .update({ is_published: newStatus })
-      .eq('id', courseId);
-
-    if (cErr) throw cErr;
-
-    if (newStatus === true) {
-      const { error: sErr } = await supabase
-        .from('sections')
-        .update({ is_published: true })
-        .eq('course_id', courseId);
-
-      if (sErr) throw sErr;
-    }
+    await setCoursePublished(courseId, newStatus);
 
     Bus.emit(BUS_EVENT.COURSE_DATA_CHANGED);
     openMarketplace();
@@ -261,12 +236,7 @@ export async function deleteCourse(courseId) {
   if (!await confirm("ADMIN: Are you sure you want to delete this course? This action cannot be undone.")) return;
 
   try {
-    const { error } = await supabase
-      .from('courses')
-      .delete()
-      .eq('id', courseId);
-
-    if (error) throw error;
+    await deleteCourseRow(courseId);
 
     Bus.emit(BUS_EVENT.COURSE_DATA_CHANGED);
     await alert("Course deleted successfully.");
@@ -281,10 +251,7 @@ export async function deleteCourse(courseId) {
 export async function archiveCourse(courseId) {
   if (!currentUser) return;
   try {
-    const { error } = await supabase
-      .from('user_courses')
-      .upsert({ user_id: currentUser.id, course_id: courseId, is_archived: true }, { onConflict: 'user_id,course_id' });
-    if (error) throw error;
+    await setEnrollmentArchived(courseId, true);
     Bus.emit(BUS_EVENT.COURSE_DATA_CHANGED);
     openMarketplace(); // Refresh to show Activate button
   } catch (err) {
@@ -296,10 +263,7 @@ export async function archiveCourse(courseId) {
 export async function activateCourse(courseId) {
   if (!currentUser) return;
   try {
-    const { error } = await supabase
-      .from('user_courses')
-      .upsert({ user_id: currentUser.id, course_id: courseId, is_archived: false }, { onConflict: 'user_id,course_id' });
-    if (error) throw error;
+    await setEnrollmentArchived(courseId, false);
     await alert("Course activated! Let's start learning.");
     closeMarketplace();
     await fetchCourses();
@@ -331,10 +295,7 @@ export async function unlockCourse(courseId, isPaid, btn) {
   }
 
   try {
-    const { error } = await supabase
-      .from('user_courses')
-      .insert([{ user_id: currentUser.id, course_id: courseId }]);
-    if (error) throw error;
+    await enroll(courseId);
     await alert("Course activated! Let's start learning.");
     closeMarketplace();
     await fetchCourses();

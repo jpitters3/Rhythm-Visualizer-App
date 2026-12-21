@@ -74,7 +74,7 @@
   "js/features/compose/composition-manager.js": 9,
   "js/features/composer/song-composer.js": 166,
   "js/features/courses/app-links.js": 1,
-  "js/features/courses/course-copier.js": 57,
+  "js/features/courses/course-copier.js": 53,
   "js/features/courses/course-creator.js": 118,
   "js/features/courses/course-links.js": 3,
   "js/features/courses/course-marketplace.js": 26,

@@ -21,6 +21,7 @@ import { getLessonOverride, applyLessonOverride, captureLessonBaseline, guardBef
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
 /** @import { PlayerCourse, PlayerSection, CourseLesson } from '../../types/app' */
 import { qsa, byId, targetEl, closestEl } from '../../core/dom.js';
+import { listCoursesWithContent, listEnrollments, listCompletedLessonIds, setLessonComplete, updateLesson } from '../../data/courses.js';
 
 // ===== SIDEBAR LOGIC (OWNED COURSES) =====
 
@@ -62,30 +63,17 @@ export async function fetchCourses() {
     activeCourseId = currentProfile?.current_course_id;
 
     // 2. Fetch User's Enrolled Courses AND Completed Lessons
-    const [enrollRes, progressRes] = await Promise.all([
-      supabase.from('user_courses').select('course_id, is_archived').eq('user_id', requireUser().id),
-      supabase.from('user_lesson_progress').select('lesson_id').eq('user_id', requireUser().id)
+    const [enrollments, completed] = await Promise.all([
+      listEnrollments().catch(() => []),
+      listCompletedLessonIds().catch(() => []),
     ]);
 
-    const enrolledIds = new Set(enrollRes.data?.filter(e => !e.is_archived).map(e => e.course_id) || []);
-    const archivedIds = new Set(enrollRes.data?.filter(e => e.is_archived).map(e => e.course_id) || []);
-    completedLessonIds = new Set(progressRes.data?.map(p => p.lesson_id) || []);
+    const enrolledIds = new Set(enrollments.filter(e => !e.is_archived).map(e => e.course_id));
+    const archivedIds = new Set(enrollments.filter(e => e.is_archived).map(e => e.course_id));
+    completedLessonIds = new Set(completed);
 
     // 3. Fetch ALL courses (we filter in memory or complicated query)
-    const { data: allCoursesData, error } = await supabase
-      .from('courses')
-      .select(`
-        id, title, description, owner_id, is_published, thumbnail_url,
-        sections (
-          id, title, order_index, is_published,
-          lessons (
-            id, title, description, video_url, pattern_json, pattern_name, app_link, order_index, section_id
-          )
-        )
-      `)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const allCoursesData = await listCoursesWithContent();
 
     // Filter: User Owns (Creator) OR User Enrolled
     // AND: Must be Published, UNLESS User is Owner+Admin
@@ -846,30 +834,19 @@ export async function toggleLessonCompletion(lessonId) {
 
   const isComplete = completedLessonIds.has(lessonId);
 
-  if (isComplete) {
-    const { error } = await supabase
-      .from('user_lesson_progress')
-      .delete()
-      .eq('lesson_id', lessonId)
-      .eq('user_id', currentUser.id);
+  const saved = await setLessonComplete(lessonId, !isComplete).then(() => true, () => false);
+  if (saved && isComplete) {
+    completedLessonIds.delete(lessonId);
+  } else if (saved) {
+    completedLessonIds.add(lessonId);
 
-    if (!error) completedLessonIds.delete(lessonId);
-  } else {
-    const { error } = await supabase
-      .from('user_lesson_progress')
-      .insert({ user_id: currentUser.id, lesson_id: lessonId });
-
-    if (!error) {
-      completedLessonIds.add(lessonId);
-
-      // Check for Course Completion
-      const course = allCourses.find(c => c.sections.some(s => s.lessons.some(l => l.id === lessonId)));
-      if (course) {
-        const courseLessonIds = course.sections.flatMap(s => s.lessons).map(l => l.id);
-        const allComplete = courseLessonIds.every(id => completedLessonIds.has(id));
-        if (allComplete) {
-          triggerCourseCompletionCelebration(course.title);
-        }
+    // Check for Course Completion
+    const course = allCourses.find(c => c.sections.some(s => s.lessons.some(l => l.id === lessonId)));
+    if (course) {
+      const courseLessonIds = course.sections.flatMap(s => s.lessons).map(l => l.id);
+      const allComplete = courseLessonIds.every(id => completedLessonIds.has(id));
+      if (allComplete) {
+        triggerCourseCompletionCelebration(course.title);
       }
     }
   }
@@ -949,10 +926,10 @@ export async function saveLessonDescription(lessonId) {
   const editArea = byId('editLessonDescription', HTMLTextAreaElement);
   if (!lesson || !editArea) return;
   const description = editArea.value;
-  const { error } = await supabase.from('lessons').update({ description }).eq('id', lessonId);
-  if (error) {
+  try { await updateLesson(lessonId, { description }); }
+  catch (error) {
     console.error('Failed to update lesson description:', error);
-    await alert('Error updating description: ' + error.message);
+    await alert('Error updating description: ' + (error instanceof Error ? error.message : String(error)));
     return;
   }
   lesson.description = description;
@@ -982,11 +959,7 @@ export async function updateLessonPhrase(lessonId) {
     await dbSavePattern(trimmedName, pattern_json);
     await refreshPatternSelect();
 
-    const { error } = await supabase
-      .from('lessons')
-      .update({ pattern_json, pattern_name: trimmedName })
-      .eq('id', lessonId);
-    if (error) throw error;
+    await updateLesson(lessonId, { pattern_json, pattern_name: trimmedName });
 
     lesson.pattern_json = pattern_json;
     lesson.pattern_name = trimmedName;

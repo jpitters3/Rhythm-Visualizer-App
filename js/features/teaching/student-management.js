@@ -16,6 +16,7 @@ import { escapeHtml } from '../../core/utils.js';
 import { openAuthModal } from '../../core/auth.js';
 import { viewStudentDashboard } from '../dashboard/dashboard.js';
 import { qsa, byId, qs } from '../../core/dom.js';
+import { listMyCourseTitles, listStudentProgress } from '../../data/courses.js';
 
 const APP_URL = 'https://panafide.com';
 
@@ -340,12 +341,8 @@ function renderList(sessionsByStudent = new Map()) {
 async function loadInviteCourses(body) {
   const listEl = body.querySelector('#stmgmtInviteCoursesList');
   if (!listEl) return;
-  const { data, error } = await supabase
-    .from('courses')
-    .select('id, title')
-    .eq('owner_id', requireUser().id)
-    .order('title');
-  if (error || !data?.length) {
+  const data = await listMyCourseTitles().catch(() => []);
+  if (!data.length) {
     listEl.innerHTML = '<span class="stmgmt-invite-courses-empty">No courses yet.</span>';
     return;
   }
@@ -588,22 +585,7 @@ async function removeStudent(studentId, studentName) {
 async function loadAndRenderDetail(studentId) {
   const content = byId('stmgmtDetailContent');
   try {
-    const { data, error } = await supabase
-      .from('user_lesson_progress')
-      .select(`
-        lesson_id,
-        completed_at,
-        lessons (
-          id, title, order_index,
-          sections (
-            id, title, order_index,
-            courses ( id, title )
-          )
-        )
-      `)
-      .eq('user_id', studentId);
-
-    if (error) throw error;
+    const data = await listStudentProgress(studentId);
 
     if (!data || data.length === 0) {
       content.innerHTML = '<div class="stmgmt-empty">No lessons completed yet.</div>';

@@ -4,11 +4,11 @@
  * Lives in the Copy sections tab of Manage courses (js/features/courses/manage-courses.js).
  */
 
-import { supabase } from '../../core/supabase-client.js';
 import { openCourseEditor } from './course-editor-entry.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { alert } from '../../ui/alert.js';
 import { targetEl, byId, qs } from '../../core/dom.js';
+import { listCourseOutlines, insertCourseSection, insertLessons, saveCourseSectionOrder } from '../../data/courses.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let allAdminCourses = [];   // Full course list (admin sees everything)
@@ -63,19 +63,7 @@ export async function openCourseCopier() {
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 async function fetchAllCourses() {
-  const { data, error } = await supabase
-    .from('courses')
-    .select(`
-      id, title,
-      sections (
-        id, title, order_index, is_published,
-        lessons ( id, title, order_index, description, video_url, pattern_json, pattern_name, app_link, section_id )
-      )
-    `)
-    .order('title', { ascending: true });
-
-  if (error) { console.error('[CourseCopier] fetch error', error); return []; }
-  return data || [];
+  return listCourseOutlines().catch(error => { console.error('[CourseCopier] fetch error', error); return []; });
 }
 
 /** Returns true if a course matches the search query anywhere in its titles. */
@@ -395,18 +383,12 @@ async function copySection(srcSection, targetSide, targetSIdx) {
     const insertAt = Math.min(targetSIdx + 1, targetSections.length);
 
     // 2. Insert new section row
-    const { data: newSection, error: secErr } = await supabase
-      .from('sections')
-      .insert([{
-        course_id: targetCourseId,
-        title: srcSection.title,
-        is_published: srcSection.is_published,
-        order_index: insertAt,
-      }])
-      .select()
-      .single();
-
-    if (secErr) throw secErr;
+    const newSection = await insertCourseSection({
+      course_id: targetCourseId,
+      title: srcSection.title,
+      is_published: srcSection.is_published,
+      order_index: insertAt,
+    });
 
     // 3. Insert lessons in order
     const lessonsToInsert = (srcSection.lessons || []).map((l, lIdx) => ({
@@ -420,15 +402,7 @@ async function copySection(srcSection, targetSide, targetSIdx) {
       order_index: lIdx,
     }));
 
-    let insertedLessons = [];
-    if (lessonsToInsert.length > 0) {
-      const { data: newLessons, error: lesErr } = await supabase
-        .from('lessons')
-        .insert(lessonsToInsert)
-        .select();
-      if (lesErr) throw lesErr;
-      insertedLessons = newLessons || [];
-    }
+    const insertedLessons = await insertLessons(lessonsToInsert);
 
     // 4. Merge into local state
     const newSectionLocal = {
@@ -456,11 +430,7 @@ async function copySection(srcSection, targetSide, targetSIdx) {
  * @param {string} side
  */
 async function autoSaveOrder(side) {
-  const sections = state[side].sections;
-  const updates = sections.map((s, idx) =>
-    supabase.from('sections').update({ order_index: idx }).eq('id', s.id)
-  );
-  await Promise.all(updates);
+  await saveCourseSectionOrder(state[side].sections).catch(e => console.error('[CourseCopier] order', e));
 }
 
 /** Full save: rewrite order_index for both sides. */

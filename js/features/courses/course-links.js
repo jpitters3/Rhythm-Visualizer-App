@@ -1,13 +1,14 @@
 // Direct course links: ?course=<slug> opens the course, and ?course=<slug>&edit=1
 // opens it in the Course Creator (admins). The slug is the title, hyphenated.
 
-import { supabase, SUPABASE_URL } from '../../core/supabase-client.js';
+import { SUPABASE_URL } from '../../core/supabase-client.js';
 import { currentUser, isAdminUser, userId } from '../../core/state.js';
 import { onChange } from '../../core/stores.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { navigate } from '../../core/router.js';
 import { alert } from '../../ui/alert.js';
 import { openCourseEditor } from './course-editor-entry.js';
+import { listCoursesForLinks, loadCourseForEditing, isEnrolled, isCourseOwner } from '../../data/courses.js';
 
 export const PRODUCTION_APP_URL = 'https://panafide.com';
 const PRODUCTION_PROJECT = 'ycdlqkaymkgpbpgtqubs';
@@ -43,34 +44,18 @@ function clearParams() {
 // Published first, then newest, when two titles share a slug.
 /** @param {string} slug */
 async function findCourse(slug) {
-  const { data, error } = await supabase
-    .from('courses')
-    .select('id, title, is_published, created_at')
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  const matches = (data || []).filter(c => courseSlug(c.title) === slug);
+  const matches = (await listCoursesForLinks()).filter(c => courseSlug(c.title) === slug);
   return matches.find(c => c.is_published) ?? matches[0] ?? null;
 }
 
 /** @param {string} courseId */
 async function openForEditing(courseId) {
-  const { data: course, error } = await supabase
-    .from('courses')
-    .select('*, sections(*, lessons(*))')
-    .eq('id', courseId)
-    .single();
-  if (error) throw error;
-  await openCourseEditor(course);
+  await openCourseEditor(await loadCourseForEditing(courseId));
 }
 
 async function openForLearning(course) {
-  const { data: enrolled } = currentUser
-    ? await supabase.from('user_courses').select('course_id')
-      .eq('user_id', currentUser.id).eq('course_id', course.id).eq('is_archived', false).maybeSingle()
-    : { data: null };
-  const { data: owned } = currentUser
-    ? await supabase.from('courses').select('id').eq('id', course.id).eq('owner_id', currentUser.id).maybeSingle()
-    : { data: null };
+  const enrolled = currentUser ? await isEnrolled(course.id).catch(() => false) : false;
+  const owned = currentUser ? await isCourseOwner(course.id).catch(() => false) : false;
 
   if (enrolled || owned) {
     navigate('studio');

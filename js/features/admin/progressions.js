@@ -15,6 +15,7 @@ import { listPhraseNames, loadPhrase } from '../../data/phrases.js';
 import { SCALES } from '../../core/config.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { qs, targetEl, byId } from '../../core/dom.js';
+import { listCourseIdsForProgression, listSectionsOfCourses, findLessonsByPhrase, insertCourse, updateCourse, insertCourseSection, insertLesson } from '../../data/courses.js';
 import './progressions.css';
 
 let progressionsModal = null;
@@ -268,30 +269,20 @@ function togglePhrase(name) {
 async function syncPreviewLessonForLinkedCourses(progressionId, previewPhraseName) {
   if (!previewPhraseName) return;
 
-  const { data: linkedCourses } = await supabase
-    .from('courses')
-    .select('id')
-    .eq('progression_id', progressionId);
-  if (!linkedCourses || linkedCourses.length === 0) return;
+  const linkedCourseIds = await listCourseIdsForProgression(progressionId).catch(() => []);
+  if (linkedCourseIds.length === 0) return;
 
-  const { data: sections } = await supabase
-    .from('sections')
-    .select('id, course_id')
-    .in('course_id', linkedCourses.map(c => c.id));
-  if (!sections || sections.length === 0) return;
+  const sections = await listSectionsOfCourses(linkedCourseIds).catch(() => []);
+  if (sections.length === 0) return;
 
-  const { data: matchingLessons } = await supabase
-    .from('lessons')
-    .select('id, section_id')
-    .eq('pattern_name', previewPhraseName)
-    .in('section_id', sections.map(s => s.id));
-  if (!matchingLessons || matchingLessons.length === 0) return;
+  const matchingLessons = await findLessonsByPhrase(previewPhraseName, sections.map(s => s.id)).catch(() => []);
+  if (matchingLessons.length === 0) return;
 
   const sectionToCourse = new Map(sections.map(s => [s.id, s.course_id]));
   for (const lesson of matchingLessons) {
     const courseId = sectionToCourse.get(lesson.section_id);
     if (!courseId) continue;
-    await supabase.from('courses').update({ preview_lesson_id: lesson.id }).eq('id', courseId);
+    await updateCourse(courseId, { preview_lesson_id: lesson.id }).catch(e => console.error('[Progressions] preview lesson', e));
   }
 }
 
@@ -390,27 +381,18 @@ async function generateMiniCourse() {
   statusEl.textContent = 'Generating…';
 
   try {
-    const { data: course, error: cErr } = await supabase
-      .from('courses')
-      .insert([{
+    const course = await insertCourse({
         title: name,
         description: `Generated from progression "${name}"`,
-        owner_id: requireUser().id,
         is_published: false,
         progression_id: editingProgressionId,
         level,
         intended_scale: intendedScale,
         category,
         tags,
-      }])
-      .select().single();
-    if (cErr) throw cErr;
+      });
 
-    const { data: section, error: sErr } = await supabase
-      .from('sections')
-      .insert([{ course_id: course.id, title: name, order_index: 0, is_published: false }])
-      .select().single();
-    if (sErr) throw sErr;
+    const section = await insertCourseSection({ course_id: course.id, title: name, order_index: 0, is_published: false });
 
     let previewLessonId = null;
 
@@ -418,7 +400,7 @@ async function generateMiniCourse() {
       const phraseName = selectedPhraseNames[i];
       const patternData = await loadPhrase(phraseName);
 
-      const { data: lesson, error: lErr } = await supabase.from('lessons').insert([{
+      const lesson = await insertLesson({
         section_id: section.id,
         title: phraseName,
         description: '',
@@ -426,18 +408,13 @@ async function generateMiniCourse() {
         pattern_json: patternData,
         pattern_name: phraseName,
         order_index: i,
-      }]).select().single();
-      if (lErr) throw lErr;
+      });
 
       if (phraseName === previewPhrase) previewLessonId = lesson.id;
     }
 
     if (previewLessonId) {
-      const { error: pvErr } = await supabase
-        .from('courses')
-        .update({ preview_lesson_id: previewLessonId })
-        .eq('id', course.id);
-      if (pvErr) throw pvErr;
+      await updateCourse(course.id, { preview_lesson_id: previewLessonId });
     }
 
     Bus.emit(BUS_EVENT.COURSE_DATA_CHANGED);

@@ -15,6 +15,7 @@ import { openCourseEditor } from './course-editor-entry.js';
 import { openCourseCopier } from './course-copier.js';
 import { courseLink, courseSlug, isProduction, productionEditLink, PRODUCTION_APP_URL } from './course-links.js';
 import { qsa, qs } from '../../core/dom.js';
+import { listCourseSizes, loadCourseForEditing } from '../../data/courses.js';
 import './manage-courses.css';
 
 const ROUTE = 'manage-courses';
@@ -103,10 +104,7 @@ async function load() {
 
 // On production there's no other side to compare with: list what's here.
 async function loadLocal() {
-  const { data, error: dbError } = await supabase
-    .from('courses').select('id, title, is_published, sections(id, lessons(id))').order('title');
-  if (dbError) throw dbError;
-  return data.map(c => ({
+  return (await listCourseSizes()).map(c => ({
     id: c.id,
     title: c.title,
     slug: courseSlug(c.title),
@@ -373,9 +371,9 @@ async function deleteCourses(ids) {
 }
 
 async function edit(course) {
-  const { data, error: dbError } = await supabase
-    .from('courses').select('*, sections(*, lessons(*))').eq('id', course.id).single();
-  if (dbError) { await alert(`Couldn’t open the course: ${dbError.message}`); return; }
+  let data;
+  try { data = await loadCourseForEditing(course.id); }
+  catch (err) { await alert(`Couldn’t open the course: ${err instanceof Error ? err.message : err}`); return; }
   openCourseEditor(data);
 }
 

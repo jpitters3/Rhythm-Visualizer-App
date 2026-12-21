@@ -1,7 +1,8 @@
 import globals from 'globals';
 
 // Tables whose queries all live in js/data/; add each one as it moves there
-const DATA_TABLES = ['patterns', 'pattern_versions', 'compositions', 'composition_sections'];
+const DATA_TABLES = ['patterns', 'pattern_versions', 'compositions', 'composition_sections',
+  'courses', 'sections', 'lessons', 'user_courses', 'user_lesson_progress'];
 
 export default [
   {
