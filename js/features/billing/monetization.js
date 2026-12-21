@@ -3,7 +3,7 @@ import { currentUser } from '../../core/state.js';
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentProfile } from '../../core/profile.js';
+import { profile } from '../../core/profile.js';
 import { activeTierRank, requiredTier } from '../../core/gated-feature.js';
 import { show, hide, byId } from '../../core/dom.js';
 import { initPlans } from './plans.js';
@@ -41,11 +41,9 @@ export function initMonetization() {
     });
 
     Bus.on(BUS_EVENT.SHOW_CONGRATS_MODAL, openCongratsModal);
-    Bus.on(BUS_EVENT.PROFILE_LOADED, (e) => showProgramWelcome(e.detail?.profile));
-    showProgramWelcome(currentProfile); // the profile can load before this init runs
-    Bus.on(BUS_EVENT.PROFILE_LOADED, updatePlusBadge);
+    profile.subscribe(showProgramWelcome);
+    profile.subscribe(() => updatePlusBadge());
     Bus.on(BUS_EVENT.AUTH_LOGOUT, () => updatePlusBadge({ signedOut: true }));
-    updatePlusBadge();
 
     closeUpgradeBtn?.addEventListener('click', closeUpgradeModal);
     closeCongratsBtn?.addEventListener('click', closeCongratsModal);

@@ -13,7 +13,8 @@ import {
   getPhraseNameOverride,
 } from './pattern-crud.js';
 import { getOpenPhraseName } from './open-phrase.js';
-import { currentProfile, updateAutoSavePref } from '../core/profile.js';
+import { currentProfile, updateAutoSavePref, profile } from '../core/profile.js';
+import { onChange } from '../core/stores.js';
 import { getCurrentRoute } from '../core/router.js';
 
 const IDLE_MS = 2000;
@@ -105,7 +106,7 @@ export function initAutoSave() {
     }
   });
   // The saved setting arrives with the profile; refresh the save UI to match
-  Bus.on(BUS_EVENT.PROFILE_LOADED, () => Bus.emit(BUS_EVENT.AUTOSAVE_TOGGLED, { on: isAutoSaveOn() }));
+  onChange(profile, () => Bus.emit(BUS_EVENT.AUTOSAVE_TOGGLED, { on: isAutoSaveOn() }));
   // Leaving the tab or the Studio: save now rather than lose the last edits
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushAutoSave();

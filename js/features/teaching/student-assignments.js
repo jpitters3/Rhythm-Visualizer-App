@@ -5,7 +5,7 @@
  */
 
 import { currentUser, requireUser } from '../../core/state.js';
-import { currentProfile } from '../../core/profile.js';
+import { currentProfile, profile } from '../../core/profile.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Modal } from '../../ui/modal.js';
 import { alert, confirm } from '../../ui/alert.js';
@@ -65,12 +65,9 @@ export function initStudentAssignments() {
   itemsList?.addEventListener('change', handleItemsChange);
   itemsList?.addEventListener('input', handleItemsChange);
 
-  Bus.on(BUS_EVENT.PROFILE_LOADED, () => {
-    if (currentProfile?.role === 'student') {
-      showStudentButton();
-    } else {
-      hideStudentButton();
-    }
+  profile.subscribe(p => {
+    if (p?.role === 'student') showStudentButton();
+    else hideStudentButton();
   });
 
   Bus.on(BUS_EVENT.AUTH_LOGOUT, () => {
@@ -83,10 +80,6 @@ export function initStudentAssignments() {
     if (currentProfile?.role === 'student') openStudentAssignments();
   });
 
-  // AUTH_LOGIN may have already fired before this module initialized
-  if (currentProfile?.role === 'student') {
-    showStudentButton();
-  }
 }
 
 export function openStudentAssignments() {

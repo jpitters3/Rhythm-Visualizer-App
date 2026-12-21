@@ -116,7 +116,6 @@ export interface BusEvents {
   'playback:stop': undefined;
   'pattern:refresh-needed': undefined;
   'profile:load-needed': undefined;
-  'profile:loaded': { profile: Profile | null };
   'coaching:evaluate': any; // listened for, never emitted
   'transcription:set-accent-sensitivity': { threshold: number };
   'transcription:note-detected': { label: string; step: number; time: number };

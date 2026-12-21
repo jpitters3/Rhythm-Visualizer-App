@@ -2,7 +2,8 @@
 import { Modal } from '../../ui/modal.js';
 import { supabase } from '../../core/supabase-client.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
+import { currentProfile, loadCurrentProfile, profile } from '../../core/profile.js';
+import { onChange } from '../../core/stores.js';
 import { alert } from '../../ui/alert.js';
 import { showToast } from '../../ui/toast.js';
 import { qsa, byId } from '../../core/dom.js';
@@ -37,8 +38,7 @@ export function initManageSubscription() {
     btn.addEventListener('click', () => selectPauseMonths(Number(btn.dataset.pauseMonths))));
 
   Bus.on(BUS_EVENT.SHOW_MANAGE_SUBSCRIPTION, openManageSubscription);
-  Bus.on(BUS_EVENT.PROFILE_LOADED, (e) => updateMenuButton(e.detail?.profile));
-  updateMenuButton(currentProfile);
+  profile.subscribe(updateMenuButton);
 
   handleStripeReturn();
 }
@@ -169,7 +169,6 @@ async function handleStripeReturn() {
 
 function profileLoaded() {
   return new Promise(resolve => {
-    const done = () => { Bus.off(BUS_EVENT.PROFILE_LOADED, done); resolve(); };
-    Bus.on(BUS_EVENT.PROFILE_LOADED, done);
+    const stop = onChange(profile, () => { stop(); resolve(); });
   });
 }

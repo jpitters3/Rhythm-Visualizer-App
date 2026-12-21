@@ -12,7 +12,6 @@ export const BUS_EVENT = /** @type {const} */ ({
   PLAYBACK_STOP: 'playback:stop',
   PATTERN_REFRESH_NEEDED: 'pattern:refresh-needed',
   PROFILE_LOAD_NEEDED: 'profile:load-needed',
-  PROFILE_LOADED: 'profile:loaded',
   COACHING_EVALUATE: 'coaching:evaluate',
   SET_ACCENT_SENSITIVITY: 'transcription:set-accent-sensitivity',
   NOTE_DETECTED: 'transcription:note-detected',

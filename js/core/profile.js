@@ -1,3 +1,4 @@
+import { writable } from 'svelte/store';
 import { currentUser, requireUser } from './state.js';
 import { Modal } from '../ui/modal.js';
 import { supabase } from './supabase-client.js';
@@ -12,6 +13,8 @@ import { byId } from './dom.js';
 
 /** @type {import('../types/app').Profile | null} */
 export let currentProfile = null;
+/** The signed-in user's profile, set each time it loads (null signed out) */
+export const profile = writable(/** @type {import('../types/app').Profile | null} */ (null));
 
 // Several modules react to sign-in at once and each awaits this; they share
 // one in-flight request instead of each fetching the row.
@@ -22,7 +25,7 @@ let profileLoad = null;
 // refresh: refetch even if loaded, e.g. after a subscription change.
 export async function loadCurrentProfile({ refresh = false } = {}) {
   if (!currentUser) {
-    currentProfile = null;
+    if (currentProfile) profile.set(currentProfile = null);
     return;
   }
 
@@ -92,7 +95,7 @@ async function fetchCurrentProfile() {
     }
 
     updateProfileUI(); // Update any UI components depending on profile
-    Bus.emit(BUS_EVENT.PROFILE_LOADED, { profile: currentProfile });
+    profile.set(currentProfile);
     initSubscriptionBanner(currentProfile);
   } catch (err) {
     console.error('Profile load exception:', err);
@@ -342,13 +345,13 @@ saveProfileBtn?.addEventListener('click', async () => {
   }
 
   // Success
-  currentProfile = {
-    ...currentProfile,
+  // In place: the profile store holds this same object
+  if (currentProfile) Object.assign(currentProfile, {
     username: newUsername,
     first_name: newFirstName,
     last_name: newLastName,
     bio: newBio
-  };
+  });
   updateProfileUI();
 
   await alert(`Profile updated!`);

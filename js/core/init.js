@@ -63,6 +63,8 @@ import { initErrorReporter } from './error-reporter.js';
 import { initScrollIndicators } from '../ui/scroll-indicators.js';
 import { trackAppWork } from './app-ready.js';
 import { byId, qs } from './dom.js';
+import { profile } from './profile.js';
+import { onChange } from './stores.js';
 
 /**
  * Main application initializer
@@ -356,7 +358,7 @@ function safeInit() {
       if (await openSharedHandpanFromURL()) navigate('studio');
 
       // After login, open any composition the user was trying to view before auth
-      Bus.on(BUS_EVENT.PROFILE_LOADED, resumePendingSharedComp);
+      onChange(profile, p => { if (p) resumePendingSharedComp(); });
       const names = await refreshPatternSelect();
       if (!loadedShared) await openLastUsedPhrase(names);
 

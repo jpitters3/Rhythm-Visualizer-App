@@ -1,6 +1,7 @@
 import { supabase } from '../../core/supabase-client.js';
 import { currentUser } from '../../core/state.js';
-import { currentProfile, loadCurrentProfile } from '../../core/profile.js';
+import { currentProfile, loadCurrentProfile, profile } from '../../core/profile.js';
+import { onChange } from '../../core/stores.js';
 import { openAuthModal } from '../../core/auth.js';
 import { navigate, getCurrentRoute } from '../../core/router.js';
 import { escapeHtml } from '../../core/utils.js';
@@ -35,8 +36,8 @@ export function initDashboard() {
     if (getCurrentRoute() !== 'studio') navigate('studio');
   });
 
-  // Profile loads 500ms after AUTH_LOGIN — update the greeting once it arrives
-  Bus.on(BUS_EVENT.PROFILE_LOADED, () => {
+  // Profile loads 500ms after sign-in: update the greeting once it arrives
+  onChange(profile, () => {
     if (viewingAsUserId) return;
     const greetEl = document.getElementById('dashGreetName');
     if (greetEl) greetEl.textContent = currentProfile?.first_name || currentProfile?.username || (currentUser?.email?.split('@')[0] ?? 'there');

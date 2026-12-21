@@ -2,7 +2,8 @@ import { setCaret } from '../../engine/range-selection.js';
 import { spellNote, escapeHtml } from '../../core/utils.js';
 import { Modal } from '../../ui/modal.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener } from '../../ui/sidepanel.js';
-import { updateUserLabelPreference, currentProfile, loadCurrentProfile } from '../../core/profile.js';
+import { updateUserLabelPreference, currentProfile, loadCurrentProfile, profile } from '../../core/profile.js';
+import { onChange } from '../../core/stores.js';
 import { writeToSession, clampIndex, getAutoAdvance, advanceSelection } from '../studio/compose-mode.js';
 import { preloadScaleSamples, noteForLabel, isDownbeatStep, registerHighlighter, playNoteByLabel, intervalMs } from '../../engine/noteplayer.js';
 import { SCALES, SCALE_KEY_LOCAL, BASE_PATH } from '../../core/config.js';
@@ -895,7 +896,7 @@ function previewSharedHandpan(token) {
   });
 }
 
-// Signed out: remember the link, sign in, then show it again (PROFILE_LOADED).
+// Signed out: remember the link, sign in, then show it again (once the profile loads).
 async function addFromLink(token) {
   if (!currentUser) {
     sessionStorage.setItem(PENDING_SHARED_HANDPAN, token);
@@ -1865,7 +1866,7 @@ export function initHandpanMap() {
   myScalesPanel = new Sidepanel(myScalesModal, { onClose: updateBodySidebarClass });
   registerPanelOpener('handpans', () => openMyScalesModal('list'));
   Bus.on(BUS_EVENT.OPEN_HANDPAN_SHARE, (e) => openShareFromNotification(e.detail));
-  Bus.on(BUS_EVENT.PROFILE_LOADED, resumePendingSharedHandpan);
+  onChange(profile, resumePendingSharedHandpan);
   closeMyScalesBtn = document.getElementById('closeMyScalesBtn');
   myScalesList = byId('myScalesList');
   calBtn = byId('calBtn', HTMLButtonElement);
