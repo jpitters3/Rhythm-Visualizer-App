@@ -285,7 +285,6 @@ class ChordPlayAlong {
   setupFreshPhrase(measureCount = 2) {
     this.prevLabelNotation = labelNotation;
     setLabelNotation('musical'); // "1&2&" ampersand notation
-    window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: 'musical' }));
 
     clearGrid(gridA);
     setBeats(BEATS, gridA);
@@ -320,7 +319,6 @@ class ChordPlayAlong {
     gridA.countdownEnabled = false;
     gridA.loopPlayback = true; // restore Studio's normal infinite-loop playback
     setLabelNotation(this.prevLabelNotation || 'musical');
-    window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: this.prevLabelNotation }));
 
     setHandpanSide(this.prevHandpanSideRaw || 'top');
     if (this.prevHandpanSideRaw != null) localStorage.setItem('gp_handpanSide', this.prevHandpanSideRaw);

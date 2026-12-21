@@ -1,7 +1,7 @@
 import { alert, prompt } from '../../ui/alert.js';
 import { Sidepanel, updateBodySidebarClass, setLastSidebarType, registerPanelOpener, toggleLastSidebar } from '../../ui/sidepanel.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
-import { currentUser, isAdminUser, setCurrentLesson, requireUser, userId } from '../../core/state.js';
+import { currentUser, isAdminUser, currentLesson, setCurrentLesson, requireUser, userId } from '../../core/state.js';
 import { onChange } from '../../core/stores.js';
 import { applyPattern, serializePattern, dbSavePattern, refreshPatternSelect, snapshotCurrentState, showUnsavedPhrase } from '../../engine/pattern-crud.js';
 import { stop } from '../../engine/noteplayer.js';
@@ -19,10 +19,12 @@ import { renderThumbnail } from '../../ui/pattern-thumbnail.js';
 import { clearGrid } from '../../engine/notegrid.js';
 import { getLessonOverride, applyLessonOverride, captureLessonBaseline, guardBeforeReplacingGrid, renderLessonSettingsControl } from './lesson-settings.js';
 import { MOBILE_MAX_WIDTH } from '../../core/config.js';
+/** @import { PlayerCourse, PlayerSection, CourseLesson } from '../../types/app' */
 import { qsa, byId, targetEl, closestEl } from '../../core/dom.js';
 
 // ===== SIDEBAR LOGIC (OWNED COURSES) =====
 
+/** @type {string | null | undefined} */
 let activeCourseId = null;
 let activeCourseCollapsed = false; // true = active course is visually folded
 // Sections folded shut in the course panel, remembered on this device
@@ -43,11 +45,13 @@ function setSectionCollapsed(sectionId, collapsed) {
 }
 
 let lessonContentExpanded = true; // lesson player content: expanded by default, collapses only on explicit click
-export let allCourses = [];
-export let allSections = [];
-export let allLessons = [];
-export let currentLesson = null;
-export let completedLessonIds = new Set();
+/** @type {PlayerCourse[]} */
+let allCourses = [];
+/** @type {PlayerSection[]} */
+let allSections = [];
+/** @type {CourseLesson[]} */
+let allLessons = [];
+let completedLessonIds = new Set();
 
 export async function fetchCourses() {
   if (!currentUser) renderCourseSidebar(null);
@@ -436,7 +440,6 @@ export async function loadLesson(lessonId) {
       await alert(`Lesson unavailable. Please try again or return to the course.`);
       return;
     }
-    currentLesson = lesson;
     setCurrentLesson(lesson);
 
     // 1. Apply the groove to the grid — a personal override if the student
@@ -812,7 +815,6 @@ export function closeLessonSidebar() {
   // Explicitly leaving the lesson — guardBeforeReplacingGrid() (js/lesson-
   // settings.js) should stop treating later, unrelated Studio actions this
   // session as lesson-scoped once the student has closed out of it.
-  currentLesson = null;
   setCurrentLesson(null);
 }
 
@@ -1176,7 +1178,6 @@ export function initCourses() {
   onChange(userId, id => {
     if (id) { fetchCourses(); return; }
     activeCourseId = null;
-    currentLesson = null;
     setCurrentLesson(null);
     allCourses = [];
     allSections = [];

@@ -14,7 +14,7 @@ import { byId, targetEl, qs } from '../core/dom.js';
 /** @type {MediaStream | null} */
 export let micStream = null;
 /** @type {AnalyserNode | null} */
-export let audioAnalyser = null;
+let audioAnalyser = null;
 /** @type {HTMLElement | null} */
 let lastActiveElement = null;
 const BUFSIZE = 2048, buf = new Float32Array(BUFSIZE);

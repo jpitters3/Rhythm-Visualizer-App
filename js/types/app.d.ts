@@ -140,12 +140,21 @@ export interface BusEvents {
   'handpans:open-share': { handpanId: string };
   'practice:items-changed': undefined;
   'grid:zoom-changed': { ctx: unknown };
-  'studio:free-play-changed': { on: boolean };
   'handpan:set-label-pref': { value: string };
   'transcription:calibration-done': undefined;
 }
 
 export type BusEventName = keyof BusEvents;
+
+// ===== Lesson player (js/features/courses/courses.js) =====
+
+export type CourseLesson = Pick<Tables<'lessons'>,
+  'id' | 'title' | 'description' | 'video_url' | 'pattern_json' | 'pattern_name' | 'app_link' | 'order_index' | 'section_id'>;
+export type CourseSection = Pick<Tables<'sections'>, 'id' | 'title' | 'order_index' | 'is_published'> & { lessons: CourseLesson[] };
+export type PlayerCourse = Pick<Tables<'courses'>, 'id' | 'title' | 'description' | 'owner_id' | 'is_published' | 'thumbnail_url'>
+  & { sections: CourseSection[] };
+/** A section with the course it belongs to */
+export type PlayerSection = CourseSection & { courseTitle: string; courseId: string };
 
 // ===== Library (js/features/library/) =====
 

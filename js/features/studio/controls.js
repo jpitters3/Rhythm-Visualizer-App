@@ -16,7 +16,7 @@ import { openVersionHistory } from './version-history.js';
 import { setPresentation } from './presentation-mode.js';
 import { getRange } from '../../engine/range-selection.js';
 import { exportAudioWav } from '../../audio/audio-export.js';
-import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, currentUser, requireUser, userId } from '../../core/state.js';
+import { editHandsMode, setEditHandsMode, labelNotation, setLabelNotation, gridNotation, currentUser, requireUser, userId } from '../../core/state.js';
 import { onChange } from '../../core/stores.js';
 import { updateUserGridLabelNotation } from '../../core/profile.js';
 import { HistoryManager } from '../../engine/history.js';
@@ -986,22 +986,14 @@ export function initControls() {
   labelNotationBtn?.addEventListener('click', () => {
     const newVal = (labelNotation === 'musical') ? 'numeric' : 'musical';
     setLabelNotation(newVal);
+    updateUserGridLabelNotation(newVal);
+  });
+
+  // Whoever changes it (this button, the profile, a game), the grids follow
+  onChange(gridNotation, () => {
     updateNotationUI();
     renderAllMeasures(gridA);
     renderAllMeasures(gridB);
-    if (typeof updateUserGridLabelNotation === 'function') {
-      updateUserGridLabelNotation(newVal);
-    }
-  });
-
-  document.addEventListener('labelNotationChanged', (e) => {
-    const newVal = e.detail;
-    if (newVal && newVal !== labelNotation) {
-      setLabelNotation(newVal);
-      updateNotationUI();
-      renderAllMeasures(gridA);
-      renderAllMeasures(gridB);
-    }
   });
 
   // navDashboardBtn is now an <a data-route="dashboard"> — navigation handled by router

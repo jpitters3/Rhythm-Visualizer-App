@@ -80,7 +80,6 @@ class CreateRhythmGame {
     // the phrase being built, so they're left as-is when the game ends.
     this.prevLabelNotation = labelNotation;
     setLabelNotation('numeric');
-    window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: 'numeric' }));
 
     // A plain tap on a beat writes Ding directly (same shortcut as a
     // Caps-Lock click in the Studio grid) — this game is all about quickly
@@ -105,7 +104,6 @@ class CreateRhythmGame {
     setTapToDingMode(false);
 
     setLabelNotation(this.prevLabelNotation || 'musical');
-    window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: this.prevLabelNotation }));
 
     this.gridMount.unmount();
     this.transportMount.unmount();

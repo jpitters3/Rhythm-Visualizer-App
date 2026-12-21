@@ -282,7 +282,6 @@ class RhythmEarGame {
 
     this.prevLabelNotation = labelNotation;
     setLabelNotation('numeric');
-    window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: 'numeric' }));
     setTapCycle(['Ding', 'T', 'S']);
 
     releaseOpenPhrase(); // never write the answer into the open phrase
@@ -306,7 +305,6 @@ class RhythmEarGame {
     this.restoreTempo();
     setTapCycle(null);
     setLabelNotation(this.prevLabelNotation || 'musical');
-    window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: this.prevLabelNotation }));
     this.gridMount.unmount();
     window.removeEventListener('routeChanged', this.onRouteChanged);
     document.removeEventListener('pointerdown', this.onDocPointer);

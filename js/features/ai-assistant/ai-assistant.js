@@ -321,8 +321,6 @@ Output ONLY valid JSON. No markdown formatting.
   }
 }
 
-export let aiAssistant;
-
 export function initAiAssistant() {
-  aiAssistant = new AiAssistant();
+  new AiAssistant();
 }

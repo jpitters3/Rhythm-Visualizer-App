@@ -8,6 +8,8 @@ import { Bus, BUS_EVENT } from '../../core/bus.js';
 import { HANDPAN_MAP } from '../handpan/handpanmap.js';
 import { VIDEO_BACKGROUNDS } from './background-list.js';
 import { byId, targetEl, qs, context2d } from '../../core/dom.js';
+import { gridNotation } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 
 export const PRESENT_KEY = 'groovepan_presentation_mode';
 export const PRESENT_MODE_KEY = 'groovepan_presentation_mode_view';
@@ -300,7 +302,7 @@ export function initPresentation() {
   });
 
   // Re-render static header when label notation preference changes (1 2 3 ↔ 1 & 2 &)
-  document.addEventListener('labelNotationChanged', () => {
+  onChange(gridNotation, () => {
     if (!document.body.classList.contains('present')) return;
     updateStaticHeader(gridA.stepsPerMeasure, gridA);
   });

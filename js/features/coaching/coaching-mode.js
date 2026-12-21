@@ -1401,7 +1401,8 @@ async function startCoachingSessionActual(ctx = activeGrid) {
 /** @type {MediaRecorder | null} */
 let sessionRecorder = null;
 let sessionAudioChunks = [];
-export let sessionAudioBlobUrl = null;
+/** @type {string | null} */
+let sessionAudioBlobUrl = null;
 
 function setupSessionRecorder() {
   // Clear previous recording

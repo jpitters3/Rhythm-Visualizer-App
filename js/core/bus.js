@@ -35,7 +35,6 @@ export const BUS_EVENT = /** @type {const} */ ({
   OPEN_HANDPAN_SHARE: 'handpans:open-share', // { handpanId }
   PRACTICE_ITEMS_CHANGED: 'practice:items-changed',
   GRID_ZOOM_CHANGED: 'grid:zoom-changed',
-  FREE_PLAY_CHANGED: 'studio:free-play-changed',
   SET_LABEL_PREF: 'handpan:set-label-pref',
   CALIBRATION_DONE: 'transcription:calibration-done', // pitch calibration finished
 });

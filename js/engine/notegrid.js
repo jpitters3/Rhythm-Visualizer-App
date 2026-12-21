@@ -17,7 +17,7 @@ import { byId, targetEl, qs } from '../core/dom.js';
 /** @typedef {import('./grid-context.js').GridContext} GridContext */
 
 export const cells = (ctx) => (ctx || activeGrid).cells;
-export let activeSubIndex = null;
+let activeSubIndex = null;
 
 // A setter to allow other modules to clear activeSubIndex
 export function setActiveSubIndex(val) {
@@ -470,7 +470,7 @@ export function clearGrid(ctx = activeGrid) {
 
 // ===== SELECTION ACTIONS ===== //
 
-export let beatClipboard = null;
+let beatClipboard = null;
 
 /** @param {number} i */
 function snapshotBeat(i, ctx = activeGrid) {

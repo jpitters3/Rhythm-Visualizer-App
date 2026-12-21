@@ -13,15 +13,11 @@ const ACCENT_PRESETS = {
 const initialPreset = ACCENT_PRESETS[localStorage.getItem('accentColor')] || ACCENT_PRESETS.blue;
 
 export let ACCENT       = initialPreset.accent;
-export let ACCENT_DARK  = initialPreset.dark;
-export let ACCENT_LIGHT = initialPreset.light;
 
 /** @param {string | number} name */
 export function setAccentPreset(name) {
   const preset = ACCENT_PRESETS[name] || ACCENT_PRESETS.blue;
   ACCENT       = preset.accent;
-  ACCENT_DARK  = preset.dark;
-  ACCENT_LIGHT = preset.light;
 }
 
 // Music notation colours — independent of brand accent.

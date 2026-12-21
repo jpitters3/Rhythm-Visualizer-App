@@ -1,8 +1,7 @@
 import { writable } from 'svelte/store';
-import { currentUser, requireUser } from './state.js';
+import { currentUser, requireUser, setLabelNotation } from './state.js';
 import { Modal } from '../ui/modal.js';
 import { supabase } from './supabase-client.js';
-import { renderAllMeasures } from '../engine/notegrid.js';
 import { Bus, BUS_EVENT } from './bus.js';
 import { setAccentPreset } from './brand.js';
 import { trackAppWork } from './app-ready.js';
@@ -66,25 +65,8 @@ async function fetchCurrentProfile() {
         Bus.emit(BUS_EVENT.SET_LABEL_PREF, { value: currentProfile.label_preference });
       }
 
-      // Sync Grid Label Notation Preference
-      if (currentProfile.grid_label_notation) {
-        // Dispatch event to update controls.js
-        window.dispatchEvent(new CustomEvent('labelNotationChanged', { detail: currentProfile.grid_label_notation }));
-        localStorage.setItem('labelNotation', currentProfile.grid_label_notation);
-
-        // Trigger UI update if functions are available
-        // Assumption: controls.js handles logic based on global/localstorage.
-        // We can just re-render.
-        const labelBtn = document.getElementById('labelNotationBtn');
-        if (labelBtn) {
-          // Simulate click or just update UI?
-          // Since updateNotationUI is internal to controls.js, we rely on state + render.
-          // We can trigger a click on the button if really needed, but that toggles it.
-          // Best to just force UI text update if we could access it.
-          // For now, renderAllMeasures refreshes grid labels.
-        }
-        renderAllMeasures();
-      }
+      // The grid's labels follow (controls.js and presentation-mode.js watch gridNotation)
+      if (currentProfile.grid_label_notation) setLabelNotation(currentProfile.grid_label_notation);
 
       // Sync Accent Colour Preference
       if (!ACCENT_PRESETS.includes(currentProfile.accent_color)) currentProfile.accent_color = 'blue';

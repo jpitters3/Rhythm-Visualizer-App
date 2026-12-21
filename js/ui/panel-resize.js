@@ -24,6 +24,8 @@
 
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { byId, qs } from '../core/dom.js';
+import { freePlayOn } from '../core/state.js';
+import { onChange } from '../core/stores.js';
 
 const MOBILE_QUERY = '(max-width: 900px)';
 const MIN_PANEL_HEIGHT = 160; // matches .handpan-panel's min-height in CSS
@@ -340,9 +342,9 @@ export function initPanelResize() {
     applyHeight(onOpen ? Math.max(wanted, heightBounds().normalFloor) : wanted);
   }
 
-  Bus.on(BUS_EVENT.FREE_PLAY_CHANGED, (e) => {
+  onChange(freePlayOn, on => {
     if (!mq.matches) return;
-    if (e.detail?.on) applyHeight(0);
+    if (on) applyHeight(0);
     else restoreSavedHeight();
   });
 

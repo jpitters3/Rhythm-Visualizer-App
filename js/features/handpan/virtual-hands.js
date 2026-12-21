@@ -4,8 +4,8 @@ import { getDisplayPosition, resolveTakSlapNote } from './handpanmap.js';
 import { resolveHand, addTickObserver } from '../../engine/noteplayer.js';
 import { checkCellIsMultiMode } from '../../engine/notegrid.js';
 import { BASE_PATH } from '../../core/config.js';
-import { playGhostNotes, setPlayGhostNotes, setGhostHandsShown, freePlay } from '../../core/state.js';
-import { Bus, BUS_EVENT } from '../../core/bus.js';
+import { playGhostNotes, setPlayGhostNotes, setGhostHandsShown, freePlay, freePlayOn } from '../../core/state.js';
+import { onChange } from '../../core/stores.js';
 import { targetEl, byId } from '../../core/dom.js';
 
 // BASE_PATH (Vite's import.meta.env.BASE_URL), not a literal './public/...'
@@ -88,7 +88,7 @@ class VirtualHands {
     }
 
     this.updateVisibility();
-    Bus.on(BUS_EVENT.FREE_PLAY_CHANGED, () => this.updateVisibility());
+    onChange(freePlayOn, () => this.updateVisibility());
 
     // Register with NotePlayer
     addTickObserver((ctx) => this.onTick(ctx));

@@ -9,9 +9,6 @@ import { Bus, BUS_EVENT } from './bus.js';
 // Initial State
 export let innerLabels = [];
 export function setInnerLabels(v) { innerLabels = v; }
-export let measures = 1;
-/** @param {number} v */
-export function setMeasures(v) { measures = v; }
 
 // Global Grid Instances. js/engine/grid-context.js sets all three when it loads,
 // before anything reads them, so they're typed as always present.
@@ -73,10 +70,13 @@ export let tapCycle = null;
 export function setTapCycle(labels) { tapCycle = labels; }
 
 export let labelNotation = localStorage.getItem('labelNotation') || 'musical';
+/** Grid count labels, 'musical' (1 & 2 &) or 'numeric' (1 2 3); labelNotation mirrors it */
+export const gridNotation = writable(labelNotation);
 /** @param {string} v */
 export function setLabelNotation(v) {
   labelNotation = v;
   localStorage.setItem('labelNotation', v);
+  gridNotation.set(v);
 }
 
 export let isListening = false;
@@ -104,17 +104,19 @@ export let isCalibrationMode = false;
 /** @param {boolean} v */
 export function setIsCalibrationMode(v) { isCalibrationMode = v; }
 
-// Mirrors js/features/courses/courses.js's own `currentLesson` (source of truth, set whenever
-// a lesson loads) here too, so js/features/courses/lesson-settings.js and js/features/studio/controls.js can
-// read "is a lesson currently loaded" without importing courses.js — which
-// already imports controls.js, so a back-import would be circular.
+// The open lesson, set by js/features/courses/courses.js. Here so lesson-settings.js and
+// autosave.js can read it without importing courses.js (which imports controls.js).
+/** @type {import('../types/app').CourseLesson | null} */
 export let currentLesson = null;
+/** @param {import('../types/app').CourseLesson | null} l */
 export function setCurrentLesson(l) { currentLesson = l; }
 
 // Free play (js/features/studio/free-play.js): just the pan; the grid neither plays nor takes notes
 export let freePlay = false;
+/** Free play on or off; freePlay mirrors it */
+export const freePlayOn = writable(false);
 /** @param {boolean} on */
-export function setFreePlay(on) { freePlay = on; }
+export function setFreePlay(on) { freePlay = on; freePlayOn.set(on); }
 
 // Auth State (Migrated from auth.js / profile.js)
 /** @type {import('@supabase/supabase-js').User | null} */
