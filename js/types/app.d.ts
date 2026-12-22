@@ -185,3 +185,11 @@ export type FolderChoice = (folderId: string | null) => void;
 /** movingFolder: a folder being moved can't go inside itself */
 export type FolderPickOptions = { movingFolder?: string };
 export type PickFolder = (tab: LibraryFolderTab, onSelect: FolderChoice, options?: FolderPickOptions) => Promise<void>;
+
+// Transcribing a recording (js/audio/strike-detector.js)
+/** One note on the pan: its grid label ('Ding', '1'…) and pitch */
+export type PanNote = { label: string; midi: number };
+/** Why a strike is worth checking by ear */
+export type StrikeFlag = { kind: 'slap' | 'weak' } | { kind: 'also'; label: string };
+/** time in seconds from the start; label 'S' is a slap */
+export type Strike = { time: number; label: string; flags: StrikeFlag[] };
