@@ -1,5 +1,5 @@
 /* ==== Audio and musical functionality including scales ==== */
-import { audioIsPaused, keepSoundOnInSilentMode, reclaimMediaPlayback } from '../audio/ios-audio.js';
+import { audioIsPaused, isIOS, keepSoundOnInSilentMode, reclaimMediaPlayback } from '../audio/ios-audio.js';
 import { gridA, gridB } from './grid-context.js';
 import { setBeatsState, setSubdivisionState } from './rhythm-core.js';
 import { supabase } from '../core/supabase-client.js';
@@ -452,6 +452,7 @@ export function metroClick(kind, delay = 0, soundOverride) {
 
     noiseSource.start(t);
     noiseSource.stop(t + 0.1);
+    holdAhead(noiseSource, t);
   } else {
     // Classic Square Click
     const osc = audioCtx.createOscillator();
@@ -474,6 +475,7 @@ export function metroClick(kind, delay = 0, soundOverride) {
 
     osc.start(t);
     osc.stop(t + 0.04);
+    holdAhead(osc, t);
   }
 }
 
@@ -539,7 +541,59 @@ export function resolveHand(stepIdx, handData, subIdx = 0, isChord = false, mode
 // === LOOKAHEAD SCHEDULER ===
 let nextNoteTime = 0.0;
 const scheduleAheadTime = 0.1; // 100ms looks ahead
-const visualQueue = []; // { time, step, ctx }
+/** @type {{ at: number, time: number, step: number, ctx: GridContext, audioStartTime: number }[]} */
+const visualQueue = []; // at: the beat's audio time; time: when it's drawn
+
+// A locked iPhone fires timers late and unevenly, so a 100 ms lookahead plays
+// beats late and bunched. There, while the page is hidden, beats are scheduled
+// seconds ahead: the audio clock keeps time, not the timer. Those sounds are
+// kept so Stop can cancel them, and coming back rewinds to the first unheard
+// beat (edits are heard at once). Other devices keep the short lookahead.
+const BACKGROUND_AHEAD_S = 4;
+const backgroundMode = () => isIOS() && document.hidden;
+/** @type {{ src: AudioScheduledSourceNode, at: number }[]} */
+let aheadSources = [];
+/** @type {{ ctx: GridContext, step: number, time: number, audioStartTime: number, loopCount: number, targetAudioStart: number | null }[]} */
+let aheadSteps = [];
+
+/** @param {AudioScheduledSourceNode} src @param {number} at */
+function holdAhead(src, at) {
+  if (backgroundMode()) aheadSources.push({ src, at });
+}
+
+// Sounds scheduled to start at or after `from` are cancelled
+/** @param {number} from */
+function cancelAheadSounds(from) {
+  aheadSources.forEach(({ src, at }) => { if (at >= from) { try { src.stop(); } catch { /* already ended */ } } });
+  aheadSources = aheadSources.filter(({ at }) => at < from);
+}
+
+// The screen is back: drop what was scheduled ahead and carry on from the first unheard beat
+/** @param {GridContext} c */
+function returnFromBackground(c) {
+  const now = requireAudioCtx().currentTime;
+  const from = aheadSteps.find(s => s.ctx === c && s.time > now);
+  if (from) {
+    cancelAheadSounds(from.time + AUDIO_DELAY - 0.06); // a flam's grace note starts 50 ms early
+    Object.assign(c, { audioStep: from.step, audioStartTime: from.audioStartTime, loopCount: from.loopCount, targetAudioStart: from.targetAudioStart });
+    nextNoteTime = from.time;
+  }
+  // Beats due while hidden: only the latest is drawn
+  const mine = visualQueue.filter(j => j.ctx === c && (!from || j.at < from.time));
+  const due = mine.filter(j => j.time <= now);
+  const keep = new Set([...mine.filter(j => j.time > now), ...due.slice(-1)]);
+  for (let i = visualQueue.length - 1; i >= 0; i--) if (visualQueue[i].ctx === c && !keep.has(visualQueue[i])) visualQueue.splice(i, 1);
+  aheadSteps = aheadSteps.filter(s => s.ctx !== c);
+  aheadSources = aheadSources.filter(({ at }) => at > now - 1);
+  audioSchedulerTick(c);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!isIOS() || document.hidden || !audioCtx) return;
+    [gridA, gridB].forEach(c => { if (c?.playing) returnFromBackground(c); });
+  });
+}
 
 function nextNote(c) {
   const secondsPerBeat = intervalMs(c) / 1000;
@@ -584,6 +638,7 @@ function scheduleAudio(c, step, time) {
   // (time + AUDIO_DELAY) plus the hardware output buffer delay (outputLatency).
   // VISUAL_HEADSTART shifts this earlier if you want visuals to lead the sound.
   visualQueue.push({
+    at: time,
     time: time + AUDIO_DELAY + (c.outputLatency || 0) - (VISUAL_HEADSTART || 0),
     step: step,
     ctx: c,
@@ -653,7 +708,13 @@ const LOOKAHEAD_INTERVAL_MS = 25;
 
 function audioSchedulerTick(c) {
   if (!c.playing) return;
-  while (nextNoteTime < requireAudioCtx().currentTime + scheduleAheadTime) {
+  const now = requireAudioCtx().currentTime;
+  const background = backgroundMode();
+  if (background) {
+    aheadSteps = aheadSteps.filter(s => s.time > now - 1);
+    aheadSources = aheadSources.filter(({ at }) => at > now - 1);
+  }
+  while (nextNoteTime < now + (background ? BACKGROUND_AHEAD_S : scheduleAheadTime)) {
     // c.loopPlayback === false: a one-shot phrase reached its last step —
     // stop scheduling instead of wrapping into step 0 again (nextNote()'s
     // own wrap is unconditional). The caller is expected to call stop()
@@ -661,6 +722,11 @@ function audioSchedulerTick(c) {
     // the ~100ms lookahead from scheduling/playing the top of the phrase
     // again before that stop() actually lands.
     if (c.loopPlayback === false && c.audioStep >= c.cells.length) break;
+    if (background) {
+      // Later than even the long lookahead: skip the missed beat rather than bunch it
+      if (nextNoteTime < now) { nextNote(c); continue; }
+      aheadSteps.push({ ctx: c, step: c.audioStep, time: nextNoteTime, audioStartTime: c.audioStartTime, loopCount: c.loopCount || 0, targetAudioStart: c.targetAudioStart ?? null });
+    }
     scheduleAudio(c, c.audioStep, nextNoteTime);
     nextNote(c);
   }
@@ -670,8 +736,8 @@ function visualLoop(c) {
   if (!c.playing) return;
 
   const currentTime = requireAudioCtx().currentTime;
-  while (visualQueue.length > 0 && visualQueue[0].time <= currentTime) {
-    const job = visualQueue.shift();
+  for (let job = visualQueue[0]; job && job.time <= currentTime; job = visualQueue[0]) {
+    visualQueue.shift();
     tick(job.ctx, job.step, job.time, job.audioStartTime);
   }
 
@@ -688,7 +754,7 @@ function scheduler(c) {
   visualLoop(c);
 }
 
-/** @param {GridContext} ctx */
+/** @param {GridContext} ctx @param {number | null} [overrideStep] @param {number | null} [audioTime] @param {number | null} [audioStartTime] */
 export function tick(ctx, overrideStep = null, audioTime = null, audioStartTime = null) {
   const c = ctx || activeGrid;
   c.lastTickTime = performance.now(); // Track time for smooth animations
@@ -1056,6 +1122,7 @@ function scheduleNoteSample(n, buffer, delay) {
   src.connect(gain);
   gain.connect(ac.destination);
   src.start(startTime);
+  holdAhead(src, startTime);
 }
 
 
@@ -1165,6 +1232,8 @@ export function stop(ctx, isSync = true) {
   if (c.audioSchedulerIntervalId) clearInterval(c.audioSchedulerIntervalId);
   c.audioSchedulerIntervalId = null;
   visualQueue.length = 0;
+  if (audioCtx && aheadSources.length) cancelAheadSounds(audioCtx.currentTime); // seconds scheduled ahead on a locked iPhone
+  aheadSteps = aheadSteps.filter(s => s.ctx !== c);
 
   c.step = 0;
   c.transcriptionIndex = 0;

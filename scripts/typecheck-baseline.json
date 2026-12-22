@@ -30,7 +30,7 @@
   "js/engine/grid-context.js": 7,
   "js/engine/history.js": 5,
   "js/engine/notegrid.js": 59,
-  "js/engine/noteplayer.js": 89,
+  "js/engine/noteplayer.js": 86,
   "js/engine/pattern-crud.js": 10,
   "js/engine/range-selection.js": 13,
   "js/engine/rhythm-core.js": 2,
