@@ -9,7 +9,7 @@
 import { clipsFeature, closeClip, openClip, seekClip, startRecord, stopRecord, toggleClipPlay, transcribeNotes } from './listen-clips.js';
 import { setMultiNote } from './listen-engine.js';
 import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, toggleLiveSetup } from './listen-transcribe.js';
-import { tgridFeature, wireTgrid } from './listen-tgrid.js';
+import { enterNote, tgridFeature, toggleEntryMic, wireTgrid } from './listen-tgrid.js';
 import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
 import { openRecording, pauseRecording, pickRecording, recordingFeature, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
@@ -146,7 +146,8 @@ function wire() {
   els.txOptGap.addEventListener('change', () => setRecordingSpacing(els.txOptGap.value));
   wireTgrid();
   wireRecording(); // after the t-grid: it reads the selection the t-grid just set
-  wirePan();
+  wirePan((label, alt) => enterNote(label, { advance: !alt }));
+  els.txMic.addEventListener('click', toggleEntryMic);
 
   els.teachBtn.addEventListener('click', () => {
     if (teaching()) { stopTeach(); return; }

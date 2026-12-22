@@ -145,6 +145,53 @@ test('Edit mode, cell shape and note names', async ({ page }) => {
   await expect(cells(page).first()).toHaveText('D');
 });
 
+test('writing over a cell: keys, pan taps, a double-tapped chord cell, and notes heard', async ({ page }) => {
+  await openRecording(page);
+  await page.locator('.cl-tx-edit-toggle').click();
+  await expect(page.locator('.cl-tx-mic')).toBeVisible();
+  // As if the mic heard a note (listen-play.js's onNote, which the engine calls)
+  /** @param {string} label */
+  const hear = label => page.evaluate(async (l) => {
+    const play = await import(`${location.origin}/js/features/listen/listen-play.js`); // the app's own instance
+    play.onNote(l, performance.now());
+  }, label);
+
+  // A heard note overwrites the selected cell (and clears its check-by-ear dot)
+  await cells(page).nth(6).click(); // 5, marked to check
+  await expect(cells(page).nth(6)).toHaveClass(/to-check/);
+  await hear('8');
+  await expect(cells(page).nth(6)).toHaveText('8');
+  await expect(cells(page).nth(6)).not.toHaveClass(/to-check/);
+  await expect(cells(page).nth(6)).toHaveClass(/selected/); // the Studio's Auto-advance is off
+
+  // Keys: D, S, T and the pan's note numbers
+  await cells(page).nth(3).click();
+  await page.keyboard.press('7');
+  await expect(cells(page).nth(3)).toHaveText('7');
+  await page.keyboard.press('d');
+  await expect(cells(page).nth(3)).toHaveText('D');
+
+  // A tap on the pan
+  const pan = page.locator('#view-listen #handpanWrap');
+  await cells(page).nth(1).click();
+  await pan.locator('.hp-dot[data-note="6"]').click();
+  await expect(cells(page).nth(1)).toHaveText('6');
+
+  // Double-tapped: a chord cell, the notes add up
+  await cells(page).nth(2).dblclick();
+  await expect(page.locator('.cl-tx-sel')).toHaveText('Chord: up to 4 notes');
+  await expect(cells(page).nth(2)).toHaveClass(/chord-entry/);
+  await pan.locator('.hp-dot[data-note="1"]').click();
+  await pan.locator('.hp-dot[data-note="5"]').click();
+  await expect(cells(page).nth(2)).toHaveText('1/5');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cl-tx-cell.chord-entry')).toHaveCount(0);
+
+  // Undo takes back one note at a time
+  await page.locator('[data-ed="undo"]').click();
+  await expect(cells(page).nth(2)).toHaveText('1');
+});
+
 test('Send to Studio: 8 bars of 8ths at 120 BPM', async ({ page }) => {
   await openRecording(page);
   await page.locator('.cl-tx-send').click();

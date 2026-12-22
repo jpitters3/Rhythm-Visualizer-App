@@ -365,6 +365,7 @@ test.describe('Transcribe', () => {
     await page.locator('.cl-tx-go').click();
 
     await expect(page.locator('.cl-tx-title')).toHaveText('2 bars · 80 BPM');
+    await expect(page.locator('.cl-view')).toHaveAttribute('data-mode', 'idle'); // the take is done: the mic is off
     await expect(page.locator('.cl-tx-stats')).toContainText('triplets');
     const bars = page.locator('.cl-tx-bar:not(.cl-tx-count-row)');
     const bar = n => bars.nth(n).locator('.cl-tx-cell');
@@ -413,6 +414,7 @@ test.describe('Transcribe', () => {
     await expect(selText).toHaveText('1 cell · 1 note'); // a moved note stays selected
     await bar(0).nth(0).click(); // again: none
     await expect(selText).toHaveText('Tap a note to select it');
+    await page.waitForTimeout(400); // two quick taps would make a chord cell
     await bar(0).nth(0).click();
     await expect(selText).toHaveText('1 cell · 1 note');
     await bar(0).nth(6).click({ modifiers: ['Shift'] });

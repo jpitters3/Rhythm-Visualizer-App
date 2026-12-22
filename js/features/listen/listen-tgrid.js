@@ -1,13 +1,27 @@
 // Chord listen: editing the t-grid (Transcribe's result). Select cells, then
-// move, copy, cut, paste or delete their notes.
+// move, copy, cut, paste or delete their notes, or write over them.
 //   tap / click: one cell (again: none) · hold, or ⌘/Ctrl-click: add or remove one
 //   drag from an unselected cell, or Shift-click: a range · drag a selection: move it
-// A mouse drag on an unselected note moves just that note.
+//   double-tap: a chord cell (notes add up, as the Studio's multi-mode)
+// A mouse drag on an unselected note moves just that note. A note from the keys,
+// the pan or the mic overwrites the selected cell.
 import { canUndoEdit, beatLength, editNotes, stepTime, stopPlayback, tgridResult, tgridTake, undoEdit } from './listen-transcribe.js';
 import { els, reply } from './listen-view.js';
+import { panNotes } from './listen-notes.js';
+import { lightPan } from './listen-pan.js';
+import { recordingPlaying } from './listen-recording.js';
+import { setMultiNote } from './listen-engine.js';
+import { startMic, stopMic } from './listen-play.js';
+import { listening, session, state } from './listen-state.js';
+import { getAutoAdvance } from '../studio/compose-mode.js';
+import { playNoteByLabel } from '../../engine/noteplayer.js';
 
 const DRAG_START_PX = 6; // a tap that wobbles isn't a drag
 const HOLD_MS = 450;
+const DOUBLE_TAP_MS = 350;
+const MAX_CHORD = 4; // as a Studio cell
+const SAMPLE_MUTE_MS = 700; // a note played back must not be heard as one
+const KEY_LABELS = { d: 'Ding', s: 'S', t: 'T' };
 
 const sel = new Set(); // selected steps
 let anchor = null; // where a Shift-click range starts
@@ -15,6 +29,11 @@ let adding = false; // after a hold, taps add and remove cells
 let selKey = ''; // the take and grid the selection belongs to
 let clip = null; // copied notes: [{ label, beats }] from the first copied step
 let press = null; // the pointer held down on the t-grid
+/** @type {number | null} */
+let chordStep = null; // the double-tapped cell…
+/** @type {string[]} */
+let chordNotes = []; // …and the notes written to it so far
+let lastTap = { step: -1, at: 0 };
 
 const stepLabels = s => (Array.isArray(s) ? s : s ? [s] : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -108,6 +127,71 @@ function paste() {
   });
   selectNotes(range(from, from + clip.length - 1));
   return clip.length;
+}
+
+// The notes on a cell replaced; the selection follows them (and the next cell, with Auto-advance)
+/** @param {number} step @param {string[]} labels @param {boolean} advance */
+function writeCell(step, labels, advance) {
+  const r = tgridResult();
+  if (!r) return;
+  const at = stepTime(step);
+  let from = 0;
+  editNotes((notes) => {
+    const kept = notes.filter((_, i) => r.noteSteps[i] !== step);
+    from = kept.length;
+    return kept.concat(labels.map(label => ({ label, at })));
+  });
+  selectNotes([from]);
+  const landed = firstSelectedStep();
+  if (chordStep != null) chordStep = landed;
+  else if (advance && landed != null && landed + 1 < (tgridResult()?.steps.length ?? 0)) select([landed + 1]);
+}
+
+/**
+ * A note into the first selected cell: alone, or added to a chord cell
+ * @param {string} label @param {{ advance?: boolean }} [opts] advance: false is Alt (as in the Studio)
+ */
+export function enterNote(label, { advance = true } = {}) {
+  const step = firstSelectedStep();
+  if (!tgridResult() || step == null) return false;
+  if (chordStep !== step) endChord();
+  if (chordStep === step) {
+    if (chordNotes.includes(label) || chordNotes.length >= MAX_CHORD) return true;
+    chordNotes.push(label);
+  }
+  writeCell(step, chordStep === step ? chordNotes.slice() : [label], advance && getAutoAdvance());
+  return true;
+}
+
+// A double-tapped cell takes several notes, written as they come
+/** @param {number} step */
+function startChord(step) {
+  select([step]);
+  chordStep = step;
+  chordNotes = [];
+  setMultiNote(true); // the mic hears chords
+  render();
+}
+
+function endChord() {
+  if (chordStep == null) return;
+  chordStep = null;
+  chordNotes = [];
+  setMultiNote(false);
+}
+
+/** @param {string} label */
+function playEntered(label) {
+  playNoteByLabel(label, null);
+  lightPan([label]);
+  session.muteUntil = performance.now() + SAMPLE_MUTE_MS;
+}
+
+// The mic writes what's played into the selected cell (Edit mode)
+export async function toggleEntryMic() {
+  if (listening()) { stopMic(); return; }
+  await startMic();
+  setMultiNote(chordStep != null);
 }
 
 function runAction(name) {
@@ -214,7 +298,14 @@ function onUp(e) {
     if (p.delta) moveSelection(p.delta);
     return;
   }
-  // A tap or click
+  // A tap or click; twice on a cell: a chord cell
+  const now = performance.now();
+  const double = lastTap.step === p.step && now - lastTap.at < DOUBLE_TAP_MS && !p.mod && !p.shift;
+  lastTap = double ? { step: -1, at: 0 } : { step: p.step, at: now };
+  if (double) {
+    startChord(p.step);
+    return;
+  }
   if (p.shift && anchor != null) {
     select(range(anchor, p.step));
     return;
@@ -242,9 +333,23 @@ function onKey(e) {
   else if (mod && key === 'x') runAction('cut');
   else if (key === 'escape') runAction('clear');
   else if (!mod && (key === 'arrowleft' || key === 'arrowright')) moveSelection(key === 'arrowleft' ? -1 : 1);
-  else handled = false;
-  if (handled) e.preventDefault();
+  else if (!mod && keyLabel(key)) {
+    const label = /** @type {string} */ (keyLabel(key));
+    playEntered(label);
+    enterNote(label, { advance: !e.altKey });
+  } else handled = false;
+  if (handled) {
+    e.preventDefault();
+    e.stopImmediatePropagation(); // the Studio's own keys would write into its hidden grid
+  }
 }
+
+// D, S, T or a note number this pan has (as the Studio's keys)
+/** @param {string} key @returns {string | null} */
+const keyLabel = (key) => {
+  const label = KEY_LABELS[key] ?? key;
+  return label === 'S' || label === 'T' || panNotes().some(n => n.label === label) ? label : null;
+};
 
 // --- Plugged into the core ---
 
@@ -258,11 +363,17 @@ function render() {
     anchor = null;
     selKey = key;
   }
-  els.txPhrase.querySelectorAll('.cl-tx-cell').forEach(c => c.classList.toggle('selected', sel.has(stepOf(c))));
+  if (chordStep != null && !(sel.size === 1 && sel.has(chordStep))) endChord();
+  els.txPhrase.querySelectorAll('.cl-tx-cell').forEach((c) => {
+    c.classList.toggle('selected', sel.has(stepOf(c)));
+    c.classList.toggle('chord-entry', stepOf(c) === chordStep);
+  });
   const notes = [...sel].reduce((n, s) => n + stepLabels(r.steps[s]).length, 0);
-  els.txSel.textContent = sel.size
-    ? `${plural(sel.size, 'cell')} · ${plural(notes, 'note')}`
-    : 'Tap a note to select it';
+  els.txSel.textContent = chordStep != null
+    ? `Chord: up to ${MAX_CHORD} notes`
+    : sel.size
+      ? `${plural(sel.size, 'cell')} · ${plural(notes, 'note')}`
+      : 'Tap a note to select it';
   const disabled = {
     copy: !notes, cut: !notes, delete: !notes, paste: !clip?.length || !sel.size, undo: !canUndoEdit(), clear: !sel.size,
   };
@@ -282,7 +393,16 @@ export function wireTgrid() {
     const name = e.target.closest('[data-ed]')?.dataset.ed;
     if (name) runAction(name);
   });
-  document.addEventListener('keydown', onKey);
+  document.addEventListener('keydown', onKey, { capture: true }); // before the Studio's
 }
 
-export const tgridFeature = { render };
+// With the mic on (Edit mode, a cell selected), what's played is written there
+/** @param {string} label */
+function onNote(label) {
+  if (state.mode !== 'transcribe' || recordingPlaying() || !tgridResult() || !sel.size) return false;
+  lightPan([label]);
+  enterNote(label);
+  return true;
+}
+
+export const tgridFeature = { render, onNote };

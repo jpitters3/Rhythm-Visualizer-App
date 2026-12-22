@@ -179,6 +179,7 @@ export function stopTranscribing() {
   els.pulse.querySelectorAll('.on').forEach(d => d.classList.remove('on'));
   els.txStrip.scrollLeft = 0; // the whole take, from its start
   if (tx.notes.length) requantize();
+  if (listening()) stopMic(); // the take is done: the mic too
   renderMode();
   if (tx.notes.length) reply(`Transcribed ${tx.notes.length} note${tx.notes.length === 1 ? '' : 's'}. Check the grid (tap a note to select it, drag to move), then send it to the Studio.`);
 }
@@ -508,6 +509,7 @@ export const editing = () => tx.editing;
 
 export function toggleEditing() {
   tx.editing = !tx.editing;
+  if (!tx.editing && listening() && !transcribing()) stopMic(); // the mic writes only in Edit mode
   renderResult(); // fresh cells: no selection left over
   renderMode();
 }
@@ -554,7 +556,8 @@ export function stepAtTime(ms) {
   return Math.floor(((ms - placedDownbeat()) / beatMs() - r.offset) * r.subdivision);
 }
 
-// change(notes) returns the new notes; each change can be undone
+// Each change can be undone
+/** @param {import('../../types/app').NotesEdit} change */
 export function editNotes(change) {
   if (!tx.result) return;
   stopPlayback();
@@ -674,6 +677,8 @@ function renderTranscribe() {
   const busy = transcribing();
   const recording = tx.source === 'recording' && tx.phase === 'done';
   setVisible(els.txSound, recording); // a live take has only the handpan's sound
+  els.txMic.setAttribute('aria-pressed', String(listening()));
+  els.txMic.classList.toggle('active', listening());
   const live = tx.source === 'live';
   setVisible(els.txLive, tx.liveOpen || busy);
   els.txLiveLink.textContent = tx.liveOpen ? 'Hide live recording' : 'or record live';
@@ -702,15 +707,13 @@ function renderTranscribe() {
 export const transcribeFeature = {
   // Every note heard in Transcribe is the transcription's, never a chord's
   onNote: (label, at) => {
-    if (state.mode !== 'transcribe') return false;
+    if (state.mode !== 'transcribe' || !transcribing()) return false; // after a take: the t-grid's (Edit mode)
     tx.lit.set(label, performance.now());
-    if (tx.phase === 'countin' || tx.phase === 'recording') {
-      const beatPos = (at - heardDownbeat()) / beatMs();
-      if (beatPos >= -EARLY_SHARE) {
-        tx.notes.push({ label, at });
-        addStripNote(label, beatPos);
-        setVisible(els.txEmpty, false);
-      }
+    const beatPos = (at - heardDownbeat()) / beatMs();
+    if (beatPos >= -EARLY_SHARE) {
+      tx.notes.push({ label, at });
+      addStripNote(label, beatPos);
+      setVisible(els.txEmpty, false);
     }
     renderStage();
     return true;

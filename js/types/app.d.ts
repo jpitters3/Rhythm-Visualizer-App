@@ -193,8 +193,12 @@ export type PanNote = { label: string; midi: number };
 export type StrikeFlag = { kind: 'slap' | 'weak' } | { kind: 'also'; label: string };
 /** time in seconds from the start; label 'S' is a slap */
 export type Strike = { time: number; label: string; flags: StrikeFlag[] };
+/** A note tapped on the borrowed pan (alt: write without advancing, as in the Studio) */
+export type PanTap = (label: string, alt: boolean) => void;
 /** A note of a Transcribe take: ms on the take's clock; flags only from a recording */
 export type TakeNote = { label: string; at: number; flags?: StrikeFlag[] };
+/** A t-grid edit: the take's notes in, the new notes out */
+export type NotesEdit = (notes: TakeNote[]) => TakeNote[];
 export type QuantizeResult = ReturnType<typeof import('../features/listen/transcribe-quantize.js').quantize>;
 /** Transcribe's state (js/features/listen/listen-transcribe.js) */
 export type TranscribeTake = {

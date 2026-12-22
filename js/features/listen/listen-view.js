@@ -437,6 +437,7 @@ export function build() {
               <p class="cl-tx-legend"></p>
               <div class="cl-tx-edit" role="toolbar" aria-label="Edit the notes">
                 <span class="cl-tx-sel"></span>
+                <button type="button" class="cl-btn cl-tx-mic" aria-pressed="false" title="Play a note (or, in a double-tapped cell, a chord) to write it into the selected cell">🎙 Mic</button>
                 <button type="button" class="cl-btn cl-tx-ed" data-ed="copy" title="Copy (⌘/Ctrl C)">Copy</button>
                 <button type="button" class="cl-btn cl-tx-ed" data-ed="cut" title="Cut (⌘/Ctrl X)">Cut</button>
                 <button type="button" class="cl-btn cl-tx-ed" data-ed="paste" title="Paste at the first selected cell (⌘/Ctrl V)">Paste</button>
@@ -511,7 +512,7 @@ export function build() {
     txOptions: q('.cl-tx-options'), txOptGrid: q('.cl-tx-opt-grid'), txOptBpm: q('.cl-tx-opt-bpm'), txOptFirst: q('.cl-tx-opt-first'), txOptGap: q('.cl-tx-opt-gap'),
     txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
     txOpen: q('.cl-tx-open'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
-    txPanHost: q('.cl-tx-pan-host'), txSound: q('.cl-tx-sound'), txSoundBtns: [...els.view.querySelectorAll('[data-sound]')],
+    txMic: q('.cl-tx-mic'), txPanHost: q('.cl-tx-pan-host'), txSound: q('.cl-tx-sound'), txSoundBtns: [...els.view.querySelectorAll('[data-sound]')],
   });
   els.bigDiagram = diagram([], 'cl-big');
   q('.cl-big-wrap').prepend(els.bigDiagram);

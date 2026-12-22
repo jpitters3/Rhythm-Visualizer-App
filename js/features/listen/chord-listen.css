@@ -1659,6 +1659,24 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
 
 .cl-tx-cell.selected:not(.has-note) { background: color-mix(in srgb, var(--cl-on) 22%, var(--cl-field)); }
 
+/* A chord cell (double-tapped): notes add up */
+.cl-tx-cell.chord-entry { outline-style: dashed; }
+.cl-tx-cell.chord-entry::before {
+  content: '+';
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cl-on);
+}
+
+.cl-tx-mic.active {
+  background: #d9534f;
+  border-color: #d9534f;
+  color: #fff;
+}
+
 /* Moving: the cells left fade, the cells landed on are ringed */
 .cl-tx-cell.dragging { opacity: 0.35; }
 
