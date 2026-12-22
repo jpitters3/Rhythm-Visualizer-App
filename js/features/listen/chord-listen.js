@@ -11,7 +11,8 @@ import { setMultiNote } from './listen-engine.js';
 import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, toggleLiveSetup } from './listen-transcribe.js';
 import { enterNote, tgridFeature, toggleEntryMic, wireTgrid } from './listen-tgrid.js';
 import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
-import { cancelRecordAudio, openRecording, pauseRecording, toggleRecordAudio, pickRecording, recordingFeature, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
+import { cancelRecordAudio, recordAudioFeature, recordingAudio, toggleRecordAudio, wireRecordAudio } from './listen-record-audio.js';
+import { openRecording, pauseRecording, pickRecording, recordingFeature, toggleRecordingPlayback, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
 import { onTakeAction, ownHandpan, setSoundsOn, soundsFeature, startTake } from './listen-sounds.js';
@@ -67,6 +68,22 @@ function setNamesOn(on) {
 }
 
 // The page's controls, once it's built
+// Space plays and pauses Listen's own playback, never the Studio's (hidden) grid
+/** @param {KeyboardEvent} e */
+function onSpace(e) {
+  if (e.code !== 'Space' || e.repeat || !document.body.classList.contains('route-listen')) return;
+  const target = /** @type {Element} */ (e.target);
+  if (target.closest?.('input, select, textarea, [contenteditable]')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (target instanceof HTMLButtonElement) target.blur(); // or it would click as well
+  if (state.mode !== 'transcribe') return;
+  if (recordingAudio()) toggleRecordAudio(); // Stop
+  else if (transcribing()) stopTranscribing();
+  else if (recordingTake()) toggleRecordingPlayback();
+  else togglePlayback();
+}
+
 function wire() {
   els.back.addEventListener('click', () => (window.history.length > 1 ? window.history.back() : navigate('studio')));
   els.micBtn.addEventListener('click', () => (listening() ? stopMic() : startMic()));
@@ -123,7 +140,6 @@ function wire() {
   els.txGo.addEventListener('click', () => (transcribing() ? stopTranscribing() : startTranscribing()));
   els.txAgain.addEventListener('click', () => (recordingTake() ? pickRecording() : startTranscribing()));
   els.txOpen.addEventListener('click', pickRecording);
-  els.txRecord.addEventListener('click', toggleRecordAudio);
   els.txFile.addEventListener('change', () => {
     const file = els.txFile.files?.[0];
     els.txFile.value = ''; // the same file can be opened again
@@ -147,6 +163,8 @@ function wire() {
   els.txOptGap.addEventListener('change', () => setRecordingSpacing(els.txOptGap.value));
   wireTgrid();
   wireRecording(); // after the t-grid: it reads the selection the t-grid just set
+  wireRecordAudio();
+  document.addEventListener('keydown', onSpace, { capture: true }); // before the Studio's
   wirePan((label, alt) => enterNote(label, { advance: !alt }));
   els.txMic.addEventListener('click', toggleEntryMic);
 
@@ -251,7 +269,7 @@ function onEnter() {
 export function initChordListen() {
   els.view = document.getElementById('view-listen');
   if (!els.view) return;
-  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature, panFeature);
+  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature, recordAudioFeature, panFeature);
   loadTranscribeSettings();
   cardActions.play = playChord;
   cardActions.edit = (i) => {

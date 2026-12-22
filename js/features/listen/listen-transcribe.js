@@ -384,6 +384,8 @@ function renderStage() {
 
 // Counts within a beat, by steps per beat
 const COUNTS = { 1: ['1'], 2: ['1', '&'], 3: ['1', 'trip', 'let'], 4: ['1', 'e', '&', 'a'] };
+/** Beats in a bar (the Beats per bar setting) */
+export const barBeats = () => tx.beatsPerBar;
 /** "1", "&", "2"… for each step of a bar @param {number} sub */
 export const barCounts = sub => Array.from({ length: tx.beatsPerBar * sub }, (_, i) => (i % sub ? COUNTS[sub][i % sub] : String(i / sub + 1)));
 

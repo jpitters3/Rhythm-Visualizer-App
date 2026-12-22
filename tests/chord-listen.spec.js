@@ -333,22 +333,42 @@ test.describe('the selected scale', () => {
 test.describe('Transcribe: Record audio', () => {
   withRecording('melody', { bpm: 80, startMs: 2000 });
 
-  test('records from the mic, then transcribes the take like an opened file', async ({ listen: page }) => {
+  test('records from the mic to a metronome, then transcribes the take at its tempo', async ({ listen: page }) => {
     await openListen(page);
     await page.locator('[data-m="transcribe"]').click();
-    const record = page.locator('.cl-tx-record');
-    await record.click(); // the fake mic's recording starts now
-    await expect(record).toHaveText(/Stop 0:0/);
+    await page.locator('.cl-tx-record').click(); // the setup: metronome
+    await expect(page.locator('.cl-tx-rec')).toBeVisible();
+    await page.locator('.cl-tx-rec-metro').click();
+    await expect(page.locator('.cl-tx-rec-metro')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.cl-tx-rec-sound').selectOption('Shaker');
+    await page.locator('.cl-tx-rec-bpm').fill('80');
+    await page.locator('.cl-tx-rec-bpm').dispatchEvent('change');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gp_txRecMetro') || '{}'))).toEqual({ on: true, bpm: 80 });
+    expect(await page.evaluate(() => localStorage.getItem('metronomeSoundPref'))).toBe('Shaker');
+
+    const go = page.locator('.cl-tx-rec-go');
+    await go.click(); // the fake mic's recording starts now
+    await expect(go).toHaveText(/Stop 0:0/);
     await expect(page.locator('.cl-tx-open')).toBeDisabled();
+    await expect(page.locator('.cl-tx-rec-bpm')).toBeDisabled();
     await page.waitForTimeout(13000); // the whole melody (2 s silence, a count-in, 2 bars)
-    await record.click();
-    await expect(record).toHaveText('● Record audio');
+    await page.keyboard.press('Space'); // Stop, as the button does
+    await expect(page.locator('.cl-tx-rec')).toBeHidden();
     await expect(page.locator('.cl-tx-file-name')).toHaveText(/^Recording .+\.webm$/, { timeout: 20000 });
-    await expect(page.locator('.cl-tx-title')).toHaveText(/bars? · \d+ BPM/);
+    // The metronome's tempo, not a guess (triplets at 80 read as 8ths at 120 otherwise)
+    await expect(page.locator('.cl-tx-title')).toHaveText(/bars · 80 BPM/);
+    await expect(page.locator('.cl-tx-stats')).toContainText('Your tempo');
     const strikes = Number((await page.locator('.cl-tx-stats').textContent())?.match(/(\d+) strikes/)?.[1]);
     expect(strikes).toBeGreaterThanOrEqual(11); // 12 strikes, the chord one of them
-    await expect(page.locator('.cl-tx-media audio')).toBeVisible();
+    await expect(page.locator('.cl-tx-player')).toBeVisible();
+    await expect(page.locator('.cl-tx-pl-dur')).toHaveText(/^0:1\d$/); // no duration in the file's header: the decoded length
+    await expect(page.locator('.cl-tx-download')).toHaveAttribute('download', /^Recording .+\.webm$/);
     await expect(page.locator('.cl-view')).toHaveAttribute('data-mode', 'idle'); // no mic left on
+
+    // A recorded take seeks: a cell plays from its strike
+    await page.locator('.cl-tx-phrase .cl-tx-cell.has-note').nth(4).click();
+    await expect(page.locator('.cl-tx-pl-play')).toHaveClass(/playing/);
+    await expect(page.locator('.cl-tx-pl-time')).not.toHaveText('0:00');
   });
 });
 

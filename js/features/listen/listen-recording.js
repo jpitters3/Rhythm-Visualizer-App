@@ -13,9 +13,6 @@ import { editing, loadRecordingTake, playStep, recordingTake, setGrid, setTakeTi
 import { handpanSound, lightPan } from './listen-pan.js';
 import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
-import { openMic } from '../../audio/ios-audio.js';
-import { stopMic } from './listen-play.js';
-import { listening, state } from './listen-state.js';
 
 const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
@@ -35,9 +32,7 @@ const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
 let shownStep = -1;
 /** @type {number | null} */
 let seekedFrom = null; // the selected step the player was last moved to
-// Record audio: the mic into a file, opened as soon as it stops
-/** @type {{ recorder: MediaRecorder, stream: MediaStream, chunks: Blob[], started: number, timer: number, discard: boolean } | null} */
-let take = null;
+let scrubbing = false; // the scrub bar held: it doesn't follow the player
 
 export function pickRecording() {
   if (!busy) els.txFile.click();
@@ -64,57 +59,7 @@ export async function openRecording(file) {
   }
 }
 
-export const recordingAudio = () => !!take;
-
-// Record audio, then transcribe it as if it had been opened (no recording app needed)
-export async function toggleRecordAudio() {
-  if (take) { take.recorder.stop(); return; }
-  if (busy) return;
-  if (listening()) stopMic(); // the note-by-note mic
-  pauseRecording();
-  stopPlayback();
-  let stream;
-  try {
-    stream = await openMic({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } });
-  } catch {
-    reply('Panafide needs the microphone to record. Allow it in your browser settings and try again.', { tone: 'warn' });
-    return;
-  }
-  const recorder = new MediaRecorder(stream);
-  const current = { recorder, stream, chunks: /** @type {Blob[]} */ ([]), started: performance.now(), timer: window.setInterval(renderRecordButton, 250), discard: false };
-  recorder.ondataavailable = (e) => { if (e.data.size) current.chunks.push(e.data); };
-  recorder.onstop = () => {
-    stream.getTracks().forEach(t => t.stop());
-    clearInterval(current.timer);
-    take = null;
-    renderRecordButton();
-    if (current.discard) return;
-    if (!current.chunks.length) { reply('Nothing was recorded. Try again.', { tone: 'warn' }); return; }
-    const type = recorder.mimeType || current.chunks[0].type;
-    const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    openRecording(new File(current.chunks, `Recording ${time}.${ext}`, { type }));
-  };
-  take = current;
-  recorder.start(1000);
-  reply('Recording… play, then press Stop.');
-  renderRecordButton();
-}
-
-// Leaving Transcribe drops a recording under way
-export function cancelRecordAudio() {
-  if (!take) return;
-  take.discard = true;
-  take.recorder.stop();
-}
-
-function renderRecordButton() {
-  const secs = take ? Math.floor((performance.now() - take.started) / 1000) : 0;
-  els.txRecord.textContent = take ? `■ Stop ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '● Record audio';
-  els.txRecord.classList.toggle('recording', !!take);
-  els.txRecord.setAttribute('aria-pressed', String(!!take));
-  els.txOpen.disabled = !!take;
-}
+export const recordingBusy = () => busy;
 
 // Strikes from the open recording, then onto the t-grid
 async function detect() {
@@ -190,8 +135,7 @@ function attachMedia(file) {
   if (mediaUrl) URL.revokeObjectURL(mediaUrl);
   mediaUrl = URL.createObjectURL(file);
   const el = document.createElement('audio');
-  el.className = 'cl-tx-player';
-  el.controls = true;
+  el.hidden = true; // the app's own controls play it (.cl-tx-player)
   el.preload = 'auto';
   el.src = mediaUrl;
   el.addEventListener('play', () => {
@@ -200,13 +144,48 @@ function attachMedia(file) {
     shownStep = -1; // the step it starts in counts as reached
     follow();
   });
-  el.addEventListener('pause', () => { cancelAnimationFrame(raf); paintPlayhead(); });
+  el.addEventListener('pause', () => { cancelAnimationFrame(raf); paintPlayhead(); paintPlayer(); });
   el.addEventListener('seeked', paintPlayhead);
-  el.addEventListener('timeupdate', paintPlayhead);
+  el.addEventListener('timeupdate', () => { paintPlayhead(); paintPlayer(); });
+  el.addEventListener('loadedmetadata', paintPlayer);
+  media?.remove();
   media = el;
   seekedFrom = null;
   shownStep = -1;
-  els.txMedia.replaceChildren(el);
+  els.txMedia.append(el);
+  els.txDownload.href = mediaUrl;
+  els.txDownload.download = file.name;
+  paintPlayer();
+}
+
+// A recorded take (MediaRecorder) has no duration in its header: the decoded length is it
+const duration = () => (open ? open.samples.length / SAMPLE_RATE : media && Number.isFinite(media.duration) ? media.duration : 0);
+/** @param {number} secs */
+const clock = secs => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
+
+function paintPlayer() {
+  if (!media) return;
+  const d = duration();
+  els.txPlTime.textContent = clock(media.currentTime);
+  els.txPlDur.textContent = clock(d);
+  if (!scrubbing) els.txPlSeek.value = String(d ? Math.round((media.currentTime / d) * 1000) : 0);
+  els.txPlSeek.style.setProperty('--p', `${Number(els.txPlSeek.value) / 10}%`);
+  els.txPlPlay.classList.toggle('playing', !media.paused);
+  els.txPlPlay.setAttribute('aria-label', media.paused ? 'Play' : 'Pause');
+}
+
+/** Play or pause the recording (the player's button, Space) */
+export function toggleRecordingPlayback() {
+  if (!media) return;
+  if (media.paused) media.play().catch(() => reply('This recording can’t play here.', { tone: 'warn' }));
+  else media.pause();
+}
+
+function onScrub() {
+  if (!media) return;
+  scrubbing = true;
+  media.currentTime = (Number(els.txPlSeek.value) / 1000) * duration();
+  paintPlayer();
 }
 
 export const recordingPlaying = () => !!media && !media.paused;
@@ -218,6 +197,7 @@ export function pauseRecording() {
 function follow() {
   cancelAnimationFrame(raf);
   paintPlayhead();
+  paintPlayer();
   if (recordingPlaying()) raf = requestAnimationFrame(follow);
 }
 
@@ -254,10 +234,9 @@ function seekToSelection() {
 }
 
 function render() {
-  if (take && state.mode !== 'transcribe') cancelRecordAudio();
-  renderRecordButton();
   const on = recordingTake() && !!media;
   setVisible(els.txMedia, on);
+  setVisible(els.txDownload, on);
   if (!on) pauseRecording();
   shownStep = -1; // the t-grid may have been redrawn
   paintPlayhead();
@@ -276,6 +255,9 @@ function playFromCell(e) {
 }
 
 export function wireRecording() {
+  els.txPlPlay.addEventListener('click', toggleRecordingPlayback);
+  els.txPlSeek.addEventListener('input', onScrub);
+  els.txPlSeek.addEventListener('change', () => { scrubbing = false; paintPlayer(); });
   els.txPhrase.addEventListener('click', playFromCell);
   // In Edit mode, after the t-grid's own handlers (listen-tgrid.js) have updated the selection
   els.txPhrase.addEventListener('pointerup', seekToSelection);

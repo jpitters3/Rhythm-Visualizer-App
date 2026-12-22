@@ -193,6 +193,11 @@ export type PanNote = { label: string; midi: number };
 export type StrikeFlag = { kind: 'slap' | 'weak' } | { kind: 'also'; label: string };
 /** time in seconds from the start; label 'S' is a slap */
 export type Strike = { time: number; label: string; flags: StrikeFlag[] };
+/** Transcribe → Record audio: a take under way, and its metronome's clicks */
+export type AudioTake = {
+  recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; started: number; timer: number;
+  discard: boolean; click: number; clickAt: number;
+};
 /** A note tapped on the borrowed pan (alt: write without advancing, as in the Studio) */
 export type PanTap = (label: string, alt: boolean) => void;
 /** A note of a Transcribe take: ms on the take's clock; flags only from a recording */

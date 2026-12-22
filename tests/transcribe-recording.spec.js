@@ -56,7 +56,32 @@ test('a recording lands on the t-grid bar by bar, slaps included; the mic stays 
 test('one player, linked to the t-grid both ways', async ({ page }) => {
   await openRecording(page);
   const player = page.locator('.cl-tx-media audio');
-  await expect(player).toBeVisible();
+  const paused = () => player.evaluate(a => /** @type {HTMLAudioElement} */ (a).paused);
+  // The app's own controls, not the browser's
+  await expect(page.locator('.cl-tx-player')).toBeVisible();
+  await expect(player).toBeHidden();
+  await expect(page.locator('.cl-tx-pl-dur')).toHaveText('0:16');
+  await page.locator('.cl-tx-pl-play').click();
+  await expect.poll(paused).toBe(false);
+  await expect(page.locator('.cl-tx-pl-play')).toHaveClass(/playing/);
+  await page.locator('.cl-tx-pl-play').click();
+  await expect.poll(paused).toBe(true);
+
+  // Space plays and pauses it (not the Studio's grid)
+  await page.locator('.cl-tx-title').click(); // no button focused
+  await page.keyboard.press('Space');
+  await expect.poll(paused).toBe(false);
+  await page.keyboard.press('Space');
+  await expect.poll(paused).toBe(true);
+  expect(await page.evaluate(async () => (await import(`${location.origin}/js/engine/grid-context.js`)).gridA.playing)).toBeFalsy();
+
+  // The scrub bar: half way is 0:08
+  await page.locator('.cl-tx-pl-seek').fill('500');
+  await expect(page.locator('.cl-tx-pl-time')).toHaveText('0:08');
+
+  // The recording downloads as it was opened
+  await expect(page.locator('.cl-tx-download')).toHaveAttribute('download', 'dkurd-groove.wav');
+  await expect(page.locator('.cl-tx-download')).toHaveAttribute('href', /^blob:/);
 
   // A click on a cell plays the recording from its strike
   await cells(page).nth(16).click(); // bar 3, beat 1

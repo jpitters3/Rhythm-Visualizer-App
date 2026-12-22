@@ -1250,7 +1250,7 @@ body.dark .cl-clip-play { color: #1a1a1a; }
   width: 100%;
 }
 
-.cl-tx-go {
+.cl-tx-go, .cl-tx-rec-go {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1267,17 +1267,17 @@ body.dark .cl-clip-play { color: #1a1a1a; }
   cursor: pointer;
 }
 
-body.dark .cl-tx-go { color: #1a1a1a; }
+body.dark .cl-tx-go, body.dark .cl-tx-rec-go { color: #1a1a1a; }
 
-.cl-tx-go .cl-rec-dot { background: currentColor; }
+.cl-tx-go .cl-rec-dot, .cl-tx-rec-go .cl-rec-dot { background: currentColor; }
 
-.cl-tx-go.recording {
+.cl-tx-go.recording, .cl-tx-rec-go.recording {
   background: #d64545;
   color: #fff;
   box-shadow: 0 0 0 6px rgba(214, 69, 69, 0.18);
 }
 
-.cl-tx-go.recording .cl-rec-dot { border-radius: 2px; }
+.cl-tx-go.recording .cl-rec-dot, .cl-tx-rec-go.recording .cl-rec-dot { border-radius: 2px; }
 
 .cl-tx-block[hidden] { display: none; }
 
@@ -1447,9 +1447,9 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
   cursor: pointer;
 }
 
-.cl-tx-live[hidden], .cl-tx-options[hidden] { display: none; }
+.cl-tx-live[hidden], .cl-tx-options[hidden], .cl-tx-rec[hidden], .cl-tx-download[hidden] { display: none; }
 
-.cl-tx-live {
+.cl-tx-live, .cl-tx-rec {
   margin-top: 14px;
   padding: 14px;
   border-radius: 14px;
@@ -1478,7 +1478,9 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
 .cl-tx-opt[hidden] { display: none; }
 
 .cl-tx-opt select,
-.cl-tx-opt input {
+.cl-tx-opt input,
+.cl-tx-rec select,
+.cl-tx-rec input[type="number"] {
   width: 100%;
   padding: 8px;
   border-radius: 9px;
@@ -1629,7 +1631,103 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
 
 /* A recording's player, linked to the t-grid (js/features/listen/listen-recording.js) */
 .cl-tx-media[hidden] { display: none; }
-.cl-tx-player { display: block; width: 100%; height: 42px; margin-top: 14px; }
+.cl-tx-media { display: flex; flex-direction: column; gap: 12px; }
+.cl-tx-file-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.cl-tx-player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 999px;
+  background: var(--cl-field);
+  border: 1px solid var(--panel-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-tx-pl-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--cl-on);
+  color: #fff;
+  cursor: pointer;
+}
+
+body.dark .cl-tx-pl-play { color: #1a1a1a; }
+/* A triangle, or two bars while playing */
+.cl-tx-pl-play::before {
+  content: '';
+  margin-left: 3px;
+  border-style: solid;
+  border-width: 8px 0 8px 13px;
+  border-color: transparent transparent transparent currentColor;
+}
+.cl-tx-pl-play.playing::before {
+  width: 4px;
+  height: 15px;
+  margin-left: 0;
+  border-width: 0 4px;
+  border-color: currentColor;
+  background: transparent;
+}
+
+.cl-tx-pl-time, .cl-tx-pl-dur { flex: none; font-size: 13px; font-weight: 700; opacity: 0.8; }
+
+/* The scrub bar: played part in the accent colour */
+.cl-tx-pl-seek {
+  --p: 0%;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 6px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--cl-on) var(--p), color-mix(in srgb, var(--text) 22%, transparent) var(--p));
+  appearance: none;
+  cursor: pointer;
+}
+.cl-tx-pl-seek::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--cl-on);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cl-on) 25%, transparent);
+  appearance: none;
+}
+.cl-tx-pl-seek::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--cl-on);
+}
+
+/* Room between the parts: the top bar, record or live setup, player, options, result */
+.cl-view[data-tab="transcribe"] .cl-tx-block {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+.cl-view[data-tab="transcribe"] .cl-tx-block[hidden],
+.cl-tx-block > [hidden] { display: none; }
+.cl-tx-block > .cl-tx-live,
+.cl-tx-block > .cl-tx-rec,
+.cl-tx-block > .cl-tx-options,
+.cl-tx-block > .cl-tx-result,
+.cl-tx-block > .cl-tx-empty { margin: 0; }
+.cl-tx-options { gap: 14px 18px; }
+.cl-tx-result { gap: 18px; }
+.cl-tx-top { gap: 10px 14px; }
+
+@media (max-width: 575px) {
+  .cl-view[data-tab="transcribe"] .cl-tx-block { gap: 20px; padding: 16px; }
+}
 
 /* A note to check by ear (the detector wasn't sure): a dot in the corner */
 .cl-tx-cell.to-check::after {
@@ -1670,6 +1768,17 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
   font-weight: 800;
   color: var(--cl-on);
 }
+
+.cl-tx-download { text-decoration: none; }
+.cl-tx-rec-metro.active {
+  background: var(--cl-on);
+  border-color: var(--cl-on);
+  color: #fff;
+}
+body.dark .cl-tx-rec-metro.active { color: #1a1a1a; }
+.cl-tx-rec select, .cl-tx-rec input[type="number"] { width: auto; min-width: 110px; }
+.cl-tx-rec-note { font-size: 13px; opacity: 0.7; }
+.cl-tx-rec-go.recording { font-variant-numeric: tabular-nums; }
 
 .cl-tx-record.recording {
   background: #d9534f;
@@ -1771,7 +1880,7 @@ body.dark .cl-tx-ghost[data-count]::after { color: #1a1a1a; }
 .cl-tx-actions .cl-primary { margin-left: auto; }
 
 @media (max-width: 900px) {
-  .cl-tx-go { flex: 1 1 100%; }
+  .cl-tx-go, .cl-tx-rec-go { flex: 1 1 100%; }
 
   .cl-tx-cells { gap: 2px; }
 }
