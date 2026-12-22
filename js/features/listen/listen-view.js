@@ -355,6 +355,7 @@ export function build() {
           <div class="cl-block cl-tx-block">
             <div class="cl-tx-top">
               <button type="button" class="cl-btn cl-primary cl-tx-open">Open recording</button>
+              <button type="button" class="cl-btn cl-tx-record" aria-pressed="false">● Record audio</button>
               <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
               <span class="cl-tx-file-name"></span>
               <button type="button" class="cl-tx-live-link">or record live</button>
@@ -451,7 +452,7 @@ export function build() {
                 <button type="button" class="cl-btn cl-primary cl-tx-send">Send to Studio</button>
               </div>
             </div>
-            <p class="cl-tx-empty">Open a recording of your playing: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device.</p>
+            <p class="cl-tx-empty">Open a recording of your playing, or record one now: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device.</p>
           </div>
           <div class="cl-block cl-progression-wrap">
             <div class="cl-label">Progression</div>
@@ -511,7 +512,7 @@ export function build() {
     txView: q('.cl-tx-view'), txEditToggle: q('.cl-tx-edit-toggle'),
     txOptions: q('.cl-tx-options'), txOptGrid: q('.cl-tx-opt-grid'), txOptBpm: q('.cl-tx-opt-bpm'), txOptFirst: q('.cl-tx-opt-first'), txOptGap: q('.cl-tx-opt-gap'),
     txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
-    txOpen: q('.cl-tx-open'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
+    txOpen: q('.cl-tx-open'), txRecord: q('.cl-tx-record'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
     txMic: q('.cl-tx-mic'), txPanHost: q('.cl-tx-pan-host'), txSound: q('.cl-tx-sound'), txSoundBtns: [...els.view.querySelectorAll('[data-sound]')],
   });
   els.bigDiagram = diagram([], 'cl-big');

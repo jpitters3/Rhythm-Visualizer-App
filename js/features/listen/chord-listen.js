@@ -11,7 +11,7 @@ import { setMultiNote } from './listen-engine.js';
 import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, toggleLiveSetup } from './listen-transcribe.js';
 import { enterNote, tgridFeature, toggleEntryMic, wireTgrid } from './listen-tgrid.js';
 import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
-import { openRecording, pauseRecording, pickRecording, recordingFeature, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
+import { cancelRecordAudio, openRecording, pauseRecording, toggleRecordAudio, pickRecording, recordingFeature, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
 import { onTakeAction, ownHandpan, setSoundsOn, soundsFeature, startTake } from './listen-sounds.js';
@@ -123,6 +123,7 @@ function wire() {
   els.txGo.addEventListener('click', () => (transcribing() ? stopTranscribing() : startTranscribing()));
   els.txAgain.addEventListener('click', () => (recordingTake() ? pickRecording() : startTranscribing()));
   els.txOpen.addEventListener('click', pickRecording);
+  els.txRecord.addEventListener('click', toggleRecordAudio);
   els.txFile.addEventListener('change', () => {
     const file = els.txFile.files?.[0];
     els.txFile.value = ''; // the same file can be opened again
@@ -266,6 +267,7 @@ export function initChordListen() {
     if (e.detail.route === 'listen') onEnter();
     else {
       releaseTranscribePan();
+      cancelRecordAudio();
       if (listening() || session.recording) stopMic(); // a recording in progress is saved
     }
   });

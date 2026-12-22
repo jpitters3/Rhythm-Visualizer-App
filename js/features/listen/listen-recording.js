@@ -13,6 +13,9 @@ import { editing, loadRecordingTake, playStep, recordingTake, setGrid, setTakeTi
 import { handpanSound, lightPan } from './listen-pan.js';
 import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
+import { openMic } from '../../audio/ios-audio.js';
+import { stopMic } from './listen-play.js';
+import { listening, state } from './listen-state.js';
 
 const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
@@ -32,6 +35,9 @@ const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
 let shownStep = -1;
 /** @type {number | null} */
 let seekedFrom = null; // the selected step the player was last moved to
+// Record audio: the mic into a file, opened as soon as it stops
+/** @type {{ recorder: MediaRecorder, stream: MediaStream, chunks: Blob[], started: number, timer: number, discard: boolean } | null} */
+let take = null;
 
 export function pickRecording() {
   if (!busy) els.txFile.click();
@@ -56,6 +62,58 @@ export async function openRecording(file) {
   } finally {
     busy = false;
   }
+}
+
+export const recordingAudio = () => !!take;
+
+// Record audio, then transcribe it as if it had been opened (no recording app needed)
+export async function toggleRecordAudio() {
+  if (take) { take.recorder.stop(); return; }
+  if (busy) return;
+  if (listening()) stopMic(); // the note-by-note mic
+  pauseRecording();
+  stopPlayback();
+  let stream;
+  try {
+    stream = await openMic({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } });
+  } catch {
+    reply('Panafide needs the microphone to record. Allow it in your browser settings and try again.', { tone: 'warn' });
+    return;
+  }
+  const recorder = new MediaRecorder(stream);
+  const current = { recorder, stream, chunks: /** @type {Blob[]} */ ([]), started: performance.now(), timer: window.setInterval(renderRecordButton, 250), discard: false };
+  recorder.ondataavailable = (e) => { if (e.data.size) current.chunks.push(e.data); };
+  recorder.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    clearInterval(current.timer);
+    take = null;
+    renderRecordButton();
+    if (current.discard) return;
+    if (!current.chunks.length) { reply('Nothing was recorded. Try again.', { tone: 'warn' }); return; }
+    const type = recorder.mimeType || current.chunks[0].type;
+    const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    openRecording(new File(current.chunks, `Recording ${time}.${ext}`, { type }));
+  };
+  take = current;
+  recorder.start(1000);
+  reply('Recording… play, then press Stop.');
+  renderRecordButton();
+}
+
+// Leaving Transcribe drops a recording under way
+export function cancelRecordAudio() {
+  if (!take) return;
+  take.discard = true;
+  take.recorder.stop();
+}
+
+function renderRecordButton() {
+  const secs = take ? Math.floor((performance.now() - take.started) / 1000) : 0;
+  els.txRecord.textContent = take ? `■ Stop ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '● Record audio';
+  els.txRecord.classList.toggle('recording', !!take);
+  els.txRecord.setAttribute('aria-pressed', String(!!take));
+  els.txOpen.disabled = !!take;
 }
 
 // Strikes from the open recording, then onto the t-grid
@@ -196,6 +254,8 @@ function seekToSelection() {
 }
 
 function render() {
+  if (take && state.mode !== 'transcribe') cancelRecordAudio();
+  renderRecordButton();
   const on = recordingTake() && !!media;
   setVisible(els.txMedia, on);
   if (!on) pauseRecording();

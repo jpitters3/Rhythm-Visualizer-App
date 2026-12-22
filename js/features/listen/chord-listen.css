@@ -1671,6 +1671,13 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
   color: var(--cl-on);
 }
 
+.cl-tx-record.recording {
+  background: #d9534f;
+  border-color: #d9534f;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
 .cl-tx-mic.active {
   background: #d9534f;
   border-color: #d9534f;

@@ -330,6 +330,28 @@ test.describe('the selected scale', () => {
   });
 });
 
+test.describe('Transcribe: Record audio', () => {
+  withRecording('melody', { bpm: 80, startMs: 2000 });
+
+  test('records from the mic, then transcribes the take like an opened file', async ({ listen: page }) => {
+    await openListen(page);
+    await page.locator('[data-m="transcribe"]').click();
+    const record = page.locator('.cl-tx-record');
+    await record.click(); // the fake mic's recording starts now
+    await expect(record).toHaveText(/Stop 0:0/);
+    await expect(page.locator('.cl-tx-open')).toBeDisabled();
+    await page.waitForTimeout(13000); // the whole melody (2 s silence, a count-in, 2 bars)
+    await record.click();
+    await expect(record).toHaveText('● Record audio');
+    await expect(page.locator('.cl-tx-file-name')).toHaveText(/^Recording .+\.webm$/, { timeout: 20000 });
+    await expect(page.locator('.cl-tx-title')).toHaveText(/bars? · \d+ BPM/);
+    const strikes = Number((await page.locator('.cl-tx-stats').textContent())?.match(/(\d+) strikes/)?.[1]);
+    expect(strikes).toBeGreaterThanOrEqual(11); // 12 strikes, the chord one of them
+    await expect(page.locator('.cl-tx-media audio')).toBeVisible();
+    await expect(page.locator('.cl-view')).toHaveAttribute('data-mode', 'idle'); // no mic left on
+  });
+});
+
 test.describe('Transcribe', () => {
   withRecording('melody', { bpm: 80, startMs: 2000 });
 
