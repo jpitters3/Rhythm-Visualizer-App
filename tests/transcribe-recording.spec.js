@@ -1,5 +1,5 @@
 // @ts-check
-// Transcribe → Open a recording (js/features/listen/listen-recording.js): a real D Kurd take
+// Transcribe → Open recording (js/features/listen/listen-recording.js): a real D Kurd take
 // (tests/fixtures/audio/dkurd-groove.*) onto the t-grid, linked to its player, then to the Studio.
 const path = require('path');
 const { test, expect } = require('./fixtures');
@@ -8,7 +8,6 @@ const { gotoStudio } = require('./helpers');
 
 const FIXTURE = path.join(__dirname, 'fixtures/audio/dkurd-groove');
 const key = require(`${FIXTURE}.json`);
-const D_KURD = { D: 'D3', 1: 'A3', 2: 'Bb3', 3: 'C4', 4: 'D4', 5: 'E4', 6: 'F4', 7: 'G4', 8: 'A4', S: 'Slap', '-': '' };
 
 // Chord listen is admin-only until it ships
 /** @type {Awaited<ReturnType<typeof createTestUser>>} */
@@ -22,38 +21,50 @@ test.afterAll(async () => { if (admin) await deleteTestUser(admin.user.id); });
 test.describe.configure({ timeout: 90_000 });
 
 /** @param {import('@playwright/test').Page} page */
+const bars = page => page.locator('.cl-tx-phrase .cl-tx-bar:not(.cl-tx-count-row)');
+/** @param {import('@playwright/test').Page} page */
+const cells = page => page.locator('.cl-tx-phrase .cl-tx-cell');
+/** @param {import('@playwright/test').Page} page */
+const playingCell = page => cells(page).evaluateAll(cs => cs.findIndex(c => c.classList.contains('playing')));
+/** @param {import('@playwright/test').Page} page */
+const barTexts = page => bars(page).evaluateAll(rows => rows.map(r => [...r.querySelectorAll('.cl-tx-cell')].map(c => c.textContent).join(' ')));
+
+/** @param {import('@playwright/test').Page} page */
 async function openRecording(page) {
   await gotoStudio(page); // with the tours skipped
   await loginAsTestUser(page, admin);
   await page.goto('/#listen', { waitUntil: 'networkidle' }); // the scale (D Kurd) has arrived
   await page.locator('[data-m="transcribe"]').click();
   await page.locator('.cl-tx-file').setInputFiles(`${FIXTURE}.wav`);
-  await expect(page.locator('.cl-tx-phrase .cl-tx-bar')).toHaveCount(8, { timeout: 20000 });
+  await expect(bars(page)).toHaveCount(8, { timeout: 20000 });
 }
 
-/** @param {import('@playwright/test').Page} page */
-const playingCell = page => page.locator('.cl-tx-phrase .cl-tx-cell').evaluateAll(cs => cs.findIndex(c => c.classList.contains('playing')));
-
-test('a recording lands on the t-grid bar by bar, slaps included', { tag: '@core' }, async ({ page }) => {
+test('a recording lands on the t-grid bar by bar, slaps included; the mic stays off', { tag: '@core' }, async ({ page }) => {
   await openRecording(page);
-  const bars = await page.locator('.cl-tx-phrase .cl-tx-cells').evaluateAll(rows =>
-    rows.map(r => [...r.querySelectorAll('.cl-tx-cell')].map(c => c.textContent)));
-  expect(bars).toEqual(key.bars.map(b => b.split(' ').map(t => D_KURD[t])));
-  await expect(page.locator('.cl-tx-summary')).toContainText('60 strikes at 120 BPM');
+  expect(await barTexts(page)).toEqual(key.bars.map(b => b.replace(/-/g, '–')));
+  await expect(page.locator('.cl-tx-title')).toHaveText('8 bars · 120 BPM');
+  await expect(page.locator('.cl-tx-stats')).toContainText('60 strikes');
+  await expect(page.locator('.cl-tx-stats')).toContainText('3 to review');
+  await expect(page.locator('.cl-tx-stats')).toContainText('Estimated tempo');
+  await expect(page.locator('.cl-tx-cell.to-check')).toHaveCount(3);
   await expect(page.locator('.cl-tx-cell.to-check').first()).toHaveAttribute('title', /Check by ear/);
+  await expect(page.locator('.cl-tx-cell.is-ding').first()).toHaveText('D');
+  await expect(page.locator('.cl-stage')).toBeHidden(); // no chord stage here
+  await expect(page.locator('.cl-view')).not.toHaveAttribute('data-mode', 'capture'); // the mic never opened
 });
 
-test('the player and the t-grid are linked both ways', async ({ page }) => {
+test('one player, linked to the t-grid both ways', async ({ page }) => {
   await openRecording(page);
   const player = page.locator('.cl-tx-media audio');
   await expect(player).toBeVisible();
 
-  // A cell moves the player to its strike
-  await page.locator('.cl-tx-phrase .cl-tx-cell').nth(16).click(); // bar 3, beat 1
-  await expect.poll(() => player.evaluate(a => /** @type {HTMLAudioElement} */ (a).currentTime)).toBeCloseTo(key.strikes[15].time / 1000 - 0.05, 1);
-  await expect.poll(() => playingCell(page)).toBe(16);
+  // A click on a cell plays the recording from its strike
+  await cells(page).nth(16).click(); // bar 3, beat 1
+  await expect.poll(() => player.evaluate(a => !/** @type {HTMLAudioElement} */ (a).paused)).toBe(true);
+  await expect.poll(() => playingCell(page)).toBeGreaterThanOrEqual(16);
+  await player.evaluate(a => /** @type {HTMLAudioElement} */ (a).pause());
 
-  // Moving the player (paused) moves the playhead: bar 5, beat 1
+  // Scrubbing (paused) moves the playhead: bar 5, beat 1
   await player.evaluate((a, t) => { /** @type {HTMLAudioElement} */ (a).currentTime = t; }, key.strikes[30].time / 1000);
   await expect.poll(() => playingCell(page)).toBe(32);
 
@@ -61,6 +72,49 @@ test('the player and the t-grid are linked both ways', async ({ page }) => {
   await player.evaluate(a => /** @type {HTMLAudioElement} */ (a).play());
   await expect.poll(() => playingCell(page), { timeout: 4000 }).toBeGreaterThan(33);
   await player.evaluate(a => /** @type {HTMLAudioElement} */ (a).pause());
+});
+
+test('the options: tempo, first strike, grid', async ({ page }) => {
+  await openRecording(page);
+  // A typed tempo is kept
+  await page.locator('.cl-tx-opt-bpm').fill('100');
+  await page.locator('.cl-tx-opt-bpm').dispatchEvent('change');
+  await expect(page.locator('.cl-tx-title')).toContainText('100 BPM');
+  await expect(page.locator('.cl-tx-stats')).toContainText('Your tempo');
+  await page.locator('.cl-tx-opt-bpm').fill('');
+  await page.locator('.cl-tx-opt-bpm').dispatchEvent('change');
+  await expect(page.locator('.cl-tx-title')).toHaveText('8 bars · 120 BPM');
+
+  // The first strike on the bar's last 8th (a pickup): bar 1 is that one note
+  await page.locator('.cl-tx-opt-first').selectOption('7');
+  await expect(bars(page).first().locator('.cl-tx-cell')).toHaveText(['–', '–', '–', '–', '–', '–', '–', 'D']);
+  await page.locator('.cl-tx-opt-first').selectOption('0');
+  await expect.poll(async () => (await barTexts(page))[0]).toBe(key.bars[0]);
+
+  // 16ths: twice the steps per bar
+  await page.locator('.cl-tx-opt-grid').selectOption('4');
+  await expect(bars(page).first().locator('.cl-tx-cell')).toHaveCount(16);
+});
+
+test('Edit mode, cell shape and note names', async ({ page }) => {
+  await openRecording(page);
+  await expect(page.locator('.cl-tx-edit')).toBeHidden();
+  await page.locator('.cl-tx-edit-toggle').click();
+  await expect(page.locator('.cl-tx-edit')).toBeVisible();
+  await cells(page).nth(3).click();
+  await expect(cells(page).nth(3)).toHaveClass(/selected/);
+  await page.locator('.cl-tx-edit-toggle').click();
+  await expect(page.locator('.cl-tx-cell.selected')).toHaveCount(0);
+
+  await page.locator('[data-shape="round"]').click();
+  await expect(page.locator('.cl-tx-phrase')).toHaveClass(/round/);
+  await page.locator('[data-shape="rect"]').click();
+  await expect(page.locator('.cl-tx-phrase')).not.toHaveClass(/round/);
+
+  await page.locator('[data-labels="Pitches"]').click();
+  await expect(cells(page).first()).toHaveText('D3');
+  await page.locator('[data-labels="Numbers"]').click();
+  await expect(cells(page).first()).toHaveText('D');
 });
 
 test('Send to Studio: 8 bars of 8ths at 120 BPM', async ({ page }) => {

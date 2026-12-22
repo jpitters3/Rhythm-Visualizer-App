@@ -198,7 +198,7 @@ export type TakeNote = { label: string; at: number; flags?: StrikeFlag[] };
 export type QuantizeResult = ReturnType<typeof import('../features/listen/transcribe-quantize.js').quantize>;
 /** Transcribe's state (js/features/listen/listen-transcribe.js) */
 export type TranscribeTake = {
-  source: 'live' | 'recording'; recordingName: string;
+  source: 'live' | 'recording'; recordingName: string; liveOpen: boolean; typedBpm: boolean; editing: boolean;
   bpm: number; beatsPerBar: number; click: boolean; metro: boolean; nextClick: number;
   lag: number; shift: number; moves: number[]; history: TakeNote[][]; take: number; played: TakeNote[];
   phase: 'setup' | 'countin' | 'recording' | 'done'; downbeat: number; notes: TakeNote[];

@@ -8,9 +8,9 @@
 // come back here later and be listened to like the mic, to build its notation.
 import { clipsFeature, closeClip, openClip, seekClip, startRecord, stopRecord, toggleClipPlay, transcribeNotes } from './listen-clips.js';
 import { setMultiNote } from './listen-engine.js';
-import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, nudgeNotes, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setGrid, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake } from './listen-transcribe.js';
+import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, toggleLiveSetup } from './listen-transcribe.js';
 import { tgridFeature, wireTgrid } from './listen-tgrid.js';
-import { openRecording, pauseRecording, pickRecording, recordingFeature, wireRecording } from './listen-recording.js';
+import { openRecording, pauseRecording, pickRecording, recordingFeature, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
 import { onTakeAction, ownHandpan, setSoundsOn, soundsFeature, startTake } from './listen-sounds.js';
@@ -135,8 +135,14 @@ function wire() {
   els.txClick.addEventListener('change', () => setCountInClick(els.txClick.checked));
   els.txMetro.addEventListener('change', () => setMetronome(els.txMetro.checked));
   els.txPlay.addEventListener('click', () => { pauseRecording(); togglePlayback(); });
-  els.txResult.querySelectorAll('[data-grid]').forEach(b => b.addEventListener('click', () => setGrid(b.dataset.grid)));
-  els.txResult.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click', () => nudgeNotes(Number(b.dataset.shift))));
+  els.txLiveLink.addEventListener('click', toggleLiveSetup);
+  els.txEditToggle.addEventListener('click', toggleEditing);
+  els.txView.querySelectorAll('[data-shape]').forEach(b => b.addEventListener('click', () => setCellShape(/** @type {HTMLElement} */ (b).dataset.shape || 'rect')));
+  els.txView.querySelectorAll('[data-labels]').forEach(b => b.addEventListener('click', () => setLabelStyle(/** @type {HTMLElement} */ (b).dataset.labels || 'Numbers')));
+  els.txOptGrid.addEventListener('change', () => setGridOption(els.txOptGrid.value));
+  els.txOptBpm.addEventListener('change', () => setRecordingTempo(els.txOptBpm.value));
+  els.txOptFirst.addEventListener('change', () => setFirstStrike(Number(els.txOptFirst.value)));
+  els.txOptGap.addEventListener('change', () => setRecordingSpacing(els.txOptGap.value));
   wireTgrid();
   wireRecording(); // after the t-grid: it reads the selection the t-grid just set
 

@@ -192,7 +192,15 @@ export function onLevel(rms) {
   els.stage.style.setProperty('--level', level);
 }
 
-export async function startMic() {
+// Callers while the mic is opening share that one opening (a second would restart it)
+/** @type {Promise<void> | null} */
+let opening = null;
+export function startMic() {
+  opening ??= openMicNow().finally(() => { opening = null; });
+  return opening;
+}
+
+async function openMicNow() {
   unlockAudio();
   if (!getScale()) {
     showAlert('Pick your handpan scale in the Studio first.');

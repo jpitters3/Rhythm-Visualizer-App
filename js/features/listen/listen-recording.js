@@ -9,10 +9,10 @@ import { fitBeatGrid } from '../../audio/tempo-detect.js';
 import { panNotes } from './listen-notes.js';
 import { els, reply } from './listen-view.js';
 import { firstSelectedStep } from './listen-tgrid.js';
-import { loadRecordingTake, recordingTake, stepAtTime, stepTime, stopPlayback } from './listen-transcribe.js';
+import { editing, loadRecordingTake, playStep, recordingTake, setGrid, setTakeTiming, stepAtTime, stepTime, stopPlayback } from './listen-transcribe.js';
 import { setVisible } from '../../core/dom.js';
 
-const MIN_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
+const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
 const PLAYHEAD_LEAD_MS = 60; // …and light a cell this much before its strike, so that start shows that cell
 
@@ -21,6 +21,11 @@ let media = null;
 let mediaUrl = '';
 let raf = 0;
 let busy = false;
+// The open recording, kept to fit again (options) or detect again (spacing)
+/** @type {{ file: File, samples: Float32Array, notes: import('../../types/app').PanNote[], strikes: import('../../types/app').Strike[] } | null} */
+let open = null;
+/** @type {{ grid: 'auto' | number, bpm: number, gapMs: number }} */
+const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
 let shownStep = -1;
 /** @type {number | null} */
 let seekedFrom = null; // the selected step the player was last moved to
@@ -40,16 +45,54 @@ export async function openRecording(file) {
   reply(`Listening to ${file.name}…`);
   try {
     const samples = await decodeMono(file);
-    const strikes = await detectInWorker(samples, notes);
-    if (!strikes.length) throw new Error('No notes found in this recording.');
-    const { bpm, downbeat } = fitBeatGrid(strikes.map(s => s.time * 1000), { stepsPerBeat: 2 });
+    open = { file, samples, notes, strikes: [] };
     attachMedia(file);
-    loadRecordingTake({ strikes, bpm, downbeat, name: file.name });
+    await detect();
   } catch (err) {
     reply(err instanceof Error && err.message.startsWith('No notes') ? err.message : 'This file couldn’t be read. Try a WAV or MP3.', { tone: 'warn' });
   } finally {
     busy = false;
   }
+}
+
+// Strikes from the open recording, then onto the t-grid
+async function detect() {
+  if (!open) return;
+  // A copy goes to the worker: the original stays for detecting again
+  open.strikes = await detectInWorker(open.samples.slice(), open.notes, options.gapMs);
+  if (!open.strikes.length) throw new Error('No notes found in this recording.');
+  const { bpm, downbeat } = fit();
+  loadRecordingTake({ strikes: open.strikes, bpm, downbeat, name: open.file.name, typed: options.bpm > 0 });
+  if (options.grid !== 'auto') setGrid(options.grid);
+}
+
+// Triplets and 16ths are fitted at their own steps; a typed tempo skips the search
+function fit() {
+  const stepsPerBeat = options.grid === 3 || options.grid === 4 ? options.grid : 2;
+  return fitBeatGrid((open?.strikes ?? []).map(s => s.time * 1000), { stepsPerBeat, bpm: options.bpm });
+}
+
+/** @param {string} value */
+export function setGridOption(value) {
+  options.grid = value === 'auto' ? 'auto' : Number(value);
+  if (!recordingTake()) { setGrid(options.grid); return; }
+  setTakeTiming({ ...fit(), typed: options.bpm > 0 });
+  setGrid(options.grid);
+}
+
+/** @param {string} value blank: auto */
+export function setRecordingTempo(value) {
+  const bpm = Number(value);
+  options.bpm = bpm >= 40 && bpm <= 220 ? bpm : 0;
+  if (recordingTake()) setTakeTiming({ ...fit(), typed: options.bpm > 0 });
+}
+
+/** @param {string} value */
+export async function setRecordingSpacing(value) {
+  options.gapMs = Number(value) || DEFAULT_GAP_MS;
+  if (!open || busy) return;
+  busy = true;
+  try { await detect(); } catch (err) { reply(err instanceof Error ? err.message : String(err), { tone: 'warn' }); } finally { busy = false; }
 }
 
 // Mono at the detector's rate: decoding into a 24 kHz context resamples it
@@ -65,8 +108,8 @@ async function decodeMono(file) {
   return mono;
 }
 
-/** @param {Float32Array} samples @param {import('../../types/app').PanNote[]} notes @returns {Promise<import('../../types/app').Strike[]>} */
-function detectInWorker(samples, notes) {
+/** @param {Float32Array} samples @param {import('../../types/app').PanNote[]} notes @param {number} minMs @returns {Promise<import('../../types/app').Strike[]>} */
+function detectInWorker(samples, notes, minMs) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('../../audio/strike-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {
@@ -75,7 +118,7 @@ function detectInWorker(samples, notes) {
       else resolve(e.data.strikes);
     };
     worker.onerror = (e) => { worker.terminate(); reject(new Error(e.message)); };
-    worker.postMessage({ samples, notes, minMs: MIN_GAP_MS }, [samples.buffer]);
+    worker.postMessage({ samples, notes, minMs }, [samples.buffer]);
   });
 }
 
@@ -139,8 +182,21 @@ function render() {
   paintPlayhead();
 }
 
+// Outside Edit mode a click plays from the cell: the recording from its strike, or a live take's notes
+/** @param {MouseEvent} e */
+function playFromCell(e) {
+  if (editing()) return;
+  const cell = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.cl-tx-cell'));
+  if (!cell) return;
+  const step = Number(cell.dataset.step);
+  if (!media || !recordingTake()) { playStep(step); return; }
+  media.currentTime = Math.max(0, stepTime(step) / 1000 - LEAD_IN_S);
+  media.play().catch(() => reply('This recording can’t play here.', { tone: 'warn' }));
+}
+
 export function wireRecording() {
-  // After the t-grid's own handlers (listen-tgrid.js) have updated the selection
+  els.txPhrase.addEventListener('click', playFromCell);
+  // In Edit mode, after the t-grid's own handlers (listen-tgrid.js) have updated the selection
   els.txPhrase.addEventListener('pointerup', seekToSelection);
   els.txPhrase.addEventListener('keyup', seekToSelection);
 }

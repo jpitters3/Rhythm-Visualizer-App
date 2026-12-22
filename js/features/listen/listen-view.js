@@ -285,40 +285,6 @@ export function build() {
           <p class="cl-name"></p>
           <p class="cl-notes"></p>
           <p class="cl-hint"></p>
-          <div class="cl-tx-setup">
-            <div class="cl-tx-field">
-              <span class="cl-tx-key">Tempo</span>
-              <div class="cl-tx-bpm">
-                <button type="button" class="cl-tx-step" data-bpm="-1" aria-label="Slower">−</button>
-                <input type="number" class="cl-tx-bpm-input" min="40" max="220" step="1" value="90" aria-label="Tempo in BPM">
-                <button type="button" class="cl-tx-step" data-bpm="1" aria-label="Faster">+</button>
-                <button type="button" class="cl-btn cl-tx-tap">Tap</button>
-              </div>
-            </div>
-            <div class="cl-tx-field">
-              <span class="cl-tx-key">Beats per bar</span>
-              <select class="cl-tx-beats" aria-label="Beats per bar">
-                <option value="2">2</option><option value="3">3</option><option value="4" selected>4</option>
-                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
-              </select>
-            </div>
-            <label class="cl-tx-field cl-tx-click-field">
-              <input type="checkbox" class="cl-tx-click" checked>
-              <span>Count-in click</span>
-            </label>
-            <label class="cl-tx-field cl-tx-click-field" title="The click keeps going while you play. Best with headphones, so the mic doesn't hear it.">
-              <input type="checkbox" class="cl-tx-metro">
-              <span>Metronome (headphones)</span>
-            </label>
-          </div>
-          <div class="cl-tx-controls">
-            <button type="button" class="cl-tx-go" aria-pressed="false">
-              <span class="cl-rec-dot" aria-hidden="true"></span>
-              <span class="cl-tx-go-label">Start</span>
-            </button>
-            <button type="button" class="cl-btn cl-tx-open" title="A take you recorded on your handpan: its notes, tempo and beat 1 are found for you">Open a recording</button>
-            <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
-          </div>
           <div class="cl-saved" hidden>
             <span class="cl-saved-text"></span>
             <div class="cl-saved-actions">
@@ -387,26 +353,88 @@ export function build() {
             <li><span class="cl-step-n">4</span><span><strong>Just say it</strong>: “remove the G”, “add F sharp”, “remove the lower D”, “next chord”, “replace the third chord”, “undo”, “start over”.</span></li>
           </ol>
           <div class="cl-block cl-tx-block">
-            <div class="cl-label">Transcription <span class="cl-tx-count"></span></div>
+            <div class="cl-tx-top">
+              <button type="button" class="cl-btn cl-primary cl-tx-open">Open recording</button>
+              <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
+              <span class="cl-tx-file-name"></span>
+              <button type="button" class="cl-tx-live-link">or record live</button>
+            </div>
+            <div class="cl-tx-live" hidden>
+            <div class="cl-tx-setup">
+              <div class="cl-tx-field">
+                <span class="cl-tx-key">Tempo</span>
+                <div class="cl-tx-bpm">
+                  <button type="button" class="cl-tx-step" data-bpm="-1" aria-label="Slower">−</button>
+                  <input type="number" class="cl-tx-bpm-input" min="40" max="220" step="1" value="90" aria-label="Tempo in BPM">
+                  <button type="button" class="cl-tx-step" data-bpm="1" aria-label="Faster">+</button>
+                  <button type="button" class="cl-btn cl-tx-tap">Tap</button>
+                </div>
+              </div>
+              <div class="cl-tx-field">
+                <span class="cl-tx-key">Beats per bar</span>
+                <select class="cl-tx-beats" aria-label="Beats per bar">
+                  <option value="2">2</option><option value="3">3</option><option value="4" selected>4</option>
+                  <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                </select>
+              </div>
+              <label class="cl-tx-field cl-tx-click-field">
+                <input type="checkbox" class="cl-tx-click" checked>
+                <span>Count-in click</span>
+              </label>
+              <label class="cl-tx-field cl-tx-click-field" title="The click keeps going while you play. Best with headphones, so the mic doesn't hear it.">
+                <input type="checkbox" class="cl-tx-metro">
+                <span>Metronome (headphones)</span>
+              </label>
+            </div>
+            <div class="cl-tx-controls">
+              <button type="button" class="cl-tx-go" aria-pressed="false">
+                <span class="cl-rec-dot" aria-hidden="true"></span>
+                <span class="cl-tx-go-label">Start</span>
+              </button>
+              <span class="cl-tx-live-status" aria-live="polite"></span>
+            </div>
+            </div>
+            <div class="cl-tx-media" hidden></div>
+            <div class="cl-tx-options" hidden>
+              <label class="cl-tx-opt">Grid
+                <select class="cl-tx-opt-grid">
+                  <option value="auto">Auto</option><option value="1">Quarters</option><option value="2">8ths</option>
+                  <option value="3">Triplets</option><option value="4">16ths</option>
+                </select>
+              </label>
+              <label class="cl-tx-opt cl-tx-opt-rec">Tempo (BPM)
+                <input type="number" class="cl-tx-opt-bpm" min="40" max="220" step="0.05" placeholder="Auto">
+              </label>
+              <label class="cl-tx-opt">First strike
+                <select class="cl-tx-opt-first"></select>
+              </label>
+              <label class="cl-tx-opt cl-tx-opt-rec">Min. spacing
+                <select class="cl-tx-opt-gap">
+                  <option value="150">150 ms</option><option value="95" selected>95 ms</option><option value="70">70 ms</option>
+                </select>
+              </label>
+            </div>
             <div class="cl-tx-strip"><div class="cl-tx-lane"><span class="cl-tx-head" aria-hidden="true"></span></div></div>
             <div class="cl-tx-result" hidden>
-              <div class="cl-tx-tools">
-              <div class="cl-tx-grids" role="group" aria-label="Grid">
-                <button type="button" class="cl-tx-grid" data-grid="auto">Auto</button>
-                <button type="button" class="cl-tx-grid" data-grid="1" title="Quarter notes">♩</button>
-                <button type="button" class="cl-tx-grid" data-grid="2" title="8th notes">♪</button>
-                <button type="button" class="cl-tx-grid" data-grid="3" title="Triplets">³</button>
-                <button type="button" class="cl-tx-grid" data-grid="4" title="16th notes">♬</button>
+              <div class="cl-tx-headline">
+                <div>
+                  <h2 class="cl-tx-title"></h2>
+                  <p class="cl-tx-stats"></p>
+                </div>
+                <div class="cl-tx-view">
+                  <button type="button" class="cl-btn cl-tx-edit-toggle" aria-pressed="false" title="Select, move, copy and delete notes">Edit</button>
+                  <div class="cl-tx-grids" role="group" aria-label="Cell shape">
+                    <button type="button" class="cl-tx-grid" data-shape="rect" title="Rounded rectangles" aria-label="Rounded rectangles">▢</button>
+                    <button type="button" class="cl-tx-grid" data-shape="round" title="Circles" aria-label="Circles">●</button>
+                  </div>
+                  <div class="cl-tx-grids" role="group" aria-label="Note labels">
+                    <button type="button" class="cl-tx-grid" data-labels="Numbers" title="Ding and note numbers">123</button>
+                    <button type="button" class="cl-tx-grid" data-labels="Pitches" title="Note names">C D</button>
+                  </div>
+                </div>
               </div>
-              <div class="cl-tx-grids cl-tx-shift" role="group" aria-label="Move every note">
-                <button type="button" class="cl-tx-grid cl-tx-nudge" data-shift="-1" title="Move every note one step earlier">◀</button>
-                <span class="cl-tx-shift-text"></span>
-                <button type="button" class="cl-tx-grid cl-tx-nudge" data-shift="1" title="Move every note one step later">▶</button>
-              </div>
-              </div>
-              <p class="cl-tx-summary"></p>
-              <div class="cl-tx-media" hidden></div>
               <div class="cl-tx-phrase"></div>
+              <p class="cl-tx-legend"></p>
               <div class="cl-tx-edit" role="toolbar" aria-label="Edit the notes">
                 <span class="cl-tx-sel"></span>
                 <button type="button" class="cl-btn cl-tx-ed" data-ed="copy" title="Copy (⌘/Ctrl C)">Copy</button>
@@ -422,7 +450,7 @@ export function build() {
                 <button type="button" class="cl-btn cl-primary cl-tx-send">Send to Studio</button>
               </div>
             </div>
-            <p class="cl-tx-empty">Press Start, wait for the count-in, and play. Notes appear here as you play them. Or open a recording of your playing.</p>
+            <p class="cl-tx-empty">Open a recording of your playing: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device.</p>
           </div>
           <div class="cl-block cl-progression-wrap">
             <div class="cl-label">Progression</div>
@@ -469,8 +497,12 @@ export function build() {
     txSetup: q('.cl-tx-setup'), txBpm: q('.cl-tx-bpm-input'), txBeats: q('.cl-tx-beats'), txClick: q('.cl-tx-click'), txMetro: q('.cl-tx-metro'),
     txTap: q('.cl-tx-tap'), txGo: q('.cl-tx-go'), txGoLabel: q('.cl-tx-go-label'),
     txBlock: q('.cl-tx-block'), txCount: q('.cl-tx-count'), txStrip: q('.cl-tx-strip'), txLane: q('.cl-tx-lane'),
-    txHead: q('.cl-tx-head'), txResult: q('.cl-tx-result'), txSummary: q('.cl-tx-summary'), txPhrase: q('.cl-tx-phrase'),
-    txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txShiftText: q('.cl-tx-shift-text'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
+    txHead: q('.cl-tx-head'), txResult: q('.cl-tx-result'), txPhrase: q('.cl-tx-phrase'),
+    txTitle: q('.cl-tx-title'), txStats: q('.cl-tx-stats'), txLegend: q('.cl-tx-legend'), txFileName: q('.cl-tx-file-name'),
+    txLiveLink: q('.cl-tx-live-link'), txLive: q('.cl-tx-live'), txLiveStatus: q('.cl-tx-live-status'),
+    txView: q('.cl-tx-view'), txEditToggle: q('.cl-tx-edit-toggle'),
+    txOptions: q('.cl-tx-options'), txOptGrid: q('.cl-tx-opt-grid'), txOptBpm: q('.cl-tx-opt-bpm'), txOptFirst: q('.cl-tx-opt-first'), txOptGap: q('.cl-tx-opt-gap'),
+    txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
     txOpen: q('.cl-tx-open'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
   });
   els.bigDiagram = diagram([], 'cl-big');

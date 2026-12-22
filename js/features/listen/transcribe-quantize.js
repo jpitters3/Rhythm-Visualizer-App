@@ -34,6 +34,10 @@ function gridForBeat(fracs, tolerance) {
 // steps is one entry per grid step: '' or a label or [labels] (notes together);
 // noteSteps[i] is the step notes[i] landed on.
 // offset: the player's feel in beats, if already known (edits mustn't change it)
+/**
+ * @param {{ label: string, at: number }[]} notes
+ * @param {{ bpm: number, beatsPerBar: number, downbeat: number, grid?: 'auto' | number, offset?: number | null }} options
+ */
 export function quantize(notes, { bpm, beatsPerBar, downbeat, grid = 'auto', offset: knownOffset = null }) {
   const beatMs = 60000 / bpm;
   const tolerance = Math.min(MAX_TOLERANCE, TOLERANCE_MS / beatMs);

@@ -344,9 +344,9 @@ test.describe('Transcribe', () => {
       };
     });
     await openListen(page);
-    await startListening(page); // opens the mic: the recording starts now
     await page.locator('[data-m="transcribe"]').click();
     await expect(page.locator('.cl-view')).toHaveAttribute('data-tab', 'transcribe');
+    await page.locator('.cl-tx-live-link').click(); // opens the mic: the recording starts now
     await expect(page.locator('.cl-multi-btn')).toHaveAttribute('aria-pressed', 'true'); // on by default here
     await page.locator('.cl-tx-bpm-input').fill('80');
     await page.locator('.cl-tx-bpm-input').dispatchEvent('change');
@@ -359,35 +359,42 @@ test.describe('Transcribe', () => {
         resolve();
       }, Math.max(0, 2000 - (performance.now() - window.micOpenedAt)));
     }));
-    await expect(page.locator('.cl-slot')).toHaveText('Count-in');
-    await expect(page.locator('.cl-slot')).toHaveText(/Bar 2/, { timeout: 15000 });
+    await expect(page.locator('.cl-tx-live-status')).toHaveText(/Count-in/);
+    await expect(page.locator('.cl-tx-live-status')).toHaveText(/Bar 2/, { timeout: 15000 });
     await page.waitForTimeout(5000); // to the end of bar 2
     await page.locator('.cl-tx-go').click();
 
-    await expect(page.locator('.cl-tx-summary')).toContainText('2 bars in triplets');
-    const bar = n => page.locator('.cl-tx-bar').nth(n).locator('.cl-tx-cell');
-    await expect(bar(0)).toHaveText(['D3', '', '', 'A3', '', '', 'C4', '', '', 'D4', '', '']);
-    await expect(bar(1).nth(0)).toHaveText('C4');
-    await expect(bar(1).nth(1)).toHaveText('E4');
-    await expect(bar(1).nth(2)).toHaveText('G4');
-    await expect(bar(1).nth(3)).toHaveText('A4');
-    await expect(bar(1).nth(9)).toHaveText('D4');
+    await expect(page.locator('.cl-tx-title')).toHaveText('2 bars · 80 BPM');
+    await expect(page.locator('.cl-tx-stats')).toContainText('triplets');
+    const bars = page.locator('.cl-tx-bar:not(.cl-tx-count-row)');
+    const bar = n => bars.nth(n).locator('.cl-tx-cell');
+    const bar0 = ['D', '–', '–', '1', '–', '–', '3', '–', '–', '4', '–', '–']; // D3 A3 C4 D4
+    await expect(bar(0)).toHaveText(bar0);
+    await expect(bar(1).nth(0)).toHaveText('3'); // C4
+    await expect(bar(1).nth(1)).toHaveText('5'); // E4
+    await expect(bar(1).nth(2)).toHaveText('7'); // G4
+    await expect(bar(1).nth(3)).toHaveText('8'); // A4
+    await expect(bar(1).nth(9)).toHaveText('4'); // D4
     // The chord: both notes, found in the spectrum (not a pitch in between)
-    await expect(bar(1).nth(6)).toContainText('F4');
-    await expect(bar(1).nth(6)).toContainText('A4');
+    await expect(bar(1).nth(6)).toContainText('6'); // F4
+    await expect(bar(1).nth(6)).toContainText('8'); // A4
 
-    // Every note moved one step later, then back
-    const shiftText = page.locator('.cl-tx-shift-text');
-    await expect(shiftText).toHaveText('Move all notes');
-    await page.locator('[data-shift="1"]').click();
-    await expect(shiftText).toHaveText('⅓ beat later');
-    await expect(bar(0).nth(1)).toHaveText('D3');
-    await page.locator('[data-shift="-1"]').click();
-    await expect(shiftText).toHaveText('Move all notes');
-    await expect(bar(0).nth(0)).toHaveText('D3');
+    // The first strike a step later (every note moves), then back
+    const first = page.locator('.cl-tx-opt-first');
+    await expect(first).toHaveValue('0');
+    await first.selectOption('1');
+    await expect(bar(0).nth(1)).toHaveText('D');
+    await expect(first).toHaveValue('1');
+    await first.selectOption('0');
+    await expect(bar(0).nth(0)).toHaveText('D');
+
+    // Outside Edit mode a click plays the cell; editing needs Edit
+    await page.locator('.cl-tx-edit-toggle').click();
+    await expect(page.locator('.cl-tx-edit')).toBeVisible();
 
     // Dragging a note to another cell, then back
     const dragCell = async (from, to) => {
+      await from.scrollIntoViewIfNeeded(); // the mouse doesn't scroll, and the live setup pushes the grid down
       const a = await from.boundingBox();
       const b = await to.boundingBox();
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -396,10 +403,9 @@ test.describe('Transcribe', () => {
       await page.mouse.up();
     };
     await dragCell(bar(0).nth(0), bar(0).nth(2));
-    await expect(bar(0).nth(2)).toHaveText('D3');
-    await expect(bar(0).nth(0)).toHaveText('');
+    await expect(bar(0).nth(2)).toHaveText('D');
+    await expect(bar(0).nth(0)).toHaveText('–');
     await dragCell(bar(0).nth(2), bar(0).nth(0));
-    const bar0 = ['D3', '', '', 'A3', '', '', 'C4', '', '', 'D4', '', ''];
     await expect(bar(0)).toHaveText(bar0);
 
     // Selecting: a click, then Shift-click for a range
@@ -415,19 +421,19 @@ test.describe('Transcribe', () => {
     await page.locator('[data-ed="copy"]').click();
     await bar(1).nth(11).click();
     await page.locator('[data-ed="paste"]').click();
-    await expect(page.locator('.cl-tx-bar')).toHaveCount(3);
-    await expect(bar(1).nth(11)).toHaveText('D3');
-    await expect(bar(2).nth(2)).toHaveText('A3');
-    await expect(bar(2).nth(5)).toHaveText('C4');
+    await expect(bars).toHaveCount(3);
+    await expect(bar(1).nth(11)).toHaveText('D');
+    await expect(bar(2).nth(2)).toHaveText('1');
+    await expect(bar(2).nth(5)).toHaveText('3');
     await page.keyboard.press('Backspace'); // the pasted notes are still selected
-    await expect(page.locator('.cl-tx-bar')).toHaveCount(2);
+    await expect(bars).toHaveCount(2);
     // ⌘/Ctrl-click adds a cell; Delete, then Undo
     await bar(0).nth(3).click();
     await bar(0).nth(9).click({ modifiers: ['ControlOrMeta'] });
     await expect(selText).toHaveText('2 cells · 2 notes');
     await page.locator('[data-ed="delete"]').click();
-    await expect(bar(0).nth(3)).toHaveText('');
-    await expect(bar(0).nth(9)).toHaveText('');
+    await expect(bar(0).nth(3)).toHaveText('–');
+    await expect(bar(0).nth(9)).toHaveText('–');
     await page.locator('[data-ed="undo"]').click();
     await expect(bar(0)).toHaveText(bar0);
     // A drag from an empty cell selects a range; Escape clears it
@@ -474,10 +480,10 @@ test.describe('Transcribe, signed in', () => {
       await expect(page.locator('#patternSelect')).toHaveValue('Keep', { timeout: 15000 });
 
       await openListen(page);
-      await startListening(page);
       await page.locator('[data-m="transcribe"]').click();
+      await page.locator('.cl-tx-live-link').click(); // opens the mic
       await page.locator('.cl-tx-go').click();
-      await expect(page.locator('.cl-slot')).toHaveText(/Bar 2/, { timeout: 20000 });
+      await expect(page.locator('.cl-tx-live-status')).toHaveText(/Bar 2/, { timeout: 20000 });
       await page.waitForTimeout(4000);
       await page.locator('.cl-tx-go').click();
       await expect(page.locator('.cl-tx-send')).toBeVisible();

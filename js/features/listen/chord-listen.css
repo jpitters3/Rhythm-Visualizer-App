@@ -1383,19 +1383,6 @@ body.dark .cl-tx-note { color: #1a1a1a; }
   gap: 8px;
 }
 
-.cl-tx-shift { align-items: center; }
-
-.cl-tx-nudge { opacity: 1; }
-
-.cl-tx-shift-text {
-  min-width: 96px;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-  color: var(--text);
-  opacity: 0.75;
-}
-
 .cl-tx-grid.active {
   background: var(--cl-on);
   color: #fff;
@@ -1404,88 +1391,240 @@ body.dark .cl-tx-note { color: #1a1a1a; }
 
 body.dark .cl-tx-grid.active { color: #1a1a1a; }
 
-.cl-tx-summary {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text);
-  opacity: 0.7;
+/* Transcribe is for a recording: no chord stage or timing cards, the transcription full width */
+.cl-view[data-tab="transcribe"] .cl-layout { grid-template-columns: minmax(0, 1fr); }
+.cl-view[data-tab="transcribe"] .cl-stage,
+.cl-view[data-tab="transcribe"] .cl-timing { display: none; }
+
+.cl-tx-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
 
-/* The phrase: a row of circles per bar, as in the Studio */
+.cl-tx-file-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cl-tx-live-link {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  opacity: 0.65;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cl-tx-live[hidden], .cl-tx-options[hidden] { display: none; }
+
+.cl-tx-live {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--panel-border);
+}
+
+.cl-tx-live-status { font-weight: 700; }
+
+/* The prototype's four options */
+.cl-tx-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cl-tx-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.cl-tx-opt[hidden] { display: none; }
+
+.cl-tx-opt select,
+.cl-tx-opt input {
+  width: 100%;
+  padding: 8px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+  background: var(--cl-field);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 450;
+}
+
+@media (max-width: 575px) {
+  .cl-tx-options { grid-template-columns: 1fr 1fr; }
+}
+
+/* Bars and tempo, bold; the counts spaced out under them */
+.cl-tx-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cl-tx-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.cl-tx-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.cl-tx-stats span + span::before {
+  content: '·';
+  margin: 0 8px;
+}
+
+.cl-tx-legend {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0.65;
+}
+
+/* The phrase, as in the prototype: a count row, then a row of steps per bar */
 .cl-tx-phrase {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 320px;
-  overflow-y: auto;
+  gap: 5px;
+  max-height: 58vh;
+  overflow: auto;
+  padding-bottom: 4px;
 }
 
 .cl-tx-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: calc(var(--steps, 8) * 34px + 30px);
+}
+
+.cl-tx-count-row {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 0;
+  background: var(--panel-bg, var(--cl-panel, #1d2136));
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0.8;
 }
 
 .cl-tx-bar-n {
-  flex: 0 0 18px;
-  font-size: 11px;
+  flex: 0 0 24px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text);
-  opacity: 0.45;
-  text-align: right;
+  opacity: 0.6;
+  text-align: center;
 }
 
 .cl-tx-cells {
-  --steps: 16;
+  --steps: 8;
   flex: 1;
   display: grid;
   grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
-  gap: 3px;
+  gap: 4px;
+  text-align: center;
 }
 
+.cl-tx-count { font-weight: 700; }
+
 .cl-tx-cell {
-  aspect-ratio: 1;
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: var(--cl-field);
+  min-height: 46px;
+  border-radius: 8px;
   border: 1px solid var(--cl-field-stroke);
-  font-size: 8px;
-  font-weight: 800;
-  line-height: 1.05;
-  color: #fff;
+  background: var(--cl-field);
+  color: var(--text);
+  font-size: clamp(15px, 2.4vw, 21px);
+  font-weight: 650;
+  line-height: 1.1;
   overflow: hidden;
 }
 
-.cl-tx-cell.is-beat { border-color: color-mix(in srgb, var(--text) 35%, transparent); }
+/* Round cells: the Studio's look (a toggle, remembered on this device) */
+.cl-tx-phrase.round .cl-tx-cells { gap: 3px; }
+.cl-tx-phrase.round .cl-tx-cell { aspect-ratio: 1; min-height: 0; border-radius: 50%; font-size: clamp(11px, 1.8vw, 17px); }
 
-.cl-tx-cell.has-note {
-  background: var(--cl-on);
-  border-color: var(--cl-on);
+.cl-tx-cell.is-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text);
+  opacity: 0.45;
 }
 
-body.dark .cl-tx-cell.has-note { color: #1a1a1a; }
+.cl-tx-cell.is-ding {
+  background: var(--cl-on);
+  border-color: var(--cl-on);
+  color: #1a1a1a;
+}
 
-/* Editing (js/features/listen/listen-tgrid.js): taps, holds and drags select and move, no scroll or text menu */
+.cl-tx-cell.is-slap { font-style: italic; }
+
+/* A click plays from the cell. Editing (js/features/listen/listen-tgrid.js): taps, holds
+   and drags select and move, so no scroll or text menu */
 .cl-tx-cell {
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   cursor: pointer;
 }
 
-.cl-tx-cell.has-note { cursor: grab; }
+.cl-tx-phrase.editing .cl-tx-cell { touch-action: none; }
+.cl-tx-phrase.editing .cl-tx-cell.has-note { cursor: grab; }
 
 /* A recording's player, linked to the t-grid (js/features/listen/listen-recording.js) */
 .cl-tx-media[hidden] { display: none; }
-.cl-tx-player { display: block; width: 100%; height: 40px; margin: 4px 0 10px; }
+.cl-tx-player { display: block; width: 100%; height: 42px; margin-top: 14px; }
 
-/* A recording's note the detector wasn't sure of (js/features/listen/listen-recording.js) */
-.cl-tx-cell.to-check { box-shadow: inset 0 0 0 2px #e8833a; }
+/* A note to check by ear (the detector wasn't sure): a dot in the corner */
+.cl-tx-cell.to-check::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e8833a;
+}
+
+.cl-tx-legend .cl-tx-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #e8833a;
+}
 
 .cl-tx-cell.selected {
   outline: 3px solid var(--cl-on);
@@ -1557,9 +1696,20 @@ body.dark .cl-tx-ghost[data-count]::after { color: #1a1a1a; }
 }
 
 .cl-tx-cell.playing {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg, #12152a);
+  opacity: 1;
 }
+
+/* View toggles beside the headline: Edit, cell shape, labels */
+.cl-tx-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cl-tx-edit[hidden] { display: none; }
 
 .cl-tx-actions {
   display: flex;
