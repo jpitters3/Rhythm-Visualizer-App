@@ -18,6 +18,12 @@ test('follow playback toggle and manual-scroll override', { tag: '@core' }, asyn
   // Manual scroll while playing switches it off
   await page.click('#mainTransport-A .t-play-btn');
   await expect(page.locator('#mainTransport-A .t-play-btn')).toHaveClass(/playing/);
+  // Let the add-measure and first follow smooth scrolls finish; one still running overrides ours
+  await measures.evaluate(el => new Promise(resolve => {
+    let last = -1;
+    const check = () => { if (el.scrollTop === last) resolve(null); else { last = el.scrollTop; setTimeout(check, 300); } };
+    check();
+  }));
   // A finger scroll (Playwright can't swipe, and mobile WebKit has no wheel)
   await measures.evaluate(el => {
     el.dispatchEvent(new Event('touchmove', { bubbles: true }));
