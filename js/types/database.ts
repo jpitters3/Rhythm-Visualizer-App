@@ -251,6 +251,7 @@ export type Database = {
           duration_secs: number | null
           id: string
           title: string
+          transcription: Json | null
           user_id: string
         }
         ComputedFields: never
@@ -260,6 +261,7 @@ export type Database = {
           duration_secs?: number | null
           id?: string
           title?: string
+          transcription?: Json | null
           user_id: string
         }
         Update: {
@@ -268,6 +270,7 @@ export type Database = {
           duration_secs?: number | null
           id?: string
           title?: string
+          transcription?: Json | null
           user_id?: string
         }
         Relationships: []

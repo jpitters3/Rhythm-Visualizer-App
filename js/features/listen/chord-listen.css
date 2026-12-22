@@ -1446,7 +1446,38 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
   overflow-wrap: anywhere;
 }
 
-.cl-tx-take[hidden], .cl-tx-options[hidden], .cl-tx-download[hidden] { display: none; }
+.cl-tx-take[hidden], .cl-tx-options[hidden], .cl-tx-download[hidden], .cl-tx-save[hidden], .cl-tx-sessions[hidden] { display: none; }
+
+/* Saved sessions (js/features/listen/listen-sessions.js) */
+.cl-tx-save { margin-left: auto; }
+.cl-tx-save:disabled { opacity: 0.7; cursor: default; }
+.cl-tx-sessions {
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-border);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.cl-tx-session-list { display: flex; flex-direction: column; gap: 4px; }
+.cl-tx-session {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cl-tx-session:hover, .cl-tx-session:focus-visible { background: var(--cl-field); }
+.cl-tx-session-name { font-weight: 700; overflow-wrap: anywhere; }
+.cl-tx-session-meta { font-size: 13px; opacity: 0.75; }
+.cl-tx-session-note { margin: 0; padding: 10px 12px; opacity: 0.8; }
 
 /* Record audio | Record live: one at a time */
 .cl-tx-takes .cl-tx-grid { padding: 8px 16px; font-size: 14px; }

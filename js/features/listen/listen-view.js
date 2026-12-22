@@ -355,11 +355,15 @@ export function build() {
           <div class="cl-block cl-tx-block">
             <div class="cl-tx-top">
               <button type="button" class="cl-btn cl-primary cl-tx-open">Open recording</button>
+              <button type="button" class="cl-btn cl-tx-sessions-btn" aria-expanded="false">Open session</button>
               <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
               <div class="cl-tx-grids cl-tx-takes" role="group" aria-label="Record a take">
                 <button type="button" class="cl-tx-grid" data-take="audio" aria-pressed="false" title="Record the audio, then transcribe it">● Record audio</button>
                 <button type="button" class="cl-tx-grid" data-take="live" aria-pressed="false" title="A count-in, then each note goes straight onto the grid">Record live</button>
               </div>
+            </div>
+            <div class="cl-tx-sessions" hidden>
+              <div class="cl-tx-session-list"></div>
             </div>
             <div class="cl-tx-take" hidden>
               <div class="cl-tx-setup">
@@ -406,6 +410,7 @@ export function build() {
             <div class="cl-tx-media" hidden>
               <div class="cl-tx-file-row">
                 <span class="cl-tx-file-name"></span>
+                <button type="button" class="cl-btn cl-primary cl-tx-save" hidden title="Save the recording with its transcription, to open again later">Save session</button>
                 <a class="cl-btn cl-tx-download" download hidden title="Save the recording to this device">⬇ Download</a>
               </div>
               <div class="cl-tx-player">
@@ -471,7 +476,7 @@ export function build() {
                 <button type="button" class="cl-btn cl-primary cl-tx-send">Send to Studio</button>
               </div>
             </div>
-            <p class="cl-tx-empty">Open a recording of your playing, or record one now: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device.</p>
+            <p class="cl-tx-empty">Open a recording of your playing, or record one now: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device until you save it as a session.</p>
           </div>
           <div class="cl-block cl-progression-wrap">
             <div class="cl-label">Progression</div>
@@ -534,6 +539,7 @@ export function build() {
     txPlPlay: q('.cl-tx-pl-play'), txPlTime: q('.cl-tx-pl-time'), txPlSeek: q('.cl-tx-pl-seek'), txPlDur: q('.cl-tx-pl-dur'),
     txOpen: q('.cl-tx-open'), txDownload: q('.cl-tx-download'), txTake: q('.cl-tx-take'), txTakeNote: q('.cl-tx-take-note'),
     txTakeBtns: [...els.view.querySelectorAll('[data-take]')], txMetroSound: q('.cl-tx-metro-sound'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
+    txSave: q('.cl-tx-save'), txSessionsBtn: q('.cl-tx-sessions-btn'), txSessions: q('.cl-tx-sessions'), txSessionList: q('.cl-tx-session-list'),
     txMic: q('.cl-tx-mic'), txPanHost: q('.cl-tx-pan-host'), txSound: q('.cl-tx-sound'), txSoundBtns: [...els.view.querySelectorAll('[data-sound]')],
   });
   els.bigDiagram = diagram([], 'cl-big');

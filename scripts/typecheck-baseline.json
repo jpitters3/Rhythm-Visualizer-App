@@ -103,7 +103,7 @@
   "js/features/handpan/note-take.js": 14,
   "js/features/handpan/pinned-pan.js": 7,
   "js/features/handpan/virtual-hands.js": 54,
-  "js/features/library/clips.js": 8,
+  "js/features/library/clips.js": 5,
   "js/features/library/library.js": 3,
   "js/features/listen/chord-listen.js": 12,
   "js/features/listen/listen-clips.js": 6,

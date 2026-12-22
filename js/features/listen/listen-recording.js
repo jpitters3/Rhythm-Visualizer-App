@@ -6,10 +6,10 @@
 // is used, so a video can take the audio's place.
 import { SAMPLE_RATE } from '../../audio/strike-detector.js';
 import { fitBeatGrid } from '../../audio/tempo-detect.js';
-import { panNotes } from './listen-notes.js';
+import { panNotes, scaleLabel } from './listen-notes.js';
 import { els, reply } from './listen-view.js';
 import { firstSelectedStep } from './listen-tgrid.js';
-import { editing, loadRecordingTake, playStep, recordingTake, setGrid, setTakeTiming, stepAtTime, stepNotes, stepTime, stopPlayback } from './listen-transcribe.js';
+import { editing, loadRecordingTake, playStep, recordingTake, restoreTake, setGrid, setTakeTiming, stepAtTime, stepNotes, stepTime, stopPlayback, takeSnapshot } from './listen-transcribe.js';
 import { handpanSound, lightPan } from './listen-pan.js';
 import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
@@ -30,6 +30,8 @@ let open = null;
 /** @type {{ grid: 'auto' | number, bpm: number, gapMs: number }} */
 const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
 let shownStep = -1;
+/** @type {string | null} */
+let sessionId = null; // the clip this recording is saved as (js/features/listen/listen-sessions.js)
 /** @type {number | null} */
 let seekedFrom = null; // the selected step the player was last moved to
 let scrubbing = false; // the scrub bar held: it doesn't follow the player
@@ -50,6 +52,7 @@ export async function openRecording(file) {
   try {
     const samples = await decodeMono(file);
     open = { file, samples, notes, strikes: [] };
+    sessionId = null;
     attachMedia(file);
     await detect();
   } catch (err) {
@@ -60,6 +63,45 @@ export async function openRecording(file) {
 }
 
 export const recordingBusy = () => busy;
+
+/** The open recording as a session saves it, or null @returns {import('../../types/app').TranscribeSession | null} */
+export function recordingSession() {
+  if (!open || !recordingTake()) return null;
+  return { v: 1, scale: scaleLabel(), options: { ...options }, strikes: open.strikes, take: takeSnapshot() };
+}
+
+export const recordingFile = () => open?.file ?? null;
+export const sessionClipId = () => sessionId;
+/** @param {string} id */
+export const setSessionClipId = (id) => { sessionId = id; };
+
+// A saved session: its audio, then its options, strikes and take as saved, without detecting again
+/** @param {File} file @param {import('../../types/app').TranscribeSession} saved @param {string} id */
+export async function openSavedRecording(file, saved, id) {
+  if (busy) return false;
+  const notes = panNotes().map(n => ({ label: n.label, midi: /** @type {number} */ (n.midi) }));
+  if (!notes.length) { reply('Choose your handpan first.', { tone: 'warn' }); return false; }
+  busy = true;
+  pauseRecording();
+  stopPlayback();
+  try {
+    const samples = await decodeMono(file);
+    open = { file, samples, notes, strikes: saved.strikes };
+    sessionId = id;
+    Object.assign(options, saved.options);
+    els.txOptGap.value = String(options.gapMs);
+    attachMedia(file);
+    const { bpm, downbeat, typedBpm } = saved.take;
+    loadRecordingTake({ strikes: saved.strikes, bpm, downbeat, name: file.name, typed: typedBpm });
+    restoreTake(saved.take);
+    return true;
+  } catch {
+    reply('This session’s recording couldn’t be read.', { tone: 'warn' });
+    return false;
+  } finally {
+    busy = false;
+  }
+}
 
 // Strikes from the open recording, then onto the t-grid
 async function detect() {
@@ -160,6 +202,7 @@ function attachMedia(file) {
 
 // A recorded take (MediaRecorder) has no duration in its header: the decoded length is it
 const duration = () => (open ? open.samples.length / SAMPLE_RATE : media && Number.isFinite(media.duration) ? media.duration : 0);
+export const recordingDuration = () => duration();
 /** @param {number} secs */
 const clock = secs => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 

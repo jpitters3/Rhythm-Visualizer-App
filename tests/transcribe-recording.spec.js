@@ -186,6 +186,48 @@ test('the options: tempo, first strike, grid', async ({ page }) => {
   await expect(bars(page).first().locator('.cl-tx-cell')).toHaveCount(16);
 });
 
+test('a session saved and opened again: the audio, the options and the edited notes as left', async ({ page }) => {
+  await openRecording(page);
+  // A pickup and an edit, so the reopened grid can't just be detected again
+  await page.locator('.cl-tx-opt-first').selectOption('7');
+  await page.locator('.cl-tx-edit-toggle').click();
+  await cells(page).nth(9).click();
+  await page.locator('[data-ed="delete"]').click();
+  await page.locator('.cl-tx-edit-toggle').click();
+  const edited = await barTexts(page);
+  const title = await page.locator('.cl-tx-title').textContent();
+
+  const save = page.locator('.cl-tx-save');
+  await expect(save).toHaveText('Save session');
+  await save.click();
+  await expect(save).toHaveText('✓ Saved', { timeout: 20000 });
+  await expect(save).toBeDisabled();
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('[data-m="transcribe"]').click();
+  await page.locator('.cl-tx-sessions-btn').click();
+  const row = page.locator('.cl-tx-session');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.cl-tx-session-name')).toHaveText('dkurd-groove');
+  await row.click();
+  await expect(bars(page).first()).toBeVisible({ timeout: 20000 });
+  expect(await barTexts(page)).toEqual(edited);
+  await expect(page.locator('.cl-tx-title')).toHaveText(/** @type {string} */ (title));
+  await expect(page.locator('.cl-tx-opt-first')).toHaveValue('7');
+  await expect(page.locator('.cl-tx-file-name')).toHaveText(/^dkurd-groove/);
+  await expect(page.locator('.cl-tx-player')).toBeVisible();
+  await expect(save).toHaveText('✓ Saved');
+
+  // A change makes it unsaved; saving again updates the same clip
+  await page.locator('.cl-tx-opt-first').selectOption('0');
+  await expect(save).toHaveText('Save session');
+  await save.click();
+  await expect(save).toHaveText('✓ Saved', { timeout: 20000 });
+  const { data: clips } = await supabaseAdmin.from('clips').select('audio_url').eq('user_id', admin.user.id);
+  expect(clips).toHaveLength(1);
+  await supabaseAdmin.storage.from('user-clips').remove((clips ?? []).map(c => /** @type {string} */ (c.audio_url)));
+});
+
 test('Edit mode, cell shape and note names', async ({ page }) => {
   await openRecording(page);
   await expect(page.locator('.cl-tx-edit')).toBeHidden();

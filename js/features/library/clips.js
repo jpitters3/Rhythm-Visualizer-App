@@ -31,8 +31,14 @@ export function uploadErrMsg(err, bytes) {
   return 'Upload failed — check your connection and try again.';
 }
 
-// Uploads and records a clip. Resolves { clip } or { error } (a message to show).
-export async function uploadClip(blob, { title, durationSecs }) {
+// Uploads and records a clip (with a Transcribe session's transcription, if
+// given). Resolves { clip } or { error } (a message to show).
+/**
+ * @param {Blob} blob
+ * @param {{ title: string, durationSecs: number, transcription?: import('../../types/app').TranscribeSession | null }} details
+ * @returns {Promise<import('../../types/app').ClipUpload>}
+ */
+export async function uploadClip(blob, { title, durationSecs, transcription = null }) {
   if (!currentUser) return { error: 'Sign in to save clips.' };
   const id = crypto.randomUUID();
   const type = (blob.type || 'audio/webm').split(';')[0];
@@ -41,7 +47,7 @@ export async function uploadClip(blob, { title, durationSecs }) {
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: type });
   if (uploadError) return { error: uploadErrMsg(uploadError, blob.size) };
 
-  const row = { id, user_id: currentUser.id, title, audio_url: path, duration_secs: durationSecs };
+  const row = { id, user_id: currentUser.id, title, audio_url: path, duration_secs: durationSecs, transcription };
   const { error } = await supabase.from('clips').insert(row);
   if (error) {
     await supabase.storage.from(BUCKET).remove([path]); // no orphaned audio
@@ -61,4 +67,21 @@ export async function fetchClipBlob(clip) {
   if (!url) return null;
   const res = await fetch(url);
   return res.ok ? res.blob() : null;
+}
+
+/** A saved session's transcription, replaced @param {string} id @param {import('../../types/app').TranscribeSession} transcription @returns {Promise<{ error?: string }>} */
+export async function saveClipTranscription(id, transcription) {
+  const { error } = await supabase.from('clips').update({ transcription }).eq('id', id);
+  return error ? { error: `Could not save: ${error.message}` } : {};
+}
+
+/** The signed-in user's Transcribe sessions, newest first @returns {Promise<import('../../types/app').SessionClip[] | null>} null: couldn't load */
+export async function listSessionClips() {
+  if (!currentUser) return [];
+  const { data, error } = await supabase.from('clips')
+    .select('id, title, audio_url, duration_secs, created_at, transcription')
+    .eq('user_id', currentUser.id).not('transcription', 'is', null)
+    .order('created_at', { ascending: false });
+  if (error) return null;
+  return /** @type {import('../../types/app').SessionClip[]} */ (data);
 }

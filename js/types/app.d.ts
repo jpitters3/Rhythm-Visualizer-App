@@ -214,3 +214,15 @@ export type TranscribeTake = {
   grid: 'auto' | number; result: QuantizeResult | null;
   raf: number | null; shownBeat: number | null; taps: number[]; lit: Map<string, number>;
 };
+/** A recording's take as a session keeps it */
+export type TakeSnapshot = Pick<TranscribeTake, 'bpm' | 'downbeat' | 'typedBpm' | 'beatsPerBar' | 'shift' | 'moves' | 'grid' | 'notes' | 'played'>;
+/** A saved Transcribe session (clips.transcription): the recording's options, strikes and take */
+export type TranscribeSession = {
+  v: 1; scale: string;
+  options: { grid: 'auto' | number; bpm: number; gapMs: number };
+  strikes: Strike[]; take: TakeSnapshot;
+};
+/** uploadClip's result: the new clip, or a message to show */
+export type ClipUpload = { clip: Clip; error?: undefined } | { error: string; clip?: undefined };
+/** A clip saved as a Transcribe session */
+export type SessionClip = Clip & { transcription: TranscribeSession };

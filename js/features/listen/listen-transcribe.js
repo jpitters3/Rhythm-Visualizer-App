@@ -214,6 +214,21 @@ export function loadRecordingTake({ strikes, bpm, downbeat, name, typed = false 
 
 export const recordingTake = () => state.mode === 'transcribe' && tx.phase === 'done' && tx.source === 'recording';
 
+/** The take as a session saves it @returns {import('../../types/app').TakeSnapshot} */
+export function takeSnapshot() {
+  const { bpm, downbeat, typedBpm, beatsPerBar, shift, moves, grid, notes, played } = tx;
+  return structuredClone({ bpm, downbeat, typedBpm, beatsPerBar, shift, moves, grid, notes, played });
+}
+
+// A saved session's take, over the one loadRecordingTake just made from its strikes
+/** @param {import('../../types/app').TakeSnapshot} saved */
+export function restoreTake(saved) {
+  stopPlayback();
+  Object.assign(tx, structuredClone(saved), { history: [] });
+  requantize();
+  renderMode();
+}
+
 export function setGrid(grid) {
   stopPlayback();
   tx.grid = grid === 'auto' ? 'auto' : Number(grid);

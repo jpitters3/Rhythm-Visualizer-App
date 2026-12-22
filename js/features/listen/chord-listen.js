@@ -13,6 +13,7 @@ import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscrib
 import { enterNote, tgridFeature, toggleEntryMic, wireTgrid } from './listen-tgrid.js';
 import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
 import { cancelRecordAudio, recordAudioFeature, recordingAudio, toggleRecordAudio } from './listen-record-audio.js';
+import { sessionsFeature, wireSessions } from './listen-sessions.js';
 import { openRecording, pauseRecording, pickRecording, recordingFeature, toggleRecordingPlayback, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
@@ -172,6 +173,7 @@ function wire() {
   els.txOptGap.addEventListener('change', () => setRecordingSpacing(els.txOptGap.value));
   wireTgrid();
   wireRecording(); // after the t-grid: it reads the selection the t-grid just set
+  wireSessions();
   document.addEventListener('keydown', onSpace, { capture: true }); // before the Studio's
   wirePan((label, alt) => enterNote(label, { advance: !alt }));
   els.txMic.addEventListener('click', toggleEntryMic);
@@ -277,7 +279,7 @@ function onEnter() {
 export function initChordListen() {
   els.view = document.getElementById('view-listen');
   if (!els.view) return;
-  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature, recordAudioFeature, panFeature);
+  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature, sessionsFeature, recordAudioFeature, panFeature);
   loadTranscribeSettings();
   cardActions.play = playChord;
   cardActions.edit = (i) => {
