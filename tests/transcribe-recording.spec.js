@@ -74,6 +74,34 @@ test('one player, linked to the t-grid both ways', async ({ page }) => {
   await player.evaluate(a => /** @type {HTMLAudioElement} */ (a).pause());
 });
 
+test('the Studio pan beside the grid, lit as it plays; the recording or the handpan heard', async ({ page }) => {
+  await openRecording(page);
+  const pan = page.locator('#view-listen .cl-tx-pan #handpanWrap');
+  await expect(pan).toBeVisible();
+  const player = page.locator('.cl-tx-media audio');
+  const muted = () => player.evaluate(a => /** @type {HTMLAudioElement} */ (a).muted);
+
+  // The handpan's sound: the recording is muted while it plays, and the notes light up
+  await page.locator('[data-sound="handpan"]').click();
+  await cells(page).nth(2).click(); // note 3
+  await expect(pan.locator('.hp-dot[data-note="3"].active')).toHaveCount(1);
+  await expect.poll(muted).toBe(true);
+  await player.evaluate(a => /** @type {HTMLAudioElement} */ (a).pause());
+
+  // The recording's sound, remembered
+  await page.locator('[data-sound="recording"]').click();
+  await cells(page).nth(1).click(); // note 1
+  await expect(pan.locator('.hp-dot[data-note="1"].active')).toHaveCount(1);
+  await expect.poll(muted).toBe(false);
+  await player.evaluate(a => /** @type {HTMLAudioElement} */ (a).pause());
+  expect(await page.evaluate(() => localStorage.getItem('gp_txSound'))).toBe('recording');
+
+  // Back in the Studio, the pan is too
+  await page.goto('/#studio');
+  await expect(page.locator('#view-listen #handpanWrap')).toHaveCount(0);
+  await expect(page.locator('#handpanWrap')).toBeVisible();
+});
+
 test('the options: tempo, first strike, grid', async ({ page }) => {
   await openRecording(page);
   // A typed tempo is kept

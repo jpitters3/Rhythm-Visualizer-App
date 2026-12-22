@@ -9,12 +9,15 @@ import { fitBeatGrid } from '../../audio/tempo-detect.js';
 import { panNotes } from './listen-notes.js';
 import { els, reply } from './listen-view.js';
 import { firstSelectedStep } from './listen-tgrid.js';
-import { editing, loadRecordingTake, playStep, recordingTake, setGrid, setTakeTiming, stepAtTime, stepTime, stopPlayback } from './listen-transcribe.js';
+import { editing, loadRecordingTake, playStep, recordingTake, setGrid, setTakeTiming, stepAtTime, stepNotes, stepTime, stopPlayback } from './listen-transcribe.js';
+import { handpanSound, lightPan } from './listen-pan.js';
+import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
 
 const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
 const PLAYHEAD_LEAD_MS = 60; // …and light a cell this much before its strike, so that start shows that cell
+const LATE_S = 0.03; // a handpan note this late still plays
 
 /** @type {HTMLMediaElement | null} */
 let media = null;
@@ -133,7 +136,12 @@ function attachMedia(file) {
   el.controls = true;
   el.preload = 'auto';
   el.src = mediaUrl;
-  el.addEventListener('play', () => { stopPlayback(); follow(); });
+  el.addEventListener('play', () => {
+    stopPlayback();
+    el.muted = handpanSound() === 'handpan';
+    shownStep = -1; // the step it starts in counts as reached
+    follow();
+  });
   el.addEventListener('pause', () => { cancelAnimationFrame(raf); paintPlayhead(); });
   el.addEventListener('seeked', paintPlayhead);
   el.addEventListener('timeupdate', paintPlayhead);
@@ -161,9 +169,22 @@ function paintPlayhead() {
   const step = stepAtTime(media.currentTime * 1000 + PLAYHEAD_LEAD_MS);
   if (step === shownStep) return;
   shownStep = step;
+  if (recordingPlaying()) reachStep(step);
   const cells = /** @type {NodeListOf<HTMLElement>} */ (els.txPhrase.querySelectorAll('.cl-tx-cell'));
   cells.forEach((c, i) => c.classList.toggle('playing', i === step));
   if (recordingPlaying()) cells[step]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Playing: the step's notes light on the pan, and with the handpan's sound (the
+// recording muted) its samples play at the strike's time; not after a jump into it
+/** @param {number} step */
+function reachStep(step) {
+  if (!media) return;
+  const notes = stepNotes(step);
+  lightPan(notes);
+  media.muted = handpanSound() === 'handpan';
+  const delay = stepTime(step) / 1000 - media.currentTime;
+  if (media.muted && delay > -LATE_S) notes.forEach(l => playNoteByLabel(l, step, Math.max(0, delay)));
 }
 
 // Selecting a cell moves the player there (playing or not)

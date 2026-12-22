@@ -469,6 +469,13 @@ export function build() {
             <button type="button" class="cl-btn cl-primary cl-to-studio">Send to Studio</button>
           </div>
         </section>
+        <section class="cl-tx-pan">
+          <div class="cl-tx-grids cl-tx-sound" role="group" aria-label="Sound">
+            <button type="button" class="cl-tx-grid" data-sound="recording" title="Hear the recording">Recording</button>
+            <button type="button" class="cl-tx-grid" data-sound="handpan" title="Hear the notes on this handpan">Handpan</button>
+          </div>
+          <div class="cl-tx-pan-host"></div>
+        </section>
       </div>
     </div>`;
 
@@ -504,6 +511,7 @@ export function build() {
     txOptions: q('.cl-tx-options'), txOptGrid: q('.cl-tx-opt-grid'), txOptBpm: q('.cl-tx-opt-bpm'), txOptFirst: q('.cl-tx-opt-first'), txOptGap: q('.cl-tx-opt-gap'),
     txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
     txOpen: q('.cl-tx-open'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
+    txPanHost: q('.cl-tx-pan-host'), txSound: q('.cl-tx-sound'), txSoundBtns: [...els.view.querySelectorAll('[data-sound]')],
   });
   els.bigDiagram = diagram([], 'cl-big');
   q('.cl-big-wrap').prepend(els.bigDiagram);

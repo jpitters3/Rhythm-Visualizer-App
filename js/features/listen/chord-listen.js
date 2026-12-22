@@ -10,6 +10,7 @@ import { clipsFeature, closeClip, openClip, seekClip, startRecord, stopRecord, t
 import { setMultiNote } from './listen-engine.js';
 import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, toggleLiveSetup } from './listen-transcribe.js';
 import { tgridFeature, wireTgrid } from './listen-tgrid.js';
+import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
 import { openRecording, pauseRecording, pickRecording, recordingFeature, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
@@ -145,6 +146,7 @@ function wire() {
   els.txOptGap.addEventListener('change', () => setRecordingSpacing(els.txOptGap.value));
   wireTgrid();
   wireRecording(); // after the t-grid: it reads the selection the t-grid just set
+  wirePan();
 
   els.teachBtn.addEventListener('click', () => {
     if (teaching()) { stopTeach(); return; }
@@ -247,7 +249,7 @@ function onEnter() {
 export function initChordListen() {
   els.view = document.getElementById('view-listen');
   if (!els.view) return;
-  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature);
+  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature, panFeature);
   loadTranscribeSettings();
   cardActions.play = playChord;
   cardActions.edit = (i) => {
@@ -261,7 +263,10 @@ export function initChordListen() {
   applyNoteChoice();
   addEventListener('routeChanged', (e) => {
     if (e.detail.route === 'listen') onEnter();
-    else if (listening() || session.recording) stopMic(); // a recording in progress is saved
+    else {
+      releaseTranscribePan();
+      if (listening() || session.recording) stopMic(); // a recording in progress is saved
+    }
   });
   // The saved scale arrives after load (and again after sign-in); follow it.
   // Deferred a tick: custom handpans set their name just after their notes.

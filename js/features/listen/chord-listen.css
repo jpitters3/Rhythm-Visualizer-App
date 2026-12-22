@@ -1391,10 +1391,36 @@ body.dark .cl-tx-note { color: #1a1a1a; }
 
 body.dark .cl-tx-grid.active { color: #1a1a1a; }
 
-/* Transcribe is for a recording: no chord stage or timing cards, the transcription full width */
-.cl-view[data-tab="transcribe"] .cl-layout { grid-template-columns: minmax(0, 1fr); }
+/* Transcribe is for a recording: no chord stage or timing cards; the transcription, then the
+   Studio's pan where the Studio has it (beside the grid, under it on phones) */
+.cl-view[data-tab="transcribe"] .cl-layout { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); }
 .cl-view[data-tab="transcribe"] .cl-stage,
-.cl-view[data-tab="transcribe"] .cl-timing { display: none; }
+.cl-view[data-tab="transcribe"] .cl-timing,
+.cl-view:not([data-tab="transcribe"]) .cl-tx-pan { display: none; }
+
+.cl-tx-pan {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.cl-tx-sound[hidden] { display: none; }
+.cl-tx-sound { align-self: center; }
+.cl-tx-pan-host { width: 100%; }
+
+#handpanWrap.cl-tx-pinned {
+  width: min(100%, 340px) !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+}
+
+@media (max-width: 900px) {
+  .cl-view[data-tab="transcribe"] .cl-layout { grid-template-columns: minmax(0, 1fr); }
+  .cl-tx-pan { position: static; }
+}
 
 .cl-tx-top {
   display: flex;

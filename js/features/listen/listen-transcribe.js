@@ -13,6 +13,7 @@ import { releaseOpenPhrase, saveAsNewPhrase } from '../studio/controls.js';
 import { setVisible } from '../../core/dom.js';
 import { guardBeforeReplacingGrid } from '../courses/lesson-settings.js';
 import { getAudioCtx, metroClick, playNoteByLabel, unlockAudio } from '../../engine/noteplayer.js';
+import { lightPan } from './listen-pan.js';
 import { applyPattern } from '../../engine/pattern-crud.js';
 import { navigate } from '../../core/router.js';
 import { findOffset, quantize } from './transcribe-quantize.js';
@@ -534,6 +535,7 @@ export function playStep(step) {
   const r = tx.result;
   if (!r) return;
   stepLabels(r.steps[step]).forEach(l => { playNoteByLabel(l, step); tx.lit.set(l, performance.now()); });
+  lightPan(stepLabels(r.steps[step]));
   renderStage();
 }
 export const tgridTake = () => tx.take;
@@ -602,6 +604,8 @@ export function stopPlayback() {
 }
 
 const stepLabels = s => (Array.isArray(s) ? s : s ? [s] : []);
+/** A step's pan labels @param {number} step @returns {string[]} */
+export const stepNotes = step => stepLabels(tx.result?.steps[step]);
 
 function playTick() {
   play.raf = requestAnimationFrame(playTick);
@@ -622,6 +626,7 @@ function playTick() {
     const cells = els.txPhrase.querySelectorAll('.cl-tx-cell');
     cells.forEach((c, i) => c.classList.toggle('playing', i === current));
     stepLabels(r.steps[current]).forEach(l => tx.lit.set(l, performance.now()));
+    lightPan(stepLabels(r.steps[current]));
     renderStage();
   }
   if (tx.lit.size) fadeLit();
@@ -668,6 +673,7 @@ function renderTranscribe() {
   if (!open) return;
   const busy = transcribing();
   const recording = tx.source === 'recording' && tx.phase === 'done';
+  setVisible(els.txSound, recording); // a live take has only the handpan's sound
   const live = tx.source === 'live';
   setVisible(els.txLive, tx.liveOpen || busy);
   els.txLiveLink.textContent = tx.liveOpen ? 'Hide live recording' : 'or record live';
