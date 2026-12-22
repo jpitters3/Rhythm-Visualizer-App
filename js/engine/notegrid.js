@@ -481,7 +481,8 @@ function snapshotBeat(i, ctx = activeGrid) {
     label = [...label];
   }
   // The effective hand, so a paste keeps it wherever it lands.
-  return { label, hand: getEffectiveHand(i, ctx) };
+  const flam = (ctx.innerFlams && ctx.innerFlams[i]) || '';
+  return { label, hand: getEffectiveHand(i, ctx), flam };
 }
 
 export function setBeatToGhost(i, ctx = activeGrid) {
@@ -519,7 +520,7 @@ export function pasteSelection(ctx = activeGrid) {
     if (idx > max) break;
 
     // Direct Model Update (like assignChordToSelectedCell)
-    // beatClipboard.steps[k] is { label, hand } from snapshotBeat
+    // beatClipboard.steps[k] is { label, hand, flam } from snapshotBeat
     let val = beatClipboard.steps[k].label;
 
     // DEEP COPY to prevent shared references
@@ -533,6 +534,8 @@ export function pasteSelection(ctx = activeGrid) {
     ctx.innerHands[idx] = null;
     const hand = beatClipboard.steps[k].hand;
     if (hand && hand !== getEffectiveHand(idx, ctx)) ctx.innerHands[idx] = hand;
+
+    ctx.innerFlams[idx] = beatClipboard.steps[k].flam || '';
   }
 
   // Full Render to apply classes (multi-mode vs single)
