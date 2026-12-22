@@ -12,7 +12,7 @@ import { updateChordShapeDiagram } from '../chords/chord-shape-diagram.js';
 import { releaseOpenPhrase, saveAsNewPhrase } from '../studio/controls.js';
 import { setVisible } from '../../core/dom.js';
 import { guardBeforeReplacingGrid } from '../courses/lesson-settings.js';
-import { getAudioCtx, metroClick, playNoteByLabel, unlockAudio } from '../../engine/noteplayer.js';
+import { getAudioCtx, getMetronomeSound, metroClick, playNoteByLabel, unlockAudio } from '../../engine/noteplayer.js';
 import { lightPan } from './listen-pan.js';
 import { applyPattern } from '../../engine/pattern-crud.js';
 import { navigate } from '../../core/router.js';
@@ -35,7 +35,7 @@ const PLAYBACK_MUTE_MS = 1800; // the playback's ring must not be heard as notes
 // source: 'live' (the mic, after a count-in) or 'recording' (js/features/listen/listen-recording.js)
 /** @type {import('../../types/app').TranscribeTake} */
 const tx = {
-  source: 'live', recordingName: '', liveOpen: false, typedBpm: false, editing: false,
+  source: 'live', recordingName: '', takeMode: '', typedBpm: false, editing: false,
   bpm: 90, beatsPerBar: 4, click: true, metro: false, nextClick: 0,
   lag: 0, shift: 0, moves: [], history: [], take: 0, played: [], // ms the speakers trail the clock; beats every note was moved
   phase: 'setup', downbeat: 0, notes: [], grid: 'auto', result: null,
@@ -120,16 +120,26 @@ export function setBeatsPerBar(n) {
   renderMode();
 }
 
+/** @param {boolean} on */
 export function setCountInClick(on) {
   tx.click = on;
   saveSettings();
+  renderMode();
 }
 
 // The click carries on after the count-in (for headphones)
+/** @param {boolean} on */
 export function setMetronome(on) {
   tx.metro = on;
   saveSettings();
+  renderMode();
 }
+
+// Shared by both kinds of take (Record audio, Record live)
+export const takeMode = () => tx.takeMode;
+export const tempoBpm = () => tx.bpm;
+export const metronomeOn = () => tx.metro;
+export const countInOn = () => tx.click;
 
 // Tap tempo: the steady gap between the last few taps
 export function tapTempo() {
@@ -180,6 +190,7 @@ export function stopTranscribing() {
   els.txStrip.scrollLeft = 0; // the whole take, from its start
   if (tx.notes.length) requantize();
   if (listening()) stopMic(); // the take is done: the mic too
+  tx.takeMode = '';
   renderMode();
   if (tx.notes.length) reply(`Transcribed ${tx.notes.length} note${tx.notes.length === 1 ? '' : 's'}. Check the grid (tap a note to select it, drag to move), then send it to the Studio.`);
 }
@@ -210,13 +221,22 @@ export function setGrid(grid) {
   renderMode();
 }
 
-// "or record live": the count-in setup, under the recording's controls
-// The mic is on only while it's open (Transcribe's recordings need none)
-export async function toggleLiveSetup() {
-  tx.liveOpen = !tx.liveOpen;
+// Record audio or Record live: one at a time, sharing the take's settings;
+// the chosen one again closes them. The mic is on only in Record live (its
+// notes are heard as played); Record audio opens its own on Start.
+/** @param {'audio' | 'live'} mode */
+export async function setTakeMode(mode) {
+  if (transcribing()) return;
+  tx.takeMode = tx.takeMode === mode ? '' : mode;
   renderMode();
-  if (tx.liveOpen && !listening()) await startMic();
-  else if (!tx.liveOpen && !transcribing() && listening()) stopMic();
+  if (tx.takeMode === 'live' && !listening()) await startMic();
+  else if (tx.takeMode !== 'live' && listening()) stopMic();
+  renderMode();
+}
+
+// A take is done: its setup closes
+export function closeTakeSetup() {
+  tx.takeMode = '';
   renderMode();
 }
 
@@ -608,6 +628,13 @@ export function stopPlayback() {
   renderPlayButton();
 }
 
+/** A toggle button's look and state @param {HTMLElement} b @param {boolean} on */
+function showPressed(b, on) {
+  b.classList.toggle('active', on);
+  b.setAttribute('aria-pressed', String(on));
+}
+/** @returns {HTMLButtonElement[]} */
+const takeButtons = () => els.txTakeBtns;
 const stepLabels = s => (Array.isArray(s) ? s : s ? [s] : []);
 /** A step's pan labels @param {number} step @returns {string[]} */
 export const stepNotes = step => stepLabels(tx.result?.steps[step]);
@@ -682,16 +709,26 @@ function renderTranscribe() {
   els.txMic.setAttribute('aria-pressed', String(listening()));
   els.txMic.classList.toggle('active', listening());
   const live = tx.source === 'live';
-  setVisible(els.txLive, tx.liveOpen || busy);
-  els.txLiveLink.textContent = tx.liveOpen ? 'Hide live recording' : 'or record live';
+  const mode = busy ? 'live' : tx.takeMode;
+  setVisible(els.txTake, !!mode);
+  takeButtons().forEach((b) => {
+    showPressed(b, b.dataset.take === mode);
+    b.disabled = busy;
+  });
   setVisible(els.txSetup, !busy);
-  els.txGo.classList.toggle('recording', busy);
-  els.txGo.setAttribute('aria-pressed', String(busy));
-  els.txGoLabel.textContent = busy ? 'Stop' : 'Start';
+  if (mode !== 'audio') { // Record audio's module draws its own Start
+    els.txGo.classList.toggle('recording', busy);
+    els.txGo.setAttribute('aria-pressed', String(busy));
+    els.txGoLabel.textContent = busy ? 'Stop' : 'Start';
+  }
+  els.txTakeNote.textContent = busy ? '' : mode === 'audio'
+    ? 'With the metronome on, its tempo is the take’s. Use headphones, or the mic records the click too.'
+    : 'A count-in, then each note goes onto the grid as you play.';
   if (document.activeElement !== els.txBpm) els.txBpm.value = String(Math.round(tx.bpm));
   els.txBeats.value = String(tx.beatsPerBar);
-  els.txClick.checked = tx.click;
-  els.txMetro.checked = tx.metro;
+  showPressed(els.txClick, tx.click);
+  showPressed(els.txMetro, tx.metro);
+  els.txMetroSound.value = getMetronomeSound();
   els.bpm.textContent = String(Math.round(tx.bpm));
   els.meter.textContent = `${tx.beatsPerBar}/4`;
   els.txAgain.textContent = recording ? 'Open another' : 'Start again';
@@ -702,8 +739,8 @@ function renderTranscribe() {
   setVisible(els.txEdit, result && tx.editing);
   setVisible(els.txOptions, result);
   els.txOptions.querySelectorAll('.cl-tx-opt-rec').forEach(o => setVisible(/** @type {HTMLElement} */ (o), recording));
-  setVisible(els.txStrip, live && (busy || (tx.liveOpen && !result)));
-  setVisible(els.txEmpty, !result && !busy && !tx.liveOpen);
+  setVisible(els.txStrip, live && (busy || (tx.takeMode === 'live' && !result)));
+  setVisible(els.txEmpty, !result && !busy && !tx.takeMode);
 }
 
 export const transcribeFeature = {

@@ -127,6 +127,43 @@ test('the Studio pan beside the grid, lit as it plays; the recording or the hand
   await expect(page.locator('#handpanWrap')).toBeVisible();
 });
 
+test('Record audio and Record live: one at a time, one set of settings, one Start', async ({ page, browserName }) => {
+  const fakeMic = browserName === 'chromium'; // WebKit has no fake mic here
+  await gotoStudio(page);
+  await loginAsTestUser(page, admin);
+  await page.goto('/#listen', { waitUntil: 'networkidle' });
+  await page.locator('[data-m="transcribe"]').click();
+  const audio = page.locator('[data-take="audio"]');
+  const live = page.locator('[data-take="live"]');
+  const go = page.locator('.cl-tx-go');
+  await expect(page.locator('.cl-tx-take')).toBeHidden();
+
+  await audio.click();
+  await expect(page.locator('.cl-tx-take')).toBeVisible();
+  await expect(audio).toHaveAttribute('aria-pressed', 'true');
+  await expect(go).toHaveCount(1);
+  await expect(go).toHaveText('Start recording');
+  await page.locator('.cl-tx-bpm-input').fill('100');
+  await page.locator('.cl-tx-bpm-input').dispatchEvent('change');
+  await page.locator('.cl-tx-click').click(); // Count-in off
+  await expect(page.locator('.cl-tx-click')).toHaveAttribute('aria-pressed', 'false');
+
+  // Live: the same settings, the same (one) Start
+  await live.click();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  await expect(audio).toHaveAttribute('aria-pressed', 'false');
+  await expect(go).toHaveText('Start');
+  await expect(page.locator('.cl-tx-bpm-input')).toHaveValue('100');
+  await expect(page.locator('.cl-tx-click')).toHaveAttribute('aria-pressed', 'false');
+  if (fakeMic) await expect(page.locator('.cl-view')).toHaveAttribute('data-mode', 'transcribe'); // Record live listens
+
+  // Back to audio: the mic is off until Start; the chosen one again closes it
+  await audio.click();
+  await expect(page.locator('.cl-view')).toHaveAttribute('data-mode', 'idle');
+  await audio.click();
+  await expect(page.locator('.cl-tx-take')).toBeHidden();
+});
+
 test('the options: tempo, first strike, grid', async ({ page }) => {
   await openRecording(page);
   // A typed tempo is kept

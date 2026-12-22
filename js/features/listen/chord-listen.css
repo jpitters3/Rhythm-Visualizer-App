@@ -1218,7 +1218,7 @@ body.dark .cl-clip-play { color: #1a1a1a; }
 
 .cl-tx-tap { padding: 6px 12px; font-size: 13px; }
 
-.cl-tx-beats {
+.cl-tx-beats, .cl-tx-metro-sound {
   height: 34px;
   padding: 0 10px;
   border-radius: 10px;
@@ -1228,18 +1228,30 @@ body.dark .cl-clip-play { color: #1a1a1a; }
   font-weight: 700;
 }
 
-.cl-tx-click-field {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+.cl-tx-click-toggles { display: flex; gap: 8px; }
+
+.cl-tx-take .cl-tx-step { flex: none; width: 34px; min-width: 0; height: 34px; padding: 0; }
+
+@media (max-width: 575px) {
+  /* Tempo, then Beats per bar beside Sound, then the Click toggles */
+  .cl-tx-take .cl-tx-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+  .cl-tx-take .cl-tx-tempo-field,
+  .cl-tx-take .cl-tx-click-field { grid-column: 1 / -1; }
 }
 
-.cl-tx-click,
-.cl-tx-metro { accent-color: var(--cl-on); }
+/* Count-in and Metronome: on is the accent colour */
+.cl-tx-toggle {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cl-tx-toggle.active {
+  background: var(--cl-on);
+  border-color: var(--cl-on);
+  color: #fff;
+}
+body.dark .cl-tx-toggle.active { color: #1a1a1a; }
 
 .cl-tx-controls {
   display: flex;
@@ -1250,7 +1262,7 @@ body.dark .cl-clip-play { color: #1a1a1a; }
   width: 100%;
 }
 
-.cl-tx-go, .cl-tx-rec-go {
+.cl-tx-go {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1267,17 +1279,17 @@ body.dark .cl-clip-play { color: #1a1a1a; }
   cursor: pointer;
 }
 
-body.dark .cl-tx-go, body.dark .cl-tx-rec-go { color: #1a1a1a; }
+body.dark .cl-tx-go { color: #1a1a1a; }
 
-.cl-tx-go .cl-rec-dot, .cl-tx-rec-go .cl-rec-dot { background: currentColor; }
+.cl-tx-go .cl-rec-dot { background: currentColor; }
 
-.cl-tx-go.recording, .cl-tx-rec-go.recording {
+.cl-tx-go.recording {
   background: #d64545;
   color: #fff;
   box-shadow: 0 0 0 6px rgba(214, 69, 69, 0.18);
 }
 
-.cl-tx-go.recording .cl-rec-dot, .cl-tx-rec-go.recording .cl-rec-dot { border-radius: 2px; }
+.cl-tx-go.recording .cl-rec-dot { border-radius: 2px; }
 
 .cl-tx-block[hidden] { display: none; }
 
@@ -1434,29 +1446,32 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
   overflow-wrap: anywhere;
 }
 
-.cl-tx-live-link {
-  margin-left: auto;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  opacity: 0.65;
-  text-decoration: underline;
-  cursor: pointer;
-}
+.cl-tx-take[hidden], .cl-tx-options[hidden], .cl-tx-download[hidden] { display: none; }
 
-.cl-tx-live[hidden], .cl-tx-options[hidden], .cl-tx-rec[hidden], .cl-tx-download[hidden] { display: none; }
+/* Record audio | Record live: one at a time */
+.cl-tx-takes .cl-tx-grid { padding: 8px 16px; font-size: 14px; }
+.cl-tx-takes .cl-tx-grid:disabled { cursor: default; }
 
-.cl-tx-live, .cl-tx-rec {
-  margin-top: 14px;
-  padding: 14px;
-  border-radius: 14px;
+/* The take's settings (shared by Record audio and Record live), then its one Start */
+.cl-tx-take {
+  padding: 20px;
+  border-radius: 16px;
   border: 1px solid var(--panel-border);
 }
-
-.cl-tx-live-status { font-weight: 700; }
+.cl-tx-take .cl-tx-setup {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 18px 32px;
+  margin: 0 0 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.cl-tx-take .cl-tx-setup[hidden] { display: none; }
+.cl-tx-take .cl-tx-controls { justify-content: flex-start; gap: 12px 18px; }
+.cl-tx-take-note { flex: 1 1 220px; font-size: 13px; opacity: 0.7; }
+.cl-tx-live-status { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cl-tx-live-status:empty { display: none; }
+.cl-tx-go { font-variant-numeric: tabular-nums; }
 
 /* The prototype's four options */
 .cl-tx-options {
@@ -1478,9 +1493,7 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
 .cl-tx-opt[hidden] { display: none; }
 
 .cl-tx-opt select,
-.cl-tx-opt input,
-.cl-tx-rec select,
-.cl-tx-rec input[type="number"] {
+.cl-tx-opt input {
   width: 100%;
   padding: 8px;
   border-radius: 9px;
@@ -1716,8 +1729,7 @@ body.dark .cl-tx-pl-play { color: #1a1a1a; }
 }
 .cl-view[data-tab="transcribe"] .cl-tx-block[hidden],
 .cl-tx-block > [hidden] { display: none; }
-.cl-tx-block > .cl-tx-live,
-.cl-tx-block > .cl-tx-rec,
+.cl-tx-block > .cl-tx-take,
 .cl-tx-block > .cl-tx-options,
 .cl-tx-block > .cl-tx-result,
 .cl-tx-block > .cl-tx-empty { margin: 0; }
@@ -1770,23 +1782,6 @@ body.dark .cl-tx-pl-play { color: #1a1a1a; }
 }
 
 .cl-tx-download { text-decoration: none; }
-.cl-tx-rec-metro.active {
-  background: var(--cl-on);
-  border-color: var(--cl-on);
-  color: #fff;
-}
-body.dark .cl-tx-rec-metro.active { color: #1a1a1a; }
-.cl-tx-rec select, .cl-tx-rec input[type="number"] { width: auto; min-width: 110px; }
-.cl-tx-rec-note { font-size: 13px; opacity: 0.7; }
-.cl-tx-rec-go.recording { font-variant-numeric: tabular-nums; }
-
-.cl-tx-record.recording {
-  background: #d9534f;
-  border-color: #d9534f;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-
 .cl-tx-mic.active {
   background: #d9534f;
   border-color: #d9534f;
@@ -1880,7 +1875,7 @@ body.dark .cl-tx-ghost[data-count]::after { color: #1a1a1a; }
 .cl-tx-actions .cl-primary { margin-left: auto; }
 
 @media (max-width: 900px) {
-  .cl-tx-go, .cl-tx-rec-go { flex: 1 1 100%; }
+  .cl-tx-go { flex: 1 1 100%; }
 
   .cl-tx-cells { gap: 2px; }
 }

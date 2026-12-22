@@ -196,7 +196,7 @@ export type Strike = { time: number; label: string; flags: StrikeFlag[] };
 /** Transcribe → Record audio: a take under way, and its metronome's clicks */
 export type AudioTake = {
   recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; started: number; timer: number;
-  discard: boolean; click: number; clickAt: number;
+  discard: boolean; click: number; clickAt: number; bpm: number; metro: boolean;
 };
 /** A note tapped on the borrowed pan (alt: write without advancing, as in the Studio) */
 export type PanTap = (label: string, alt: boolean) => void;
@@ -207,7 +207,7 @@ export type NotesEdit = (notes: TakeNote[]) => TakeNote[];
 export type QuantizeResult = ReturnType<typeof import('../features/listen/transcribe-quantize.js').quantize>;
 /** Transcribe's state (js/features/listen/listen-transcribe.js) */
 export type TranscribeTake = {
-  source: 'live' | 'recording'; recordingName: string; liveOpen: boolean; typedBpm: boolean; editing: boolean;
+  source: 'live' | 'recording'; recordingName: string; takeMode: '' | 'audio' | 'live'; typedBpm: boolean; editing: boolean;
   bpm: number; beatsPerBar: number; click: boolean; metro: boolean; nextClick: number;
   lag: number; shift: number; moves: number[]; history: TakeNote[][]; take: number; played: TakeNote[];
   phase: 'setup' | 'countin' | 'recording' | 'done'; downbeat: number; notes: TakeNote[];

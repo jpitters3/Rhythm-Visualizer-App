@@ -336,24 +336,26 @@ test.describe('Transcribe: Record audio', () => {
   test('records from the mic to a metronome, then transcribes the take at its tempo', async ({ listen: page }) => {
     await openListen(page);
     await page.locator('[data-m="transcribe"]').click();
-    await page.locator('.cl-tx-record').click(); // the setup: metronome
-    await expect(page.locator('.cl-tx-rec')).toBeVisible();
-    await page.locator('.cl-tx-rec-metro').click();
-    await expect(page.locator('.cl-tx-rec-metro')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.cl-tx-rec-sound').selectOption('Shaker');
-    await page.locator('.cl-tx-rec-bpm').fill('80');
-    await page.locator('.cl-tx-rec-bpm').dispatchEvent('change');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gp_txRecMetro') || '{}'))).toEqual({ on: true, bpm: 80 });
+    await page.locator('[data-take="audio"]').click(); // the take's settings, shared with Record live
+    await expect(page.locator('.cl-tx-take')).toBeVisible();
+    await page.locator('.cl-tx-metro').click();
+    await expect(page.locator('.cl-tx-metro')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.cl-tx-metro-sound').selectOption('Shaker');
+    await page.locator('.cl-tx-bpm-input').fill('80');
+    await page.locator('.cl-tx-bpm-input').dispatchEvent('change');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gp_listenTranscribe') || '{}'))).toMatchObject({ metro: true, bpm: 80 });
     expect(await page.evaluate(() => localStorage.getItem('metronomeSoundPref'))).toBe('Shaker');
 
-    const go = page.locator('.cl-tx-rec-go');
+    const go = page.locator('.cl-tx-go');
+    await expect(go).toHaveText('Start recording');
     await go.click(); // the fake mic's recording starts now
     await expect(go).toHaveText(/Stop 0:0/);
     await expect(page.locator('.cl-tx-open')).toBeDisabled();
-    await expect(page.locator('.cl-tx-rec-bpm')).toBeDisabled();
+    await expect(page.locator('.cl-tx-take .cl-tx-setup')).toBeHidden(); // just Stop while recording
+    await expect(page.locator('[data-take="live"]')).toBeDisabled();
     await page.waitForTimeout(13000); // the whole melody (2 s silence, a count-in, 2 bars)
     await page.keyboard.press('Space'); // Stop, as the button does
-    await expect(page.locator('.cl-tx-rec')).toBeHidden();
+    await expect(page.locator('.cl-tx-take')).toBeHidden();
     await expect(page.locator('.cl-tx-file-name')).toHaveText(/^Recording .+\.webm$/, { timeout: 20000 });
     // The metronome's tempo, not a guess (triplets at 80 read as 8ths at 120 otherwise)
     await expect(page.locator('.cl-tx-title')).toHaveText(/bars · 80 BPM/);
@@ -388,11 +390,12 @@ test.describe('Transcribe', () => {
     await openListen(page);
     await page.locator('[data-m="transcribe"]').click();
     await expect(page.locator('.cl-view')).toHaveAttribute('data-tab', 'transcribe');
-    await page.locator('.cl-tx-live-link').click(); // opens the mic: the recording starts now
+    await page.locator('[data-take="live"]').click(); // opens the mic: the recording starts now
     await expect(page.locator('.cl-multi-btn')).toHaveAttribute('aria-pressed', 'true'); // on by default here
     await page.locator('.cl-tx-bpm-input').fill('80');
     await page.locator('.cl-tx-bpm-input').dispatchEvent('change');
-    await page.locator('.cl-tx-metro').check(); // the click carries on while playing
+    await page.locator('.cl-tx-metro').click(); // the click carries on while playing
+    await expect(page.locator('.cl-tx-metro')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gp_listenTranscribe')).metro)).toBe(true);
     // Start exactly 2 s into the recording, where its count-in silence begins
     await page.evaluate(() => new Promise((resolve) => {
@@ -525,7 +528,7 @@ test.describe('Transcribe, signed in', () => {
 
       await openListen(page);
       await page.locator('[data-m="transcribe"]').click();
-      await page.locator('.cl-tx-live-link').click(); // opens the mic
+      await page.locator('[data-take="live"]').click(); // opens the mic
       await page.locator('.cl-tx-go').click();
       await expect(page.locator('.cl-tx-live-status')).toHaveText(/Bar 2/, { timeout: 20000 });
       await page.waitForTimeout(4000);

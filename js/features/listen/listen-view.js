@@ -355,67 +355,53 @@ export function build() {
           <div class="cl-block cl-tx-block">
             <div class="cl-tx-top">
               <button type="button" class="cl-btn cl-primary cl-tx-open">Open recording</button>
-              <button type="button" class="cl-btn cl-tx-record" aria-expanded="false">● Record audio</button>
               <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
-              <button type="button" class="cl-tx-live-link">or record live</button>
+              <div class="cl-tx-grids cl-tx-takes" role="group" aria-label="Record a take">
+                <button type="button" class="cl-tx-grid" data-take="audio" aria-pressed="false" title="Record the audio, then transcribe it">● Record audio</button>
+                <button type="button" class="cl-tx-grid" data-take="live" aria-pressed="false" title="A count-in, then each note goes straight onto the grid">Record live</button>
+              </div>
             </div>
-            <div class="cl-tx-rec" hidden>
+            <div class="cl-tx-take" hidden>
               <div class="cl-tx-setup">
-                <button type="button" class="cl-btn cl-tx-rec-metro" aria-pressed="false" title="A click to play to (use headphones)">🔔 Metronome</button>
+                <div class="cl-tx-field cl-tx-tempo-field">
+                  <span class="cl-tx-key">Tempo</span>
+                  <div class="cl-tx-bpm">
+                    <button type="button" class="cl-tx-step" data-bpm="-1" aria-label="Slower">−</button>
+                    <input type="number" class="cl-tx-bpm-input" min="40" max="220" step="1" value="90" aria-label="Tempo in BPM">
+                    <button type="button" class="cl-tx-step" data-bpm="1" aria-label="Faster">+</button>
+                    <button type="button" class="cl-btn cl-tx-tap">Tap</button>
+                  </div>
+                </div>
+                <label class="cl-tx-field">
+                  <span class="cl-tx-key">Beats per bar</span>
+                  <select class="cl-tx-beats" aria-label="Beats per bar">
+                    <option value="2">2</option><option value="3">3</option><option value="4" selected>4</option>
+                    <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                  </select>
+                </label>
                 <label class="cl-tx-field">
                   <span class="cl-tx-key">Sound</span>
-                  <select class="cl-tx-rec-sound" aria-label="Metronome sound">
+                  <select class="cl-tx-metro-sound" aria-label="Click sound">
                     <option value="Click">Click</option>
                     <option value="Shaker">Shaker</option>
                   </select>
                 </label>
-                <label class="cl-tx-field">
-                  <span class="cl-tx-key">Tempo (BPM)</span>
-                  <input type="number" class="cl-tx-rec-bpm" min="40" max="220" step="1" value="90" aria-label="Metronome tempo in BPM">
-                </label>
-              </div>
-              <div class="cl-tx-controls">
-                <button type="button" class="cl-tx-rec-go" aria-pressed="false">
-                  <span class="cl-rec-dot" aria-hidden="true"></span>
-                  <span class="cl-tx-rec-label">Start recording</span>
-                </button>
-                <span class="cl-tx-rec-note">With the metronome, its tempo is the take's. Use headphones, or the mic records the click too.</span>
-              </div>
-            </div>
-            <div class="cl-tx-live" hidden>
-            <div class="cl-tx-setup">
-              <div class="cl-tx-field">
-                <span class="cl-tx-key">Tempo</span>
-                <div class="cl-tx-bpm">
-                  <button type="button" class="cl-tx-step" data-bpm="-1" aria-label="Slower">−</button>
-                  <input type="number" class="cl-tx-bpm-input" min="40" max="220" step="1" value="90" aria-label="Tempo in BPM">
-                  <button type="button" class="cl-tx-step" data-bpm="1" aria-label="Faster">+</button>
-                  <button type="button" class="cl-btn cl-tx-tap">Tap</button>
+                <div class="cl-tx-field cl-tx-click-field">
+                  <span class="cl-tx-key">Click</span>
+                  <div class="cl-tx-click-toggles">
+                    <button type="button" class="cl-btn cl-tx-toggle cl-tx-click" aria-pressed="true" title="A bar of clicks before you start">Count-in</button>
+                    <button type="button" class="cl-btn cl-tx-toggle cl-tx-metro" aria-pressed="false" title="The click keeps going while you play (use headphones)">🔔 Metronome</button>
+                  </div>
                 </div>
               </div>
-              <div class="cl-tx-field">
-                <span class="cl-tx-key">Beats per bar</span>
-                <select class="cl-tx-beats" aria-label="Beats per bar">
-                  <option value="2">2</option><option value="3">3</option><option value="4" selected>4</option>
-                  <option value="5">5</option><option value="6">6</option><option value="7">7</option>
-                </select>
+              <div class="cl-tx-controls">
+                <button type="button" class="cl-tx-go" aria-pressed="false">
+                  <span class="cl-rec-dot" aria-hidden="true"></span>
+                  <span class="cl-tx-go-label">Start</span>
+                </button>
+                <span class="cl-tx-live-status" aria-live="polite"></span>
+                <span class="cl-tx-take-note"></span>
               </div>
-              <label class="cl-tx-field cl-tx-click-field">
-                <input type="checkbox" class="cl-tx-click" checked>
-                <span>Count-in click</span>
-              </label>
-              <label class="cl-tx-field cl-tx-click-field" title="The click keeps going while you play. Best with headphones, so the mic doesn't hear it.">
-                <input type="checkbox" class="cl-tx-metro">
-                <span>Metronome (headphones)</span>
-              </label>
-            </div>
-            <div class="cl-tx-controls">
-              <button type="button" class="cl-tx-go" aria-pressed="false">
-                <span class="cl-rec-dot" aria-hidden="true"></span>
-                <span class="cl-tx-go-label">Start</span>
-              </button>
-              <span class="cl-tx-live-status" aria-live="polite"></span>
-            </div>
             </div>
             <div class="cl-tx-media" hidden>
               <div class="cl-tx-file-row">
@@ -541,13 +527,13 @@ export function build() {
     txBlock: q('.cl-tx-block'), txCount: q('.cl-tx-count'), txStrip: q('.cl-tx-strip'), txLane: q('.cl-tx-lane'),
     txHead: q('.cl-tx-head'), txResult: q('.cl-tx-result'), txPhrase: q('.cl-tx-phrase'),
     txTitle: q('.cl-tx-title'), txStats: q('.cl-tx-stats'), txLegend: q('.cl-tx-legend'), txFileName: q('.cl-tx-file-name'),
-    txLiveLink: q('.cl-tx-live-link'), txLive: q('.cl-tx-live'), txLiveStatus: q('.cl-tx-live-status'),
+    txLiveStatus: q('.cl-tx-live-status'),
     txView: q('.cl-tx-view'), txEditToggle: q('.cl-tx-edit-toggle'),
     txOptions: q('.cl-tx-options'), txOptGrid: q('.cl-tx-opt-grid'), txOptBpm: q('.cl-tx-opt-bpm'), txOptFirst: q('.cl-tx-opt-first'), txOptGap: q('.cl-tx-opt-gap'),
     txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
     txPlPlay: q('.cl-tx-pl-play'), txPlTime: q('.cl-tx-pl-time'), txPlSeek: q('.cl-tx-pl-seek'), txPlDur: q('.cl-tx-pl-dur'),
-    txOpen: q('.cl-tx-open'), txRecord: q('.cl-tx-record'), txDownload: q('.cl-tx-download'),
-    txRec: q('.cl-tx-rec'), txRecMetro: q('.cl-tx-rec-metro'), txRecSound: q('.cl-tx-rec-sound'), txRecBpm: q('.cl-tx-rec-bpm'), txRecGo: q('.cl-tx-rec-go'), txRecLabel: q('.cl-tx-rec-label'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
+    txOpen: q('.cl-tx-open'), txDownload: q('.cl-tx-download'), txTake: q('.cl-tx-take'), txTakeNote: q('.cl-tx-take-note'),
+    txTakeBtns: [...els.view.querySelectorAll('[data-take]')], txMetroSound: q('.cl-tx-metro-sound'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
     txMic: q('.cl-tx-mic'), txPanHost: q('.cl-tx-pan-host'), txSound: q('.cl-tx-sound'), txSoundBtns: [...els.view.querySelectorAll('[data-sound]')],
   });
   els.bigDiagram = diagram([], 'cl-big');

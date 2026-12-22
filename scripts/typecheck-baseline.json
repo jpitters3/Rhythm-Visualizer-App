@@ -114,7 +114,7 @@
   "js/features/listen/listen-state.js": 7,
   "js/features/listen/listen-teach.js": 14,
   "js/features/listen/listen-tgrid.js": 63,
-  "js/features/listen/listen-transcribe.js": 33,
+  "js/features/listen/listen-transcribe.js": 31,
   "js/features/listen/listen-view.js": 16,
   "js/features/listen/listen-voice.js": 36,
   "js/features/listen/live-follower.js": 37,
