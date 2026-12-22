@@ -193,3 +193,15 @@ export type PanNote = { label: string; midi: number };
 export type StrikeFlag = { kind: 'slap' | 'weak' } | { kind: 'also'; label: string };
 /** time in seconds from the start; label 'S' is a slap */
 export type Strike = { time: number; label: string; flags: StrikeFlag[] };
+/** A note of a Transcribe take: ms on the take's clock; flags only from a recording */
+export type TakeNote = { label: string; at: number; flags?: StrikeFlag[] };
+export type QuantizeResult = ReturnType<typeof import('../features/listen/transcribe-quantize.js').quantize>;
+/** Transcribe's state (js/features/listen/listen-transcribe.js) */
+export type TranscribeTake = {
+  source: 'live' | 'recording'; recordingName: string;
+  bpm: number; beatsPerBar: number; click: boolean; metro: boolean; nextClick: number;
+  lag: number; shift: number; moves: number[]; history: TakeNote[][]; take: number; played: TakeNote[];
+  phase: 'setup' | 'countin' | 'recording' | 'done'; downbeat: number; notes: TakeNote[];
+  grid: 'auto' | number; result: QuantizeResult | null;
+  raf: number | null; shownBeat: number | null; taps: number[]; lit: Map<string, number>;
+};

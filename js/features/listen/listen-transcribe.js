@@ -28,7 +28,10 @@ const LOOKAHEAD_MS = 120; // sounds are scheduled this far ahead on the audio cl
 const PLAYBACK_MUTE_MS = 1800; // the playback's ring must not be heard as notes
 
 // phase: 'setup' | 'countin' | 'recording' | 'done'
+// source: 'live' (the mic, after a count-in) or 'recording' (js/features/listen/listen-recording.js)
+/** @type {import('../../types/app').TranscribeTake} */
 const tx = {
+  source: 'live', recordingName: '',
   bpm: 90, beatsPerBar: 4, click: true, metro: false, nextClick: 0,
   lag: 0, shift: 0, moves: [], history: [], take: 0, played: [], // ms the speakers trail the clock; beats every note was moved
   phase: 'setup', downbeat: 0, notes: [], grid: 'auto', result: null,
@@ -138,6 +141,7 @@ export async function startTranscribing() {
   if (!listening() || state.mode !== 'transcribe') return;
   stopPlayback();
   applyNoteChoice();
+  tx.source = 'live';
   const startAt = audioNow() + COUNT_IN_LEAD_MS;
   tx.downbeat = startAt + tx.beatsPerBar * beatMs();
   const ctx = getAudioCtx();
@@ -173,6 +177,26 @@ export function stopTranscribing() {
   renderMode();
   if (tx.notes.length) reply(`Transcribed ${tx.notes.length} note${tx.notes.length === 1 ? '' : 's'}. Check the grid (tap a note to select it, drag to move), then send it to the Studio.`);
 }
+
+// A recording's strikes, fitted to a tempo and beat 1 (ms from the recording's start)
+/** @param {{ strikes: import('../../types/app').Strike[], bpm: number, downbeat: number, name: string }} take */
+export function loadRecordingTake({ strikes, bpm, downbeat, name }) {
+  stopPlayback();
+  Object.assign(tx, {
+    source: 'recording', recordingName: name, bpm, downbeat, lag: 0, shift: 0, moves: [], history: [],
+    take: tx.take + 1, grid: 'auto', phase: 'done',
+    notes: strikes.map(s => ({ label: s.label, at: s.time * 1000, flags: s.flags })),
+  });
+  tx.played = tx.notes.slice();
+  clearStrip();
+  tx.notes.forEach(n => addStripNote(n.label, (n.at - downbeat) / beatMs()));
+  setLaneWidth(Math.ceil((tx.notes.at(-1).at - downbeat) / beatMs()) + 2);
+  requantize();
+  renderMode();
+  reply('Check the marked notes by ear, then send it to the Studio.');
+}
+
+export const recordingTake = () => state.mode === 'transcribe' && tx.phase === 'done' && tx.source === 'recording';
 
 export function setGrid(grid) {
   stopPlayback();
@@ -330,7 +354,7 @@ function renderStage() {
   }
   els.slot.textContent = slot;
   els.name.textContent = name;
-  els.notes.textContent = `${tx.bpm} BPM · ${tx.beatsPerBar}/4`;
+  els.notes.textContent = `${Math.round(tx.bpm)} BPM · ${tx.beatsPerBar}/4`;
   els.stage.classList.toggle('has-chord', !!name);
 }
 
@@ -341,6 +365,11 @@ function renderResult() {
   if (!r) return;
   els.txResult.querySelectorAll('.cl-tx-grid').forEach(b => b.classList.toggle('active', b.dataset.grid === String(tx.grid)));
   const bits = [`${r.measures} bar${r.measures === 1 ? '' : 's'} in ${GRID_NAMES[r.subdivision]}${tx.grid === 'auto' ? ', picked to fit your playing' : ''}.`];
+  const checks = stepChecks(r);
+  if (tx.source === 'recording') {
+    bits.unshift(`${tx.played.length} strikes at ${Math.round(tx.bpm)} BPM in ${tx.recordingName}.`);
+    if (checks.size) bits.push(`${checks.size} marked to check by ear.`);
+  }
   const tripletBeats = [...r.beatGrids.values()].filter(s => s === 3).length;
   if (tx.grid === 'auto' && tripletBeats && r.subdivision !== 3) bits.push(`${tripletBeats} beat${tripletBeats === 1 ? ' was' : 's were'} played as triplets.`);
   if (r.rounded) bits.push(`${r.rounded} note${r.rounded === 1 ? '' : 's'} moved to fit.`);
@@ -369,15 +398,34 @@ function renderResult() {
       cell.classList.toggle('has-note', labels.length > 0);
       labels.forEach((l) => {
         const n = document.createElement('span');
-        n.textContent = noteName(labelToNote(l) || '');
+        n.textContent = cellText(l);
         cell.appendChild(n);
       });
+      const check = checks.get(m * stepsPerBar + i);
+      if (check) {
+        cell.classList.add('to-check');
+        cell.title = `Check by ear: ${check}`;
+      }
       cells.appendChild(cell);
     }
     bar.append(num, cells);
     bars.push(bar);
   }
   els.txPhrase.replaceChildren(...bars);
+}
+
+const cellText = (/** @type {string} */ l) => (l === 'S' ? 'Slap' : noteName(labelToNote(l) || ''));
+
+// What to check by ear, by step: the detector's doubts about a recording's notes
+/** @param {NonNullable<typeof tx.result>} r @returns {Map<number, string>} */
+function stepChecks(r) {
+  const checks = new Map();
+  tx.notes.forEach((n, i) => {
+    const step = r.noteSteps[i];
+    const doubts = (n.flags ?? []).flatMap(f => (f.kind === 'weak' ? ['a quiet note'] : f.kind === 'also' ? [`could be ${cellText(f.label)}`] : []));
+    if (step != null && doubts.length) checks.set(step, [checks.get(step), ...doubts].filter(Boolean).join(', '));
+  });
+  return checks;
 }
 
 // --- Editing the t-grid (js/features/listen/listen-tgrid.js): changes are to the notes' times,
@@ -391,6 +439,13 @@ export const beatLength = () => beatMs();
 export function stepTime(step) {
   const r = /** @type {NonNullable<typeof tx.result>} */ (tx.result); // the t-grid is showing
   return placedDownbeat() + (step / r.subdivision + r.offset) * beatMs();
+}
+
+// The step playing at a time (ms, on the notes' clock)
+export function stepAtTime(ms) {
+  const r = tx.result;
+  if (!r) return -1;
+  return Math.floor(((ms - placedDownbeat()) / beatMs() - r.offset) * r.subdivision);
 }
 
 // change(notes) returns the new notes; each change can be undone
@@ -489,7 +544,7 @@ export async function sendTranscription() {
     version: 'v1.0',
     beats: tx.beatsPerBar,
     subdivision: r.subdivision,
-    bpm: tx.bpm,
+    bpm: Math.round(tx.bpm),
     steps: tx.beatsPerBar * r.subdivision,
     measures: r.measures,
     labels,
@@ -509,14 +564,16 @@ function renderTranscribe() {
   if (!open) return;
   const busy = transcribing();
   setVisible(els.txSetup, !busy);
+  setVisible(els.txOpen, !busy);
   els.txGo.classList.toggle('recording', busy);
   els.txGo.setAttribute('aria-pressed', String(busy));
   els.txGoLabel.textContent = busy ? 'Stop' : 'Start';
-  if (document.activeElement !== els.txBpm) els.txBpm.value = String(tx.bpm);
+  if (document.activeElement !== els.txBpm) els.txBpm.value = String(Math.round(tx.bpm));
   els.txBeats.value = String(tx.beatsPerBar);
   els.txClick.checked = tx.click;
   els.txMetro.checked = tx.metro;
-  els.bpm.textContent = String(tx.bpm);
+  els.bpm.textContent = String(Math.round(tx.bpm));
+  els.txAgain.textContent = recordingTake() ? 'Open another' : 'Start again';
   els.meter.textContent = `${tx.beatsPerBar}/4`;
   ensurePulseDots();
   setVisible(els.txResult, tx.phase === 'done' && !!tx.result);

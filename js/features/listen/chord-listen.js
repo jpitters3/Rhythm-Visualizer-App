@@ -8,8 +8,9 @@
 // come back here later and be listened to like the mic, to build its notation.
 import { clipsFeature, closeClip, openClip, seekClip, startRecord, stopRecord, toggleClipPlay, transcribeNotes } from './listen-clips.js';
 import { setMultiNote } from './listen-engine.js';
-import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, nudgeNotes, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setGrid, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing } from './listen-transcribe.js';
+import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, nudgeNotes, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setGrid, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake } from './listen-transcribe.js';
 import { tgridFeature, wireTgrid } from './listen-tgrid.js';
+import { openRecording, pauseRecording, pickRecording, recordingFeature, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
 import { onTakeAction, ownHandpan, setSoundsOn, soundsFeature, startTake } from './listen-sounds.js';
@@ -119,7 +120,13 @@ function wire() {
 
   // Transcribe
   els.txGo.addEventListener('click', () => (transcribing() ? stopTranscribing() : startTranscribing()));
-  els.txAgain.addEventListener('click', startTranscribing);
+  els.txAgain.addEventListener('click', () => (recordingTake() ? pickRecording() : startTranscribing()));
+  els.txOpen.addEventListener('click', pickRecording);
+  els.txFile.addEventListener('change', () => {
+    const file = els.txFile.files?.[0];
+    els.txFile.value = ''; // the same file can be opened again
+    if (file) openRecording(file);
+  });
   els.txSend.addEventListener('click', sendTranscription);
   els.txBpm.addEventListener('change', () => setTempo(Number(els.txBpm.value)));
   els.txSetup.querySelectorAll('[data-bpm]').forEach(b => b.addEventListener('click', () => setTempo(Number(els.txBpm.value) + Number(b.dataset.bpm))));
@@ -127,10 +134,11 @@ function wire() {
   els.txBeats.addEventListener('change', () => setBeatsPerBar(els.txBeats.value));
   els.txClick.addEventListener('change', () => setCountInClick(els.txClick.checked));
   els.txMetro.addEventListener('change', () => setMetronome(els.txMetro.checked));
-  els.txPlay.addEventListener('click', togglePlayback);
+  els.txPlay.addEventListener('click', () => { pauseRecording(); togglePlayback(); });
   els.txResult.querySelectorAll('[data-grid]').forEach(b => b.addEventListener('click', () => setGrid(b.dataset.grid)));
   els.txResult.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click', () => nudgeNotes(Number(b.dataset.shift))));
   wireTgrid();
+  wireRecording(); // after the t-grid: it reads the selection the t-grid just set
 
   els.teachBtn.addEventListener('click', () => {
     if (teaching()) { stopTeach(); return; }
@@ -233,7 +241,7 @@ function onEnter() {
 export function initChordListen() {
   els.view = document.getElementById('view-listen');
   if (!els.view) return;
-  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature);
+  features.push(voiceFeature, teachFeature, soundsFeature, clipsFeature, transcribeFeature, tgridFeature, recordingFeature);
   loadTranscribeSettings();
   cardActions.play = playChord;
   cardActions.edit = (i) => {

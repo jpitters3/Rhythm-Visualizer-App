@@ -1243,6 +1243,9 @@ body.dark .cl-clip-play { color: #1a1a1a; }
 
 .cl-tx-controls {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   justify-content: center;
   width: 100%;
 }
@@ -1476,6 +1479,13 @@ body.dark .cl-tx-cell.has-note { color: #1a1a1a; }
 }
 
 .cl-tx-cell.has-note { cursor: grab; }
+
+/* A recording's player, linked to the t-grid (js/features/listen/listen-recording.js) */
+.cl-tx-media[hidden] { display: none; }
+.cl-tx-player { display: block; width: 100%; height: 40px; margin: 4px 0 10px; }
+
+/* A recording's note the detector wasn't sure of (js/features/listen/listen-recording.js) */
+.cl-tx-cell.to-check { box-shadow: inset 0 0 0 2px #e8833a; }
 
 .cl-tx-cell.selected {
   outline: 3px solid var(--cl-on);

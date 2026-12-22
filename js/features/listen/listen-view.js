@@ -316,6 +316,8 @@ export function build() {
               <span class="cl-rec-dot" aria-hidden="true"></span>
               <span class="cl-tx-go-label">Start</span>
             </button>
+            <button type="button" class="cl-btn cl-tx-open" title="A take you recorded on your handpan: its notes, tempo and beat 1 are found for you">Open a recording</button>
+            <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
           </div>
           <div class="cl-saved" hidden>
             <span class="cl-saved-text"></span>
@@ -403,6 +405,7 @@ export function build() {
               </div>
               </div>
               <p class="cl-tx-summary"></p>
+              <div class="cl-tx-media" hidden></div>
               <div class="cl-tx-phrase"></div>
               <div class="cl-tx-edit" role="toolbar" aria-label="Edit the notes">
                 <span class="cl-tx-sel"></span>
@@ -419,7 +422,7 @@ export function build() {
                 <button type="button" class="cl-btn cl-primary cl-tx-send">Send to Studio</button>
               </div>
             </div>
-            <p class="cl-tx-empty">Press Start, wait for the count-in, and play. Notes appear here as you play them.</p>
+            <p class="cl-tx-empty">Press Start, wait for the count-in, and play. Notes appear here as you play them. Or open a recording of your playing.</p>
           </div>
           <div class="cl-block cl-progression-wrap">
             <div class="cl-label">Progression</div>
@@ -468,6 +471,7 @@ export function build() {
     txBlock: q('.cl-tx-block'), txCount: q('.cl-tx-count'), txStrip: q('.cl-tx-strip'), txLane: q('.cl-tx-lane'),
     txHead: q('.cl-tx-head'), txResult: q('.cl-tx-result'), txSummary: q('.cl-tx-summary'), txPhrase: q('.cl-tx-phrase'),
     txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txShiftText: q('.cl-tx-shift-text'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
+    txOpen: q('.cl-tx-open'), txFile: q('.cl-tx-file'), txMedia: q('.cl-tx-media'),
   });
   els.bigDiagram = diagram([], 'cl-big');
   q('.cl-big-wrap').prepend(els.bigDiagram);

@@ -269,6 +269,9 @@ function render() {
   els.txEdit.querySelectorAll('[data-ed]').forEach((b) => { b.disabled = disabled[b.dataset.ed]; });
 }
 
+/** The earliest selected step, or null */
+export const firstSelectedStep = () => (sel.size ? Math.min(...sel) : null);
+
 export function wireTgrid() {
   els.txPhrase.addEventListener('pointerdown', onDown);
   els.txPhrase.addEventListener('pointermove', onMove);
