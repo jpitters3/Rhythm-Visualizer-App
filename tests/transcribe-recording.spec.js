@@ -1,6 +1,7 @@
 // @ts-check
 // Transcribe → Open recording (js/features/listen/listen-recording.js): a real D Kurd take
 // (tests/fixtures/audio/dkurd-groove.*) onto the t-grid, linked to its player, then to the Studio.
+const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
@@ -51,6 +52,22 @@ test('a recording lands on the t-grid bar by bar, slaps included; the mic stays 
   await expect(page.locator('.cl-tx-cell.is-ding').first()).toHaveText('D');
   await expect(page.locator('.cl-stage')).toBeHidden(); // no chord stage here
   await expect(page.locator('.cl-view')).not.toHaveAttribute('data-mode', 'capture'); // the mic never opened
+});
+
+test('a quiet recording (an iPhone in call mode, 30 dB down) is brought up and transcribed the same', async ({ page }, testInfo) => {
+  const wav = fs.readFileSync(`${FIXTURE}.wav`);
+  const data = wav.indexOf('data') + 8;
+  for (let i = data; i + 1 < wav.length; i += 2) wav.writeInt16LE(Math.round(wav.readInt16LE(i) * 10 ** (-30 / 20)), i);
+  const quiet = testInfo.outputPath('dkurd-groove-quiet.wav');
+  fs.writeFileSync(quiet, wav);
+
+  await gotoStudio(page);
+  await loginAsTestUser(page, admin);
+  await page.goto('/#listen', { waitUntil: 'networkidle' });
+  await page.locator('[data-m="transcribe"]').click();
+  await page.locator('.cl-tx-file').setInputFiles(quiet);
+  await expect(bars(page)).toHaveCount(8, { timeout: 20000 });
+  expect(await barTexts(page)).toEqual(key.bars.map(b => b.replace(/-/g, '–')));
 });
 
 test('one player, linked to the t-grid both ways', async ({ page }) => {

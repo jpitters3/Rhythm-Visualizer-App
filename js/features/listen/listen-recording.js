@@ -18,6 +18,8 @@ const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
 const PLAYHEAD_LEAD_MS = 60; // …and light a cell this much before its strike, so that start shows that cell
 const LATE_S = 0.03; // a handpan note this late still plays
+const TARGET_PEAK = 0.78; // the level the detector was tuned at (tests/fixtures/audio/dkurd-groove)
+const MAX_GAIN_DB = 40; // an iPhone in call mode records ~20–30 dB under that
 
 /** @type {HTMLMediaElement | null} */
 let media = null;
@@ -25,7 +27,7 @@ let mediaUrl = '';
 let raf = 0;
 let busy = false;
 // The open recording, kept to fit again (options) or detect again (spacing)
-/** @type {{ file: File, samples: Float32Array, notes: import('../../types/app').PanNote[], strikes: import('../../types/app').Strike[] } | null} */
+/** @type {{ file: File, samples: Float32Array, gainDb: number, notes: import('../../types/app').PanNote[], strikes: import('../../types/app').Strike[] } | null} */
 let open = null;
 /** @type {{ grid: 'auto' | number, bpm: number, gapMs: number }} */
 const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
@@ -51,7 +53,7 @@ export async function openRecording(file) {
   reply(`Listening to ${file.name}…`);
   try {
     const samples = await decodeMono(file);
-    open = { file, samples, notes, strikes: [] };
+    open = { file, samples, gainDb: levelGain(samples), notes, strikes: [] };
     sessionId = null;
     attachMedia(file);
     await detect();
@@ -86,7 +88,7 @@ export async function openSavedRecording(file, saved, id) {
   stopPlayback();
   try {
     const samples = await decodeMono(file);
-    open = { file, samples, notes, strikes: saved.strikes };
+    open = { file, samples, gainDb: levelGain(samples), notes, strikes: saved.strikes };
     sessionId = id;
     Object.assign(options, saved.options);
     els.txOptGap.value = String(options.gapMs);
@@ -107,7 +109,7 @@ export async function openSavedRecording(file, saved, id) {
 async function detect() {
   if (!open) return;
   // A copy goes to the worker: the original stays for detecting again
-  open.strikes = await detectInWorker(open.samples.slice(), open.notes, options.gapMs);
+  open.strikes = await detectInWorker(open.samples.slice(), open.notes, options.gapMs, open.gainDb);
   if (!open.strikes.length) throw new Error('No notes found in this recording.');
   const { bpm, downbeat } = fit();
   loadRecordingTake({ strikes: open.strikes, bpm, downbeat, name: open.file.name, typed: options.bpm > 0 });
@@ -156,8 +158,16 @@ async function decodeMono(file) {
   return mono;
 }
 
-/** @param {Float32Array} samples @param {import('../../types/app').PanNote[]} notes @param {number} minMs @returns {Promise<import('../../types/app').Strike[]>} */
-function detectInWorker(samples, notes, minMs) {
+// A quiet recording is brought up to the detector's level, whose strike threshold is absolute
+/** @param {Float32Array} samples */
+function levelGain(samples) {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  return peak > 0 ? Math.min(MAX_GAIN_DB, Math.max(0, 20 * Math.log10(TARGET_PEAK / peak))) : 0;
+}
+
+/** @param {Float32Array} samples @param {import('../../types/app').PanNote[]} notes @param {number} minMs @param {number} gainDb @returns {Promise<import('../../types/app').Strike[]>} */
+function detectInWorker(samples, notes, minMs, gainDb) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('../../audio/strike-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {
@@ -166,7 +176,7 @@ function detectInWorker(samples, notes, minMs) {
       else resolve(e.data.strikes);
     };
     worker.onerror = (e) => { worker.terminate(); reject(new Error(e.message)); };
-    worker.postMessage({ samples, notes, minMs }, [samples.buffer]);
+    worker.postMessage({ samples, notes, minMs, gainDb }, [samples.buffer]);
   });
 }
 
