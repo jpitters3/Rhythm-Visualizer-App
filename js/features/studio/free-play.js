@@ -6,10 +6,10 @@ import { clearSelection } from '../../engine/notegrid.js';
 
 function setMode(on) {
   if (on === freePlay) return;
-  setFreePlay(on);
   if (on) clearSelection(gridA); // no caret, so nothing gets written
   document.body.classList.toggle('free-play', on);
   document.querySelectorAll('[data-free-play]').forEach(b => b.setAttribute('aria-pressed', String(on)));
+  setFreePlay(on); // last: subscribers (panel-resize) read the body class
 }
 
 export function initFreePlay() {
