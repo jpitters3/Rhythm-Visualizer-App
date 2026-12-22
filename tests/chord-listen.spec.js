@@ -88,6 +88,7 @@ async function installSpeechStandIn(page) {
 async function openListen(page) {
   // networkidle: the saved scale has arrived (it redraws the pan)
   await page.goto('/#listen', { waitUntil: 'networkidle' });
+  await page.locator('[data-m="capture"]').click(); // Listen opens on Transcribe
   await expect(page.locator('.cl-mic')).toBeVisible({ timeout: 15000 });
 }
 
@@ -680,7 +681,10 @@ test.describe('admin-only until it ships', () => {
     await page.goto('/#studio');
     await expect(listenBtn(page)).not.toHaveAttribute('style', /display:\s*none/, { timeout: 15000 });
     await page.goto('/#listen');
-    await expect(page.locator('.cl-mic')).toBeVisible({ timeout: 15000 });
+    // Transcribe is the first tab and opens by default
+    await expect(page.locator('.cl-mode').first()).toHaveAttribute('data-m', 'transcribe');
+    await expect(page.locator('[data-m="transcribe"]')).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+    await expect(page.locator('.cl-tx-block')).toBeVisible();
     await expect(page.locator('.cl-gate')).toHaveCount(0);
   });
 });

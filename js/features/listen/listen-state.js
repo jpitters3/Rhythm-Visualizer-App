@@ -13,7 +13,7 @@
 /** @typedef {{ kind: 'teach', label: string | null, freqs: number[] }} TeachTask */
 /** @typedef {{ kind: 'sounds', take: any }} SoundsTask */
 /** @type {{ input: string, mode: string, task: TeachTask | SoundsTask | null }} */
-export const state = { input: 'off', mode: 'capture', task: null };
+export const state = { input: 'off', mode: 'transcribe', task: null }; // Listen opens on Transcribe
 
 // What's been played and heard, shared by every part of Listen
 /** @type {{ current: string[], captured: { labels: string[], chord: any }[], editingIndex: number | null,

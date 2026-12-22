@@ -265,6 +265,7 @@ function onEnter() {
   if (pendingClip) {
     const row = pendingClip;
     pendingClip = null;
+    closeTranscribe(); // a clip from the Library is for chords: Capture
     setTimeout(() => openClip(row), 0);
   }
   sessionScale ??= getSelectedScaleName();

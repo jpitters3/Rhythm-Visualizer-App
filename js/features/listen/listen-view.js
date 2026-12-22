@@ -263,9 +263,9 @@ export function build() {
           </label>
         </div>
         <div class="cl-modes" role="group" aria-label="Mode">
-          <button type="button" class="cl-mode" data-m="capture" aria-pressed="true">Capture</button>
+          <button type="button" class="cl-mode" data-m="transcribe" aria-pressed="true">Transcribe</button>
+          <button type="button" class="cl-mode" data-m="capture" aria-pressed="false">Capture</button>
           <button type="button" class="cl-mode" data-m="live" aria-pressed="false">Live</button>
-          <button type="button" class="cl-mode" data-m="transcribe" aria-pressed="false">Transcribe</button>
           <span class="cl-mode" data-m="record">Record</span>
         </div>
       </header>
