@@ -83,7 +83,8 @@ function resolveSampleKey(label) {
 // Build note → filename map from all .wav files in the audio folder.
 // Strips any scale-name suffix so "As3-laSirena.wav" maps to the key "As3",
 // the same as a plain "As3.wav" would. New files are picked up automatically.
-const _audioFilePaths = Object.keys(import.meta.glob('../public/assets/audio/*.wav'));
+const _audioFilePaths = Object.keys(import.meta.glob('../../public/assets/audio/*.wav'));
+if (!_audioFilePaths.length) console.error('[Audio] No samples matched: check the glob path above'); // went silent once, after a file move
 const NOTE_FILE_MAP = {};
 for (const path of _audioFilePaths) {
   const filename = path.split('/').pop();
