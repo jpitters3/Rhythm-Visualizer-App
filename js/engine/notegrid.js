@@ -480,18 +480,8 @@ function snapshotBeat(i, ctx = activeGrid) {
   if (checkCellIsMultiMode(label)) {
     label = [...label];
   }
-  return { label };
-}
-
-function applyBeat(i, beat, ctx = activeGrid) {
-  // Adjust if your state storage differs:
-  let val = beat.label || '';
-  // Deep copy on paste/apply so multiple pastes don't share references
-  if (checkCellIsMultiMode(val)) {
-    val = [...val];
-  }
-
-  setInnerLabel(i, val, ctx); // internal call
+  // The effective hand, so a paste keeps it wherever it lands.
+  return { label, hand: getEffectiveHand(i, ctx) };
 }
 
 export function setBeatToGhost(i, ctx = activeGrid) {
@@ -529,7 +519,7 @@ export function pasteSelection(ctx = activeGrid) {
     if (idx > max) break;
 
     // Direct Model Update (like assignChordToSelectedCell)
-    // beatClipboard.steps[k] is { label: ... } from snapshotBeat
+    // beatClipboard.steps[k] is { label, hand } from snapshotBeat
     let val = beatClipboard.steps[k].label;
 
     // DEEP COPY to prevent shared references
@@ -538,6 +528,11 @@ export function pasteSelection(ctx = activeGrid) {
     }
 
     ctx.innerLabels[idx] = val;
+
+    // Store the hand as manual only where it differs from the natural alternation.
+    ctx.innerHands[idx] = null;
+    const hand = beatClipboard.steps[k].hand;
+    if (hand && hand !== getEffectiveHand(idx, ctx)) ctx.innerHands[idx] = hand;
   }
 
   // Full Render to apply classes (multi-mode vs single)

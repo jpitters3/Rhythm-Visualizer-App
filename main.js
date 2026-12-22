@@ -91,7 +91,7 @@ import './js/features/studio/free-record.js';
 // a plain import of the source file path (e.g. '/js/engine/grid-context.js') would
 // 404 once everything is bundled into hashed /assets/*.js chunks.
 export { gridA, gridB } from './js/engine/grid-context.js';
-export { renderAllMeasures } from './js/engine/notegrid.js';
+export { renderAllMeasures, copySelection, pasteSelection } from './js/engine/notegrid.js';
 export { duplicateSelection } from './js/features/studio/measure-actions.js';
 export { setRange } from './js/engine/range-selection.js';
 export { HistoryManager } from './js/engine/history.js';
