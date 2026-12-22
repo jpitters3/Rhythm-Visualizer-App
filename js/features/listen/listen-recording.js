@@ -13,6 +13,7 @@ import { editing, loadRecordingTake, playStep, recordingTake, restoreTake, setGr
 import { handpanSound, lightPan } from './listen-pan.js';
 import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
+import { isIOS } from '../../audio/ios-audio.js';
 
 const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
@@ -27,7 +28,7 @@ let mediaUrl = '';
 let raf = 0;
 let busy = false;
 // The open recording, kept to fit again (options) or detect again (spacing)
-/** @type {{ file: File, samples: Float32Array, gainDb: number, notes: import('../../types/app').PanNote[], strikes: import('../../types/app').Strike[] } | null} */
+/** @type {import('../../types/app').OpenRecording | null} */
 let open = null;
 /** @type {{ grid: 'auto' | number, bpm: number, gapMs: number }} */
 const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
@@ -53,10 +54,12 @@ export async function openRecording(file) {
   reply(`Listening to ${file.name}…`);
   try {
     const samples = await decodeMono(file);
-    open = { file, samples, gainDb: levelGain(samples), notes, strikes: [] };
+    const rec = { file, samples, gainDb: levelGain(samples), notes, strikes: /** @type {import('../../types/app').Strike[]} */ ([]) };
+    rec.strikes = await detect(rec); // a file with no notes leaves the open recording as it was
+    open = rec;
     sessionId = null;
     attachMedia(file);
-    await detect();
+    loadTake();
   } catch (err) {
     reply(err instanceof Error && err.message.startsWith('No notes') ? err.message : 'This file couldn’t be read. Try a WAV or MP3.', { tone: 'warn' });
   } finally {
@@ -105,12 +108,18 @@ export async function openSavedRecording(file, saved, id) {
   }
 }
 
-// Strikes from the open recording, then onto the t-grid
-async function detect() {
-  if (!open) return;
+// A recording's strikes; none is an error, so the open recording is never left without any
+/** @param {import('../../types/app').OpenRecording} rec */
+async function detect(rec) {
   // A copy goes to the worker: the original stays for detecting again
-  open.strikes = await detectInWorker(open.samples.slice(), open.notes, options.gapMs, open.gainDb);
-  if (!open.strikes.length) throw new Error('No notes found in this recording.');
+  const strikes = await detectInWorker(rec.samples.slice(), rec.notes, options.gapMs, rec.gainDb);
+  if (!strikes.length) throw new Error('No notes found in this recording.');
+  return strikes;
+}
+
+// The open recording's strikes onto the t-grid
+function loadTake() {
+  if (!open) return;
   const { bpm, downbeat } = fit();
   loadRecordingTake({ strikes: open.strikes, bpm, downbeat, name: open.file.name, typed: options.bpm > 0 });
   if (options.grid !== 'auto') setGrid(options.grid);
@@ -125,7 +134,7 @@ function fit() {
 /** @param {string} value */
 export function setGridOption(value) {
   options.grid = value === 'auto' ? 'auto' : Number(value);
-  if (!recordingTake()) { setGrid(options.grid); return; }
+  if (!recordingTake() || !open?.strikes.length) { setGrid(options.grid); return; }
   setTakeTiming({ ...fit(), typed: options.bpm > 0 });
   setGrid(options.grid);
 }
@@ -134,7 +143,7 @@ export function setGridOption(value) {
 export function setRecordingTempo(value) {
   const bpm = Number(value);
   options.bpm = bpm >= 40 && bpm <= 220 ? bpm : 0;
-  if (recordingTake()) setTakeTiming({ ...fit(), typed: options.bpm > 0 });
+  if (recordingTake() && open?.strikes.length) setTakeTiming({ ...fit(), typed: options.bpm > 0 });
 }
 
 /** @param {string} value */
@@ -142,7 +151,7 @@ export async function setRecordingSpacing(value) {
   options.gapMs = Number(value) || DEFAULT_GAP_MS;
   if (!open || busy) return;
   busy = true;
-  try { await detect(); } catch (err) { reply(err instanceof Error ? err.message : String(err), { tone: 'warn' }); } finally { busy = false; }
+  try { open.strikes = await detect(open); loadTake(); } catch (err) { reply(err instanceof Error ? err.message : String(err), { tone: 'warn' }); } finally { busy = false; }
 }
 
 // Mono at the detector's rate: decoding into a 24 kHz context resamples it
@@ -158,9 +167,11 @@ async function decodeMono(file) {
   return mono;
 }
 
-// A quiet recording is brought up to the detector's level, whose strike threshold is absolute
+// An iPhone's quiet recording is brought up to the detector's level, whose strike
+// threshold is absolute. Other devices record at a level that already works: left as is.
 /** @param {Float32Array} samples */
 function levelGain(samples) {
+  if (!isIOS()) return 0;
   let peak = 0;
   for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
   return peak > 0 ? Math.min(MAX_GAIN_DB, Math.max(0, 20 * Math.log10(TARGET_PEAK / peak))) : 0;

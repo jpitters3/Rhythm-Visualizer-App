@@ -214,6 +214,8 @@ export type TranscribeTake = {
   grid: 'auto' | number; result: QuantizeResult | null;
   raf: number | null; shownBeat: number | null; taps: number[]; lit: Map<string, number>;
 };
+/** Transcribe's open recording (js/features/listen/listen-recording.js) */
+export type OpenRecording = { file: File; samples: Float32Array; gainDb: number; notes: PanNote[]; strikes: Strike[] };
 /** A recording's take as a session keeps it */
 export type TakeSnapshot = Pick<TranscribeTake, 'bpm' | 'downbeat' | 'typedBpm' | 'beatsPerBar' | 'shift' | 'moves' | 'grid' | 'notes' | 'played'>;
 /** A saved Transcribe session (clips.transcription): the recording's options, strikes and take */

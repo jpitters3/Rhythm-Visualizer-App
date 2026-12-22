@@ -22,7 +22,7 @@ function setSessionType(type) {
   }
 }
 
-const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent)
+export const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS
 
 // A quarter-second of 8-bit silence as a WAV blob URL.

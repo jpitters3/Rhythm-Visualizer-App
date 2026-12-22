@@ -55,6 +55,7 @@ test('a recording lands on the t-grid bar by bar, slaps included; the mic stays 
 });
 
 test('a quiet recording (an iPhone in call mode, 30 dB down) is brought up and transcribed the same', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'Mobile Safari', 'only iPhones are brought up; other devices are left as they were');
   const wav = fs.readFileSync(`${FIXTURE}.wav`);
   const data = wav.indexOf('data') + 8;
   for (let i = data; i + 1 < wav.length; i += 2) wav.writeInt16LE(Math.round(wav.readInt16LE(i) * 10 ** (-30 / 20)), i);
@@ -68,6 +69,28 @@ test('a quiet recording (an iPhone in call mode, 30 dB down) is brought up and t
   await page.locator('.cl-tx-file').setInputFiles(quiet);
   await expect(bars(page)).toHaveCount(8, { timeout: 20000 });
   expect(await barTexts(page)).toEqual(key.bars.map(b => b.replace(/-/g, '–')));
+});
+
+test('a recording with no notes leaves the open one as it was, and its options still work', async ({ page }, testInfo) => {
+  const wav = fs.readFileSync(`${FIXTURE}.wav`);
+  wav.fill(0, wav.indexOf('data') + 8);
+  const silent = testInfo.outputPath('silent.wav');
+  fs.writeFileSync(silent, wav);
+  /** @type {string[]} */
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+
+  await openRecording(page);
+  await page.locator('.cl-tx-file').setInputFiles(silent);
+  await expect(page.locator('.cl-voice-reply')).toHaveText('No notes found in this recording.', { timeout: 20000 });
+  expect(await barTexts(page)).toEqual(key.bars.map(b => b.replace(/-/g, '–')));
+  await expect(page.locator('.cl-tx-file-name')).toHaveText('dkurd-groove.wav');
+
+  // Record audio sets the tempo like this when a take ends; it once refitted the empty file and threw
+  await page.locator('.cl-tx-opt-bpm').fill('100');
+  await page.locator('.cl-tx-opt-bpm').dispatchEvent('change');
+  await expect(page.locator('.cl-tx-title')).toContainText('100 BPM');
+  expect(errors.filter(e => !e.includes('access control checks'))).toEqual([]); // WebKit's cancelled sample loads aren't errors
 });
 
 test('one player, linked to the t-grid both ways', async ({ page }) => {
