@@ -355,6 +355,7 @@ export function build() {
           <div class="cl-block cl-tx-block">
             <div class="cl-tx-top">
               <button type="button" class="cl-btn cl-primary cl-tx-open">Open recording</button>
+              <button type="button" class="cl-btn cl-tx-open-video" hidden title="Open a video: its notes go onto the grid, which follows the video as it plays">Open video</button>
               <button type="button" class="cl-btn cl-tx-sessions-btn" aria-expanded="false">Open session</button>
               <input type="file" class="cl-tx-file" accept="audio/*,video/*" hidden>
               <div class="cl-tx-grids cl-tx-takes" role="group" aria-label="Record a take">
@@ -420,25 +421,7 @@ export function build() {
                 <span class="cl-tx-pl-dur">0:00</span>
               </div>
             </div>
-            <div class="cl-tx-options" hidden>
-              <label class="cl-tx-opt">Grid
-                <select class="cl-tx-opt-grid">
-                  <option value="auto">Auto</option><option value="1">Quarters</option><option value="2">8ths</option>
-                  <option value="3">Triplets</option><option value="4">16ths</option>
-                </select>
-              </label>
-              <label class="cl-tx-opt cl-tx-opt-rec">Tempo (BPM)
-                <input type="number" class="cl-tx-opt-bpm" min="40" max="220" step="0.05" placeholder="Auto">
-              </label>
-              <label class="cl-tx-opt">First strike
-                <select class="cl-tx-opt-first"></select>
-              </label>
-              <label class="cl-tx-opt cl-tx-opt-rec">Min. spacing
-                <select class="cl-tx-opt-gap">
-                  <option value="150">150 ms</option><option value="95" selected>95 ms</option><option value="70">70 ms</option>
-                </select>
-              </label>
-            </div>
+            <span class="cl-tx-media-home" hidden></span>
             <div class="cl-tx-strip"><div class="cl-tx-lane"><span class="cl-tx-head" aria-hidden="true"></span></div></div>
             <div class="cl-tx-result" hidden>
               <div class="cl-tx-headline">
@@ -448,6 +431,7 @@ export function build() {
                 </div>
                 <div class="cl-tx-view">
                   <button type="button" class="cl-btn cl-tx-edit-toggle" aria-pressed="false" title="Select, move, copy and delete notes">Edit</button>
+                  <button type="button" class="cl-btn cl-tx-toggle cl-tx-follow" aria-pressed="true" title="Follow playback: scroll the grid with the music"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"></path><path d="M18 5v14M15 16l3 3 3-3"></path></svg>Follow</button>
                   <div class="cl-tx-grids" role="group" aria-label="Cell shape">
                     <button type="button" class="cl-tx-grid" data-shape="rect" title="Rounded rectangles" aria-label="Rounded rectangles">▢</button>
                     <button type="button" class="cl-tx-grid" data-shape="round" title="Circles" aria-label="Circles">●</button>
@@ -456,7 +440,30 @@ export function build() {
                     <button type="button" class="cl-tx-grid" data-labels="Numbers" title="Ding and note numbers">123</button>
                     <button type="button" class="cl-tx-grid" data-labels="Pitches" title="Note names">C D</button>
                   </div>
+                  <button type="button" class="cl-btn cl-tx-toggle cl-tx-opts-btn" aria-expanded="false" aria-controls="clTxOptions" title="What was detected: grid, tempo, beat 1, spacing">Settings</button>
                 </div>
+              </div>
+              <div class="cl-tx-options" id="clTxOptions" hidden>
+                <label class="cl-tx-opt">Grid
+                  <select class="cl-tx-opt-grid">
+                    <option value="auto">Auto</option><option value="1">Quarters</option><option value="2">8ths</option>
+                    <option value="3">Triplets</option><option value="4">16ths</option>
+                  </select>
+                </label>
+                <label class="cl-tx-opt cl-tx-opt-rec">Tempo (BPM)
+                  <input type="number" class="cl-tx-opt-bpm" min="40" max="220" step="0.05" placeholder="Auto">
+                </label>
+                <label class="cl-tx-opt">First strike
+                  <select class="cl-tx-opt-first"></select>
+                </label>
+                <label class="cl-tx-opt cl-tx-opt-sync" hidden title="Strikes a little off the picture? Move the grid later (+) or earlier (−)">Sync (ms)
+                  <input type="number" class="cl-tx-opt-sync-input" min="-1000" max="1000" step="10" value="0">
+                </label>
+                <label class="cl-tx-opt cl-tx-opt-rec">Min. spacing
+                  <select class="cl-tx-opt-gap">
+                    <option value="150">150 ms</option><option value="95" selected>95 ms</option><option value="70">70 ms</option>
+                  </select>
+                </label>
               </div>
               <div class="cl-tx-phrase"></div>
               <p class="cl-tx-legend"></p>
@@ -476,7 +483,7 @@ export function build() {
                 <button type="button" class="cl-btn cl-primary cl-tx-send">Send to Studio</button>
               </div>
             </div>
-            <p class="cl-tx-empty">Open a recording of your playing, or record one now: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device until you save it as a session.</p>
+            <p class="cl-tx-empty">Open a recording or a video of your playing, or record one now: its notes, tempo and beat 1 are found for you, ready to check by ear and send to the Studio. The audio stays on this device until you save it as a session.</p>
           </div>
           <div class="cl-block cl-progression-wrap">
             <div class="cl-label">Progression</div>
@@ -496,10 +503,23 @@ export function build() {
           </div>
         </section>
         <section class="cl-tx-pan">
-          <div class="cl-tx-grids cl-tx-sound" role="group" aria-label="Sound">
-            <button type="button" class="cl-tx-grid" data-sound="recording" title="Hear the recording">Recording</button>
-            <button type="button" class="cl-tx-grid" data-sound="handpan" title="Hear the notes on this handpan">Handpan</button>
+          <div class="cl-tx-pan-bar">
+            <div class="cl-tx-switch cl-tx-show-wrap" hidden>
+              <span class="cl-tx-key">Show</span>
+              <div class="cl-tx-grids cl-tx-show" role="group" aria-label="Show">
+                <button type="button" class="cl-tx-grid" data-show="video" title="Show the video">Video</button>
+                <button type="button" class="cl-tx-grid" data-show="handpan" title="Show the handpan">Handpan</button>
+              </div>
+            </div>
+            <div class="cl-tx-switch cl-tx-sound">
+              <span class="cl-tx-key">Hear</span>
+              <div class="cl-tx-grids" role="group" aria-label="Sound">
+                <button type="button" class="cl-tx-grid" data-sound="recording" title="Hear the recording">Recording</button>
+                <button type="button" class="cl-tx-grid" data-sound="handpan" title="Hear the notes on this handpan">Handpan</button>
+              </div>
+            </div>
           </div>
+          <div class="cl-tx-media-slot"></div>
           <div class="cl-tx-pan-host"></div>
         </section>
       </div>
@@ -535,6 +555,8 @@ export function build() {
     txLiveStatus: q('.cl-tx-live-status'),
     txView: q('.cl-tx-view'), txEditToggle: q('.cl-tx-edit-toggle'),
     txOptions: q('.cl-tx-options'), txOptGrid: q('.cl-tx-opt-grid'), txOptBpm: q('.cl-tx-opt-bpm'), txOptFirst: q('.cl-tx-opt-first'), txOptGap: q('.cl-tx-opt-gap'),
+    txOptSync: q('.cl-tx-opt-sync-input'), txOptSyncField: q('.cl-tx-opt-sync'), txPlayer: q('.cl-tx-player'), txOpenVideo: q('.cl-tx-open-video'), txFollow: q('.cl-tx-follow'),
+    txOptsBtn: q('.cl-tx-opts-btn'), txShowWrap: q('.cl-tx-show-wrap'), txShowBtns: [...els.view.querySelectorAll('[data-show]')], txMediaSlot: q('.cl-tx-media-slot'),
     txEmpty: q('.cl-tx-empty'), txSend: q('.cl-tx-send'), txAgain: q('.cl-tx-again'), txPlay: q('.cl-tx-play'), txEdit: q('.cl-tx-edit'), txSel: q('.cl-tx-sel'),
     txPlPlay: q('.cl-tx-pl-play'), txPlTime: q('.cl-tx-pl-time'), txPlSeek: q('.cl-tx-pl-seek'), txPlDur: q('.cl-tx-pl-dur'),
     txOpen: q('.cl-tx-open'), txDownload: q('.cl-tx-download'), txTake: q('.cl-tx-take'), txTakeNote: q('.cl-tx-take-note'),

@@ -2,6 +2,7 @@
 // note heard after it is kept at its exact time and shown on a live strip. On
 // stop, js/features/listen/transcribe-quantize.js places the notes on a grid (triplets
 // included), ready to send to the Studio as a phrase.
+import { followStep } from './listen-follow.js';
 import { stopRecord } from './listen-clips.js';
 import { setMultiNote, setNoteChoice } from './listen-engine.js';
 import { labelToNote, noteName, panNotes } from './listen-notes.js';
@@ -672,6 +673,7 @@ function playTick() {
     play.shown = current;
     const cells = els.txPhrase.querySelectorAll('.cl-tx-cell');
     cells.forEach((c, i) => c.classList.toggle('playing', i === current));
+    followStep(current);
     stepLabels(r.steps[current]).forEach(l => tx.lit.set(l, performance.now()));
     lightPan(stepLabels(r.steps[current]));
     renderStage();
@@ -710,6 +712,17 @@ export async function sendTranscription() {
   });
   const when = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   await saveAsNewPhrase(`Transcribed ${when}`);
+}
+
+// The detected settings (grid, tempo, beat 1, spacing): folded away until wanted
+const OPTIONS_KEY = 'gp_txSettings';
+let settingsOpen = false;
+try { settingsOpen = localStorage.getItem(OPTIONS_KEY) === 'open'; } catch { /* private mode */ }
+
+export function toggleSettings() {
+  settingsOpen = !settingsOpen;
+  try { localStorage.setItem(OPTIONS_KEY, settingsOpen ? 'open' : 'closed'); } catch { /* private mode */ }
+  renderMode();
 }
 
 // --- Plugged into the core ---
@@ -752,7 +765,9 @@ function renderTranscribe() {
   const result = tx.phase === 'done' && !!tx.result;
   setVisible(els.txResult, result);
   setVisible(els.txEdit, result && tx.editing);
-  setVisible(els.txOptions, result);
+  setVisible(els.txOptions, result && settingsOpen);
+  els.txOptsBtn.setAttribute('aria-expanded', String(settingsOpen));
+  els.txOptsBtn.classList.toggle('active', settingsOpen);
   els.txOptions.querySelectorAll('.cl-tx-opt-rec').forEach(o => setVisible(/** @type {HTMLElement} */ (o), recording));
   setVisible(els.txStrip, live && (busy || (tx.takeMode === 'live' && !result)));
   setVisible(els.txEmpty, !result && !busy && !tx.takeMode);

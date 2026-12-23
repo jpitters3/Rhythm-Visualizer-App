@@ -100,6 +100,7 @@ function scheduleClicks() {
 function render() {
   if (take && state.mode !== 'transcribe') cancelRecordAudio();
   els.txOpen.disabled = !!take;
+  els.txOpenVideo.disabled = !!take;
   if (take) takeButtons().forEach((b) => { b.disabled = true; });
   if (takeMode() !== 'audio' && !take) return;
   const secs = take ? Math.floor((performance.now() - take.started) / 1000) : 0;

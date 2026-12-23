@@ -7,6 +7,8 @@ const BUCKET = 'user-clips';
 
 // Safari records mp4/aac, Chrome and Firefox webm/ogg: keep the real type
 function extensionFor(type) {
+  if (type === 'video/mp4') return 'mp4';
+  if (type === 'video/quicktime') return 'mov';
   if (/mp4|aac|m4a/.test(type)) return 'm4a';
   if (/ogg/.test(type)) return 'ogg';
   if (/wav/.test(type)) return 'wav';

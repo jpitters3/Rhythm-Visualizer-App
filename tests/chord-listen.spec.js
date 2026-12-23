@@ -428,6 +428,7 @@ test.describe('Transcribe', () => {
 
     // The first strike a step later (every note moves), then back
     const first = page.locator('.cl-tx-opt-first');
+    await page.locator('.cl-tx-opts-btn').click(); // the settings start folded away
     await expect(first).toHaveValue('0');
     await first.selectOption('1');
     await expect(bar(0).nth(1)).toHaveText('D');

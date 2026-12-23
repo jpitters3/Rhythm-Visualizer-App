@@ -9,12 +9,13 @@
 import { setMetronomeSound } from '../../engine/noteplayer.js';
 import { clipsFeature, closeClip, openClip, seekClip, startRecord, stopRecord, toggleClipPlay, transcribeNotes } from './listen-clips.js';
 import { setMultiNote } from './listen-engine.js';
-import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, setTakeMode, takeMode, countInOn, metronomeOn } from './listen-transcribe.js';
+import { applyNoteChoice, closeTranscribe, loadTranscribeSettings, openTranscribe, sendTranscription, setBeatsPerBar, setCountInClick, setMetronome, setTempo, setTranscribeMulti, playingBack, toggleSettings, startTranscribing, stopTranscribing, tapTempo, togglePlayback, transcribeFeature, transcribing, recordingTake, setCellShape, setFirstStrike, setLabelStyle, toggleEditing, setTakeMode, takeMode, countInOn, metronomeOn } from './listen-transcribe.js';
 import { enterNote, tgridFeature, toggleEntryMic, wireTgrid } from './listen-tgrid.js';
 import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
 import { cancelRecordAudio, recordAudioFeature, recordingAudio, toggleRecordAudio } from './listen-record-audio.js';
 import { sessionsFeature, wireSessions } from './listen-sessions.js';
-import { openRecording, pauseRecording, pickRecording, recordingFeature, toggleRecordingPlayback, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
+import { wireFollow } from './listen-follow.js';
+import { openRecording, pauseRecording, pickRecording, recordingFeature, recordingPlaying, toggleRecordingPlayback, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
 import { onTakeAction, ownHandpan, setSoundsOn, soundsFeature, startTake } from './listen-sounds.js';
@@ -150,7 +151,8 @@ function wire() {
   }
   els.txMetroSound.addEventListener('change', () => setMetronomeSound(els.txMetroSound.value));
   els.txAgain.addEventListener('click', () => (recordingTake() ? pickRecording() : startTranscribing()));
-  els.txOpen.addEventListener('click', pickRecording);
+  els.txOpen.addEventListener('click', () => pickRecording('recording'));
+  els.txOpenVideo.addEventListener('click', () => pickRecording('video'));
   els.txFile.addEventListener('change', () => {
     const file = els.txFile.files?.[0];
     els.txFile.value = ''; // the same file can be opened again
@@ -164,6 +166,8 @@ function wire() {
   els.txClick.addEventListener('click', () => setCountInClick(!countInOn()));
   els.txMetro.addEventListener('click', () => setMetronome(!metronomeOn()));
   els.txPlay.addEventListener('click', () => { pauseRecording(); togglePlayback(); });
+  wireFollow(() => playingBack() || recordingPlaying());
+  els.txOptsBtn.addEventListener('click', toggleSettings);
   els.txEditToggle.addEventListener('click', toggleEditing);
   els.txView.querySelectorAll('[data-shape]').forEach(b => b.addEventListener('click', () => setCellShape(/** @type {HTMLElement} */ (b).dataset.shape || 'rect')));
   els.txView.querySelectorAll('[data-labels]').forEach(b => b.addEventListener('click', () => setLabelStyle(/** @type {HTMLElement} */ (b).dataset.labels || 'Numbers')));

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('./fixtures');
 const { createTestUser, deleteTestUser, loginAsTestUser, supabaseAdmin } = require('./utils/auth-helper');
-const { gotoStudio } = require('./helpers');
+const { SOURCE_MODULES_ONLY, appModuleUrl, gotoStudio } = require('./helpers');
 
 const FIXTURE = path.join(__dirname, 'fixtures/audio/dkurd-groove');
 const key = require(`${FIXTURE}.json`);
@@ -19,6 +19,14 @@ test.beforeAll(async () => {
   if (error) throw error;
 });
 test.afterAll(async () => { if (admin) await deleteTestUser(admin.user.id); });
+
+// The admin's saved clips, files and rows: each session test starts with none
+async function removeClips() {
+  const { data: clips } = await supabaseAdmin.from('clips').select('id, audio_url').eq('user_id', admin.user.id);
+  if (!clips?.length) return;
+  await supabaseAdmin.storage.from('user-clips').remove(clips.map(c => /** @type {string} */ (c.audio_url)));
+  await supabaseAdmin.from('clips').delete().in('id', clips.map(c => c.id));
+}
 test.describe.configure({ timeout: 90_000 });
 
 /** @param {import('@playwright/test').Page} page */
@@ -29,6 +37,14 @@ const cells = page => page.locator('.cl-tx-phrase .cl-tx-cell');
 const playingCell = page => cells(page).evaluateAll(cs => cs.findIndex(c => c.classList.contains('playing')));
 /** @param {import('@playwright/test').Page} page */
 const barTexts = page => bars(page).evaluateAll(rows => rows.map(r => [...r.querySelectorAll('.cl-tx-cell')].map(c => c.textContent).join(' ')));
+
+// The detected settings start folded away
+/** @param {import('@playwright/test').Page} page */
+async function openSettings(page) {
+  const btn = page.locator('.cl-tx-opts-btn');
+  if (await btn.getAttribute('aria-expanded') !== 'true') await btn.click();
+  await expect(page.locator('.cl-tx-options')).toBeVisible();
+}
 
 /** @param {import('@playwright/test').Page} page */
 async function openRecording(page) {
@@ -87,6 +103,7 @@ test('a recording with no notes leaves the open one as it was, and its options s
   await expect(page.locator('.cl-tx-file-name')).toHaveText('dkurd-groove.wav');
 
   // Record audio sets the tempo like this when a take ends; it once refitted the empty file and threw
+  await openSettings(page);
   await page.locator('.cl-tx-opt-bpm').fill('100');
   await page.locator('.cl-tx-opt-bpm').dispatchEvent('change');
   await expect(page.locator('.cl-tx-title')).toContainText('100 BPM');
@@ -206,6 +223,7 @@ test('Record audio and Record live: one at a time, one set of settings, one Star
 
 test('the options: tempo, first strike, grid', async ({ page }) => {
   await openRecording(page);
+  await openSettings(page);
   // A typed tempo is kept
   await page.locator('.cl-tx-opt-bpm').fill('100');
   await page.locator('.cl-tx-opt-bpm').dispatchEvent('change');
@@ -227,8 +245,10 @@ test('the options: tempo, first strike, grid', async ({ page }) => {
 });
 
 test('a session saved and opened again: the audio, the options and the edited notes as left', async ({ page }) => {
+  await removeClips();
   await openRecording(page);
   // A pickup and an edit, so the reopened grid can't just be detected again
+  await openSettings(page);
   await page.locator('.cl-tx-opt-first').selectOption('7');
   await page.locator('.cl-tx-edit-toggle').click();
   await cells(page).nth(9).click();
@@ -265,7 +285,7 @@ test('a session saved and opened again: the audio, the options and the edited no
   await expect(save).toHaveText('✓ Saved', { timeout: 20000 });
   const { data: clips } = await supabaseAdmin.from('clips').select('audio_url').eq('user_id', admin.user.id);
   expect(clips).toHaveLength(1);
-  await supabaseAdmin.storage.from('user-clips').remove((clips ?? []).map(c => /** @type {string} */ (c.audio_url)));
+  await removeClips();
 });
 
 test('Edit mode, cell shape and note names', async ({ page }) => {
@@ -344,4 +364,192 @@ test('Send to Studio: 8 bars of 8ths at 120 BPM', async ({ page }) => {
   await expect(page.locator('#measures .cell')).toHaveCount(64);
   const first = await page.locator('#measures .cell .inner').allTextContents();
   expect(first.slice(0, 8).map(t => t.trim())).toEqual(['D', '1', '3', '4', 'S', '3', '5', 'D']);
+});
+
+test('a video: shown with its own controls, and the t-grid follows it both ways', async ({ page }) => {
+  await removeClips();
+  await gotoStudio(page);
+  await loginAsTestUser(page, admin);
+  await page.goto('/#listen', { waitUntil: 'networkidle' });
+  // The same take, as a video whose sound starts 0.3 s in (tests/fixtures/video/dkurd-groove.webm)
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('.cl-tx-open-video').click();
+  await (await chooser).setFiles(path.join(__dirname, 'fixtures/video/dkurd-groove.webm'));
+  await expect(bars(page)).toHaveCount(8, { timeout: 20000 });
+  await expect(page.locator('.cl-tx-title')).toHaveText('8 bars · 120 BPM');
+
+  const video = page.locator('.cl-tx-media video');
+  await expect(video).toBeVisible();
+  expect(await video.evaluate(v => /** @type {HTMLVideoElement} */ (v).controls && /** @type {HTMLVideoElement} */ (v).playsInline)).toBe(true);
+  await expect(page.locator('.cl-tx-player')).toBeHidden(); // not two sets of controls
+  await expect(page.locator('.cl-tx-media audio')).toHaveCount(0);
+
+  // The video's time moves the playhead: bar 5, beat 1
+  const strike = key.strikes[30].time / 1000 + 0.3;
+  /** @param {number} t */
+  const seek = t => video.evaluate((v, t) => { /** @type {HTMLVideoElement} */ (v).currentTime = t; }, t);
+  await seek(strike);
+  await expect.poll(() => playingCell(page)).toBe(32);
+
+  // A click on a cell moves the video to its strike and plays it
+  await cells(page).nth(16).click();
+  await expect.poll(() => video.evaluate(v => !/** @type {HTMLVideoElement} */ (v).paused)).toBe(true);
+  await expect.poll(() => playingCell(page), { timeout: 4000 }).toBeGreaterThan(16);
+  await video.evaluate(v => /** @type {HTMLVideoElement} */ (v).pause());
+
+  // Sync: the grid half a beat later puts that strike on the cell before
+  await seek(strike);
+  await expect.poll(() => playingCell(page)).toBe(32);
+  await openSettings(page);
+  await expect(page.locator('.cl-tx-opt-sync')).toBeVisible();
+  await page.locator('.cl-tx-opt-sync-input').fill('250');
+  await page.locator('.cl-tx-opt-sync-input').press('Enter');
+  await expect.poll(() => playingCell(page)).toBe(31);
+
+  // Saved as a session (an admin passes Pro), it opens again as the video, synced as left
+  const edited = await barTexts(page);
+  const save = page.locator('.cl-tx-save');
+  await expect(save).toHaveText('Save session');
+  await save.click();
+  await expect(save).toHaveText('✓ Saved', { timeout: 30000 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.cl-tx-sessions-btn').click();
+  await page.locator('.cl-tx-session').click();
+  await expect(bars(page).first()).toBeVisible({ timeout: 30000 });
+  expect(await barTexts(page)).toEqual(edited);
+  await expect(page.locator('.cl-tx-media video')).toBeVisible();
+  await expect(page.locator('.cl-tx-player')).toBeHidden();
+  await expect(page.locator('.cl-tx-opt-sync-input')).toHaveValue('250');
+  await expect(save).toHaveText('✓ Saved');
+  await removeClips();
+});
+
+// Who gets video mode, and who can save a video session
+const VIDEO_PLANS = [
+  { name: 'a free member', profile: { role: 'student', subscription_tier: 'player' }, video: false, save: false },
+  { name: 'a teacher', profile: { role: 'teacher', subscription_tier: 'player' }, video: true, save: false },
+  { name: 'a Pro member', profile: { role: 'student', subscription_tier: 'pro', subscription_expires_at: new Date(Date.now() + 30 * 864e5).toISOString() }, video: true, save: true },
+];
+for (const plan of VIDEO_PLANS) {
+  test(`video access for ${plan.name}: video mode ${plan.video ? 'yes' : 'no'}, saving a video session ${plan.save ? 'yes' : 'no'}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'access rules, not browser behaviour');
+    test.skip(SOURCE_MODULES_ONLY, 'imports app modules: dev server only');
+    const user = await createTestUser(false);
+    try {
+      const { error } = await supabaseAdmin.from('profiles').update(plan.profile).eq('user_id', user.user.id);
+      if (error) throw error;
+      await gotoStudio(page);
+      await loginAsTestUser(page, user);
+      const profileUrl = await appModuleUrl(page, '/js/core/profile.js');
+      const gatesUrl = await appModuleUrl(page, '/js/core/gated-feature.js');
+      await expect.poll(() => page.evaluate(async url => (await import(url)).currentProfile?.role, profileUrl)).toBe(plan.profile.role);
+      const access = await page.evaluate(async url => {
+        const g = await import(url);
+        return { video: g.canUseVideo(), save: g.canAccess(g.FEATURE.VIDEO_SESSIONS) };
+      }, gatesUrl);
+      expect(access).toEqual({ video: plan.video, save: plan.save });
+    } finally {
+      await deleteTestUser(user.user.id);
+    }
+  });
+}
+
+test('the settings fold away under Settings, and stay as left', async ({ page }) => {
+  await openRecording(page);
+  const btn = page.locator('.cl-tx-opts-btn');
+  await expect(page.locator('.cl-tx-options')).toBeHidden();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await btn.click();
+  await expect(page.locator('.cl-tx-options')).toBeVisible();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.cl-tx-file').setInputFiles(`${FIXTURE}.wav`);
+  await expect(bars(page)).toHaveCount(8, { timeout: 20000 });
+  await expect(page.locator('.cl-tx-options')).toBeVisible();
+  await btn.click();
+  await expect(page.locator('.cl-tx-options')).toBeHidden();
+});
+
+test('a desktop screen: every control in view, only the bars scroll; the player beside the pan', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('Mobile'), 'the desktop layout');
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await openRecording(page);
+  // The page itself doesn't scroll; Play is on screen
+  const view = page.locator('#view-listen');
+  expect(await view.evaluate(v => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(1);
+  const play = await page.locator('.cl-tx-play').boundingBox();
+  expect(play && play.y + play.height).toBeLessThanOrEqual(800);
+  // The bars scroll in their own box
+  const phrase = page.locator('.cl-tx-phrase');
+  expect(await phrase.evaluate(p => p.scrollHeight > p.clientHeight)).toBe(true);
+  await expect(page.locator('.cl-tx-pan .cl-tx-media .cl-tx-player')).toBeVisible();
+
+  // A short screen: the page scrolls, Play stays pinned in view
+  await page.setViewportSize({ width: 1440, height: 640 });
+  const pinned = await page.locator('.cl-tx-play').boundingBox();
+  expect(pinned && pinned.y + pinned.height).toBeLessThanOrEqual(640);
+});
+
+test('a phone: the player stays above the t-grid', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('Mobile'), 'the phone layout');
+  await openRecording(page);
+  await expect(page.locator('.cl-tx-block .cl-tx-media .cl-tx-player')).toBeVisible();
+  await expect(page.locator('.cl-tx-pan .cl-tx-media')).toHaveCount(0);
+});
+
+test('Follow: the bars scroll with playback; scrolling them yourself stops it, the button brings it back', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('Mobile'), 'wheel scrolling');
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await openRecording(page);
+  const follow = page.locator('.cl-tx-follow');
+  await expect(follow).toHaveAttribute('aria-pressed', 'true');
+  const phrase = page.locator('.cl-tx-phrase');
+  const scrolled = () => phrase.evaluate(p => p.scrollTop);
+  expect(await scrolled()).toBe(0);
+  const audio = page.locator('.cl-tx-media audio');
+  // From bar 6: its bar is below the box, so the box scrolls to it
+  await audio.evaluate((a, t) => { const el = /** @type {HTMLAudioElement} */ (a); el.currentTime = t; el.muted = true; return el.play(); }, key.strikes[38].time / 1000);
+  await expect.poll(scrolled).toBeGreaterThan(100);
+
+  // A wheel over the bars while it plays: Follow goes off
+  await phrase.hover();
+  await page.mouse.wheel(0, -400);
+  await expect(follow).toHaveAttribute('aria-pressed', 'false');
+  await audio.evaluate(a => /** @type {HTMLAudioElement} */ (a).pause());
+  await follow.click();
+  await expect(follow).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a video column: Show switches between the video and the handpan while the t-grid keeps following', async ({ page }) => {
+  await removeClips();
+  await gotoStudio(page);
+  await loginAsTestUser(page, admin);
+  await page.goto('/#listen', { waitUntil: 'networkidle' });
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('.cl-tx-open-video').click();
+  await (await chooser).setFiles(path.join(__dirname, 'fixtures/video/dkurd-groove.webm'));
+  await expect(bars(page)).toHaveCount(8, { timeout: 20000 });
+
+  const video = page.locator('.cl-tx-media video');
+  const pan = page.locator('.cl-tx-pan-host');
+  await expect(page.locator('.cl-tx-show-wrap')).toBeVisible();
+  await expect(page.locator('[data-show="video"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(video).toBeVisible();
+  await expect(pan).toBeHidden();
+
+  await video.evaluate(v => { const el = /** @type {HTMLVideoElement} */ (v); el.muted = true; return el.play(); });
+  await page.locator('[data-show="handpan"]').click();
+  await expect(video).toBeHidden();
+  await expect(pan).toBeVisible();
+  // Still playing, the playhead still moving with the hidden video
+  expect(await video.evaluate(v => /** @type {HTMLVideoElement} */ (v).paused)).toBe(false);
+  const at = await playingCell(page);
+  await expect.poll(() => playingCell(page), { timeout: 4000 }).toBeGreaterThan(at + 1);
+
+  await page.locator('[data-show="video"]').click();
+  await expect(video).toBeVisible();
+  await expect(pan).toBeHidden();
+  const back = await playingCell(page);
+  await expect.poll(() => playingCell(page), { timeout: 4000 }).toBeGreaterThan(back + 1);
+  await video.evaluate(v => /** @type {HTMLVideoElement} */ (v).pause());
 });

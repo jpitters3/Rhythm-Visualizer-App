@@ -33,6 +33,8 @@ export const FEATURE = {
   PAN_HERO: new GatedFeature('pan_hero', 'Pan Hero'),
   PLAY_ALONG: new GatedFeature('play_along', 'Play Along mode'),
   VERSION_HISTORY: new GatedFeature('version_history', 'Full version history'),
+  VIDEO_MODE: new GatedFeature('video_mode', 'Video mode', 'pro'),
+  VIDEO_SESSIONS: new GatedFeature('video_sessions', 'Saved video sessions', 'pro'),
 };
 
 // The tier a feature needs: 'player_plus' or 'pro'.
@@ -70,6 +72,8 @@ export function canAccess(feature, context = {}) {
     'coaching_mode': false,
     'pan_hero': false,
     'play_along': false,
+    'video_mode': false,
+    'video_sessions': false,
     'custom_scales': (context.count || 0) < FREE_LIMIT.custom_scales,
     'unlimited_patterns': (context.count || 0) < FREE_LIMIT.unlimited_patterns,
     'unlimited_compositions': (context.count || 0) < FREE_LIMIT.unlimited_compositions,
@@ -78,3 +82,5 @@ export function canAccess(feature, context = {}) {
 
   return accessMap[slug] ?? true;
 }
+// Transcribe's video mode: Pro, and teachers on any plan (admins pass canAccess)
+export const canUseVideo = () => currentProfile?.role === 'teacher' || canAccess(FEATURE.VIDEO_MODE);

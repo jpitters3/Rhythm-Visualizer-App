@@ -2,8 +2,8 @@
 // (js/audio/strike-detector.js, in a worker), the tempo and beat 1 fitted to
 // them, then onto the t-grid like a live take. The recording's player and the
 // t-grid are linked: the playhead follows the player (playing, paused or
-// dragged), and selecting a cell moves the player there. Only HTMLMediaElement
-// is used, so a video can take the audio's place.
+// dragged), and selecting a cell moves the player there. A video shows in place
+// of the audio, with its own controls (a MediaClock: js/features/listen/media-clock.js).
 import { SAMPLE_RATE } from '../../audio/strike-detector.js';
 import { fitBeatGrid } from '../../audio/tempo-detect.js';
 import { panNotes, scaleLabel } from './listen-notes.js';
@@ -14,6 +14,9 @@ import { handpanSound, lightPan } from './listen-pan.js';
 import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
 import { isIOS } from '../../audio/ios-audio.js';
+import { elementClock } from './media-clock.js';
+import { canUseVideo } from '../../core/gated-feature.js';
+import { followStep } from './listen-follow.js';
 
 const DEFAULT_GAP_MS = 95; // closest two strikes: 16ths up to ~150 BPM
 const LEAD_IN_S = 0.05; // start just before a step, so its strike is heard whole…
@@ -21,17 +24,21 @@ const PLAYHEAD_LEAD_MS = 60; // …and light a cell this much before its strike,
 const LATE_S = 0.03; // a handpan note this late still plays
 const TARGET_PEAK = 0.78; // the level the detector was tuned at (tests/fixtures/audio/dkurd-groove)
 const MAX_GAIN_DB = 40; // an iPhone in call mode records ~20–30 dB under that
+const BIG_FILE_MB = 300; // decoded whole: a phone may run out of memory past this
 
-/** @type {HTMLMediaElement | null} */
-let media = null;
+/** @type {import('../../types/app').MediaClock | null} */
+let player = null;
 let mediaUrl = '';
-let raf = 0;
+let video = false;
+/** @type {'video' | 'handpan'} */
+let shown = 'video'; // a video's column shows the video or the handpan
+const DESKTOP = window.matchMedia('(min-width: 901px)');
 let busy = false;
 // The open recording, kept to fit again (options) or detect again (spacing)
 /** @type {import('../../types/app').OpenRecording | null} */
 let open = null;
-/** @type {{ grid: 'auto' | number, bpm: number, gapMs: number }} */
-const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS };
+/** @type {{ grid: 'auto' | number, bpm: number, gapMs: number, syncMs: number }} */
+const options = { grid: 'auto', bpm: 0, gapMs: DEFAULT_GAP_MS, syncMs: 0 }; // syncMs: the strikes this much later in the player
 let shownStep = -1;
 /** @type {string | null} */
 let sessionId = null; // the clip this recording is saved as (js/features/listen/listen-sessions.js)
@@ -39,25 +46,33 @@ let sessionId = null; // the clip this recording is saved as (js/features/listen
 let seekedFrom = null; // the selected step the player was last moved to
 let scrubbing = false; // the scrub bar held: it doesn't follow the player
 
-export function pickRecording() {
-  if (!busy) els.txFile.click();
+/** @param {'recording' | 'video'} [kind] */
+export function pickRecording(kind = 'recording') {
+  if (busy || (kind === 'video' && !canUseVideo())) return;
+  els.txFile.accept = kind === 'video' ? 'video/*' : canUseVideo() ? 'audio/*,video/*' : 'audio/*';
+  els.txFile.click();
 }
+
+/** @param {File} file */
+const isVideoFile = file => file.type ? file.type.startsWith('video/') : /\.(mp4|m4v|mov|webm)$/i.test(file.name);
 
 /** @param {File} file */
 export async function openRecording(file) {
   if (busy) return;
+  if (isVideoFile(file) && !canUseVideo()) { reply('Video mode is part of Panafide Pro.', { tone: 'warn' }); return; }
   const notes = panNotes().map(n => ({ label: n.label, midi: /** @type {number} */ (n.midi) }));
   if (!notes.length) { reply('Choose your handpan first.', { tone: 'warn' }); return; }
   busy = true;
   pauseRecording();
   stopPlayback();
-  reply(`Listening to ${file.name}…`);
+  reply(file.size > BIG_FILE_MB * 1e6 ? `Listening to ${file.name}… a big file: this may take a while.` : `Listening to ${file.name}…`);
   try {
     const samples = await decodeMono(file);
     const rec = { file, samples, gainDb: levelGain(samples), notes, strikes: /** @type {import('../../types/app').Strike[]} */ ([]) };
     rec.strikes = await detect(rec); // a file with no notes leaves the open recording as it was
     open = rec;
     sessionId = null;
+    setSync(0);
     attachMedia(file);
     loadTake();
   } catch (err) {
@@ -76,6 +91,7 @@ export function recordingSession() {
 }
 
 export const recordingFile = () => open?.file ?? null;
+export const recordingIsVideo = () => !!player && video;
 export const sessionClipId = () => sessionId;
 /** @param {string} id */
 export const setSessionClipId = (id) => { sessionId = id; };
@@ -95,6 +111,7 @@ export async function openSavedRecording(file, saved, id) {
     sessionId = id;
     Object.assign(options, saved.options);
     els.txOptGap.value = String(options.gapMs);
+    setSync(saved.options.syncMs ?? 0);
     attachMedia(file);
     const { bpm, downbeat, typedBpm } = saved.take;
     loadRecordingTake({ strikes: saved.strikes, bpm, downbeat, name: file.name, typed: typedBpm });
@@ -191,28 +208,49 @@ function detectInWorker(samples, notes, minMs, gainDb) {
   });
 }
 
+/** @param {string | number} value ms, + : the strikes later in the player */
+export function setSync(value) {
+  options.syncMs = Math.max(-1000, Math.min(1000, Math.round(Number(value)) || 0));
+  els.txOptSync.value = String(options.syncMs);
+  shownStep = -1;
+  paintPlayhead();
+}
+
+// A step's time in the player
+/** @param {number} step */
+const playerTime = step => (stepTime(step) + options.syncMs) / 1000;
+
 // --- The player, linked to the t-grid ---
 
 /** @param {File} file */
 function attachMedia(file) {
   if (mediaUrl) URL.revokeObjectURL(mediaUrl);
   mediaUrl = URL.createObjectURL(file);
-  const el = document.createElement('audio');
-  el.hidden = true; // the app's own controls play it (.cl-tx-player)
+  video = isVideoFile(file);
+  shown = 'video';
+  const el = document.createElement(video ? 'video' : 'audio');
+  if (el instanceof HTMLVideoElement) {
+    el.className = 'cl-tx-video';
+    el.controls = true; // a video's own controls scrub it, and the t-grid with it
+    el.playsInline = true; // not full screen on an iPhone: the t-grid stays in view
+  } else {
+    el.hidden = true; // the app's own controls play it (.cl-tx-player)
+  }
   el.preload = 'auto';
   el.src = mediaUrl;
-  el.addEventListener('play', () => {
+  player?.destroy();
+  const p = elementClock(el);
+  player = p;
+  p.on('play', () => {
     stopPlayback();
-    el.muted = handpanSound() === 'handpan';
+    p.muted = handpanSound() === 'handpan';
     shownStep = -1; // the step it starts in counts as reached
-    follow();
+    follow(p.time);
   });
-  el.addEventListener('pause', () => { cancelAnimationFrame(raf); paintPlayhead(); paintPlayer(); });
-  el.addEventListener('seeked', paintPlayhead);
-  el.addEventListener('timeupdate', () => { paintPlayhead(); paintPlayer(); });
-  el.addEventListener('loadedmetadata', paintPlayer);
-  media?.remove();
-  media = el;
+  p.on('pause', () => { p.cancelFrame(); paintPlayhead(); paintPlayer(); });
+  p.on('seeked', () => paintPlayhead());
+  p.on('timeupdate', () => { if (p.paused) paintPlayhead(); paintPlayer(); });
+  p.on('loadedmetadata', paintPlayer);
   seekedFrom = null;
   shownStep = -1;
   els.txMedia.append(el);
@@ -222,85 +260,92 @@ function attachMedia(file) {
 }
 
 // A recorded take (MediaRecorder) has no duration in its header: the decoded length is it
-const duration = () => (open ? open.samples.length / SAMPLE_RATE : media && Number.isFinite(media.duration) ? media.duration : 0);
+const duration = () => (open ? open.samples.length / SAMPLE_RATE : player?.duration ?? 0);
 export const recordingDuration = () => duration();
 /** @param {number} secs */
 const clock = secs => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 
 function paintPlayer() {
-  if (!media) return;
+  if (!player) return;
   const d = duration();
-  els.txPlTime.textContent = clock(media.currentTime);
+  els.txPlTime.textContent = clock(player.time);
   els.txPlDur.textContent = clock(d);
-  if (!scrubbing) els.txPlSeek.value = String(d ? Math.round((media.currentTime / d) * 1000) : 0);
+  if (!scrubbing) els.txPlSeek.value = String(d ? Math.round((player.time / d) * 1000) : 0);
   els.txPlSeek.style.setProperty('--p', `${Number(els.txPlSeek.value) / 10}%`);
-  els.txPlPlay.classList.toggle('playing', !media.paused);
-  els.txPlPlay.setAttribute('aria-label', media.paused ? 'Play' : 'Pause');
+  els.txPlPlay.classList.toggle('playing', !player.paused);
+  els.txPlPlay.setAttribute('aria-label', player.paused ? 'Play' : 'Pause');
 }
 
 /** Play or pause the recording (the player's button, Space) */
 export function toggleRecordingPlayback() {
-  if (!media) return;
-  if (media.paused) media.play().catch(() => reply('This recording can’t play here.', { tone: 'warn' }));
-  else media.pause();
+  if (!player) return;
+  if (player.paused) player.play().catch(cantPlay);
+  else player.pause();
 }
+
+const cantPlay = () => reply(video ? 'This video can’t play here. Try an MP4 (H.264).' : 'This recording can’t play here.', { tone: 'warn' });
 
 function onScrub() {
-  if (!media) return;
+  if (!player) return;
   scrubbing = true;
-  media.currentTime = (Number(els.txPlSeek.value) / 1000) * duration();
+  player.time = (Number(els.txPlSeek.value) / 1000) * duration();
   paintPlayer();
 }
 
-export const recordingPlaying = () => !!media && !media.paused;
+export const recordingPlaying = () => !!player && !player.paused;
 
 export function pauseRecording() {
-  media?.pause();
+  player?.pause();
 }
 
-function follow() {
-  cancelAnimationFrame(raf);
-  paintPlayhead();
+// Playing: the playhead each frame, at the frame's time
+/** @param {number} time */
+function follow(time) {
+  paintPlayhead(time);
   paintPlayer();
-  if (recordingPlaying()) raf = requestAnimationFrame(follow);
+  if (recordingPlaying()) player?.onFrame(follow);
 }
 
 // The cell under the player's position
-function paintPlayhead() {
-  if (!media || !recordingTake()) return;
-  const step = stepAtTime(media.currentTime * 1000 + PLAYHEAD_LEAD_MS);
+function paintPlayhead(time = player?.time ?? 0) {
+  if (!player || !recordingTake()) return;
+  const step = stepAtTime(time * 1000 - options.syncMs + PLAYHEAD_LEAD_MS);
   if (step === shownStep) return;
   shownStep = step;
   if (recordingPlaying()) reachStep(step);
   const cells = /** @type {NodeListOf<HTMLElement>} */ (els.txPhrase.querySelectorAll('.cl-tx-cell'));
   cells.forEach((c, i) => c.classList.toggle('playing', i === step));
-  if (recordingPlaying()) cells[step]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (recordingPlaying()) followStep(step);
 }
 
 // Playing: the step's notes light on the pan, and with the handpan's sound (the
 // recording muted) its samples play at the strike's time; not after a jump into it
 /** @param {number} step */
 function reachStep(step) {
-  if (!media) return;
+  if (!player) return;
   const notes = stepNotes(step);
   lightPan(notes);
-  media.muted = handpanSound() === 'handpan';
-  const delay = stepTime(step) / 1000 - media.currentTime;
-  if (media.muted && delay > -LATE_S) notes.forEach(l => playNoteByLabel(l, step, Math.max(0, delay)));
+  player.muted = handpanSound() === 'handpan';
+  const delay = playerTime(step) - player.time;
+  if (player.muted && delay > -LATE_S) notes.forEach(l => playNoteByLabel(l, step, Math.max(0, delay)));
 }
 
 // Selecting a cell moves the player there (playing or not)
 function seekToSelection() {
   const step = firstSelectedStep();
-  if (!media || !recordingTake() || step == null || step === seekedFrom) return;
+  if (!player || !recordingTake() || step == null || step === seekedFrom) return;
   seekedFrom = step;
-  media.currentTime = Math.max(0, stepTime(step) / 1000 - LEAD_IN_S);
+  player.time = Math.max(0, playerTime(step) - LEAD_IN_S);
 }
 
 function render() {
-  const on = recordingTake() && !!media;
+  const on = recordingTake() && !!player;
   setVisible(els.txMedia, on);
   setVisible(els.txDownload, on);
+  setVisible(els.txPlayer, on && !video); // a video has its own controls
+  setVisible(els.txOptSyncField, on && video);
+  setVisible(els.txOpenVideo, canUseVideo());
+  renderShown();
   if (!on) pauseRecording();
   shownStep = -1; // the t-grid may have been redrawn
   paintPlayhead();
@@ -313,9 +358,38 @@ function playFromCell(e) {
   const cell = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.cl-tx-cell'));
   if (!cell) return;
   const step = Number(cell.dataset.step);
-  if (!media || !recordingTake()) { playStep(step); return; }
-  media.currentTime = Math.max(0, stepTime(step) / 1000 - LEAD_IN_S);
-  media.play().catch(() => reply('This recording can’t play here.', { tone: 'warn' }));
+  if (!player || !recordingTake()) { playStep(step); return; }
+  player.time = Math.max(0, playerTime(step) - LEAD_IN_S);
+  player.play().catch(cantPlay);
+}
+
+// A video's column: the video or the handpan, switched without a pause
+/** @param {string} value */
+export function setShown(value) {
+  shown = value === 'handpan' ? 'handpan' : 'video';
+  renderShown();
+  if (recordingPlaying()) follow(player?.time ?? 0); // a hidden video has no frame callbacks: back to animation frames
+}
+
+/** @returns {HTMLButtonElement[]} */
+const showButtons = () => els.txShowBtns;
+
+function renderShown() {
+  const withVideo = !!player && video && !!recordingTake();
+  setVisible(els.txShowWrap, withVideo);
+  if (player?.el instanceof HTMLVideoElement) setVisible(player.el, shown === 'video');
+  setVisible(els.txPanHost, !withVideo || shown === 'handpan');
+  showButtons().forEach(b => {
+    b.classList.toggle('active', b.dataset.show === shown);
+    b.setAttribute('aria-pressed', String(b.dataset.show === shown));
+  });
+}
+
+// The player beside the handpan on a desktop, above the t-grid on a phone
+const homeNext = () => els.txBlock.querySelector('.cl-tx-media-home');
+function placeMedia() {
+  if (DESKTOP.matches) els.txMediaSlot.append(els.txMedia);
+  else homeNext()?.before(els.txMedia);
 }
 
 export function wireRecording() {
@@ -326,6 +400,10 @@ export function wireRecording() {
   // In Edit mode, after the t-grid's own handlers (listen-tgrid.js) have updated the selection
   els.txPhrase.addEventListener('pointerup', seekToSelection);
   els.txPhrase.addEventListener('keyup', seekToSelection);
+  els.txOptSync.addEventListener('change', () => setSync(els.txOptSync.value));
+  showButtons().forEach(b => b.addEventListener('click', () => setShown(b.dataset.show || '')));
+  placeMedia();
+  DESKTOP.addEventListener('change', placeMedia);
 }
 
 export const recordingFeature = { render, beforeStop: pauseRecording };

@@ -1676,6 +1676,10 @@ body.dark .cl-tx-grid.active { color: #1a1a1a; }
 /* A recording's player, linked to the t-grid (js/features/listen/listen-recording.js) */
 .cl-tx-media[hidden] { display: none; }
 .cl-tx-media { display: flex; flex-direction: column; gap: 12px; }
+/* A video: as wide as the block, short enough to leave the t-grid in view */
+.cl-tx-video { display: block; width: 100%; max-height: 42vh; border-radius: 12px; background: #000; object-fit: contain; }
+.cl-tx-opt-sync[hidden] { display: none; }
+.cl-tx-opt-sync input { width: 6em; }
 .cl-tx-file-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .cl-tx-player {
   display: flex;
@@ -1910,3 +1914,76 @@ body.dark .cl-tx-ghost[data-count]::after { color: #1a1a1a; }
 
   .cl-tx-cells { gap: 2px; }
 }
+
+/* Follow: the Studio's icon beside its word */
+.cl-tx-follow { display: inline-flex; align-items: center; gap: 6px; }
+.cl-tx-phrase { position: relative; } /* bars' offsetTop: for Follow (js/features/listen/listen-follow.js) */
+
+/* Desktop: Transcribe fits the screen, every control in view; only the grid's bars scroll.
+   Too short a screen for even a few bars, and the page scrolls as before. */
+@media (min-width: 901px) and (min-height: 560px) {
+  .cl-view[data-tab="transcribe"] .cl-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    height: 100%;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  /* One row: Back, the scale, the tabs */
+  .cl-view[data-tab="transcribe"] .cl-head {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "back titles modes";
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cl-view[data-tab="transcribe"] .cl-back,
+  .cl-view[data-tab="transcribe"] .cl-scale-pick { margin: 0; }
+  .cl-view[data-tab="transcribe"] .cl-eyebrow,
+  .cl-view[data-tab="transcribe"] .cl-title { display: none; } /* the room goes to the grid */
+  .cl-view[data-tab="transcribe"] .cl-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .cl-view[data-tab="transcribe"] .cl-side,
+  .cl-view[data-tab="transcribe"] .cl-tx-block,
+  .cl-view[data-tab="transcribe"] .cl-tx-result { min-height: 0; }
+  .cl-view[data-tab="transcribe"] .cl-tx-block { flex: 1; gap: 14px; padding: 18px 24px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-result { flex: 1; gap: 12px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-phrase { flex: 1 1 0; min-height: 132px; max-height: none; }
+  .cl-view[data-tab="transcribe"] .cl-tx-video { max-height: 30vh; }
+  .cl-view[data-tab="transcribe"] .cl-tx-pan { align-self: start; }
+  /* Compact: the top buttons on one row, a slimmer player */
+  .cl-view[data-tab="transcribe"] .cl-tx-top { gap: 8px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-top .cl-btn { padding: 7px 13px; font-size: 13px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-top .cl-tx-grid { padding: 4px 9px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-file-row .cl-btn { padding: 7px 13px; font-size: 13px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-player { padding: 6px 14px 6px 6px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-pl-play { width: 34px; height: 34px; }
+  .cl-view[data-tab="transcribe"] .cl-tx-media { gap: 10px; }
+  /* A screen too short even so: Play stays pinned at the bottom while the page scrolls */
+  .cl-view[data-tab="transcribe"] .cl-tx-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 8px 0 2px;
+    background: var(--panel);
+  }
+}
+
+/* The pan column: what it shows (a video or the handpan) and what's heard, then the player */
+.cl-tx-pan-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.cl-tx-switch { display: inline-flex; align-items: center; gap: 6px; }
+.cl-tx-switch .cl-tx-key { font-size: 12px; font-weight: 700; opacity: 0.6; }
+.cl-tx-media-slot { width: 100%; }
+.cl-view[data-tab="transcribe"] .cl-tx-media-slot .cl-tx-video { max-height: 50vh; }
+.cl-tx-media-slot:empty { display: none; }
+.cl-tx-media-slot .cl-tx-player { gap: 10px; }
+.cl-tx-media-slot .cl-tx-file-name { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-tx-media-slot .cl-tx-save { margin-left: 0; }
+.cl-tx-media-home { display: none; }
+
+/* Settings: under the title, open when asked */
+.cl-tx-result > .cl-tx-options { margin: 0; }

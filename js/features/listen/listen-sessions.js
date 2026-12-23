@@ -4,8 +4,10 @@
 import { fetchClipBlob, listSessionClips, saveClipTranscription, uploadClip } from '../library/clips.js';
 import { scaleLabel } from './listen-notes.js';
 import { els, reply } from './listen-view.js';
-import { openSavedRecording, recordingBusy, recordingDuration, recordingFile, recordingSession, sessionClipId, setSessionClipId } from './listen-recording.js';
+import { openSavedRecording, recordingBusy, recordingDuration, recordingFile, recordingIsVideo, recordingSession, sessionClipId, setSessionClipId } from './listen-recording.js';
 import { setVisible } from '../../core/dom.js';
+import { FEATURE, canAccess } from '../../core/gated-feature.js';
+import { BUS_EVENT, Bus } from '../../core/bus.js';
 
 let saving = false;
 let savedPrint = ''; // the session as last saved or opened: anything else is unsaved
@@ -20,6 +22,7 @@ async function saveSession() {
   const session = recordingSession();
   const file = recordingFile();
   if (!session || !file || saving) return;
+  if (recordingIsVideo() && !canAccess(FEATURE.VIDEO_SESSIONS)) { Bus.emit(BUS_EVENT.SHOW_UPGRADE_MODAL, { feature: FEATURE.VIDEO_SESSIONS }); return; }
   saving = true;
   render();
   const id = sessionClipId();
@@ -36,7 +39,7 @@ async function saveSession() {
     reply(error, { tone: 'warn' });
   } else {
     savedPrint = fingerprint(session);
-    reply(id ? 'Session saved.' : 'Session saved. Open it again with Open session; its audio is in Library → Clips too.');
+    reply(id ? 'Session saved.' : `Session saved. Open it again with Open session; its ${recordingIsVideo() ? 'video' : 'audio'} is in Library → Clips too.`);
   }
   render();
 }

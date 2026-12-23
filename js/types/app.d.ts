@@ -216,12 +216,23 @@ export type TranscribeTake = {
 };
 /** Transcribe's open recording (js/features/listen/listen-recording.js) */
 export type OpenRecording = { file: File; samples: Float32Array; gainDb: number; notes: PanNote[]; strikes: Strike[] };
+/** The player a transcription follows (js/features/listen/media-clock.js) */
+export type MediaClock = {
+  el: HTMLElement;
+  time: number; paused: boolean; muted: boolean; duration: number;
+  play(): Promise<void>; pause(): void;
+  on(type: 'play' | 'pause' | 'seeked' | 'timeupdate' | 'loadedmetadata', fn: () => void): void;
+  /** Once, at the next shown frame (a video) or animation frame, with the player's time then */
+  onFrame(fn: (time: number) => void): void;
+  cancelFrame(): void;
+  destroy(): void;
+};
 /** A recording's take as a session keeps it */
 export type TakeSnapshot = Pick<TranscribeTake, 'bpm' | 'downbeat' | 'typedBpm' | 'beatsPerBar' | 'shift' | 'moves' | 'grid' | 'notes' | 'played'>;
 /** A saved Transcribe session (clips.transcription): the recording's options, strikes and take */
 export type TranscribeSession = {
   v: 1; scale: string;
-  options: { grid: 'auto' | number; bpm: number; gapMs: number };
+  options: { grid: 'auto' | number; bpm: number; gapMs: number; syncMs?: number };
   strikes: Strike[]; take: TakeSnapshot;
 };
 /** uploadClip's result: the new clip, or a message to show */
