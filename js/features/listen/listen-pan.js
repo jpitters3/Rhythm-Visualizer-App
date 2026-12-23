@@ -20,6 +20,10 @@ let sound = 'recording';
 try { sound = localStorage.getItem(SOUND_KEY) === 'handpan' ? 'handpan' : 'recording'; } catch { /* private mode */ }
 
 export const handpanSound = () => sound;
+/** @type {Array<() => void>} */
+const soundListeners = [];
+/** Told when the sound is switched @param {() => void} fn */
+export const onSoundChange = fn => { soundListeners.push(fn); };
 
 /** @returns {HTMLButtonElement[]} */
 const soundButtons = () => els.txSoundBtns;
@@ -29,6 +33,7 @@ export function setSound(value) {
   sound = value === 'handpan' ? 'handpan' : 'recording';
   try { localStorage.setItem(SOUND_KEY, sound); } catch { /* private mode */ }
   renderSound();
+  soundListeners.forEach(fn => fn());
 }
 
 /** @param {string[]} labels */

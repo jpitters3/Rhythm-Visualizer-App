@@ -15,7 +15,7 @@ import { panFeature, releaseTranscribePan, wirePan } from './listen-pan.js';
 import { cancelRecordAudio, recordAudioFeature, recordingAudio, toggleRecordAudio } from './listen-record-audio.js';
 import { sessionsFeature, wireSessions } from './listen-sessions.js';
 import { wireFollow } from './listen-follow.js';
-import { openRecording, pauseRecording, pickRecording, recordingFeature, recordingPlaying, toggleRecordingPlayback, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
+import { openRecording, pickRecording, recordingFeature, recordingOpen, recordingPlaying, toggleRecordingPlayback, setGridOption, setRecordingSpacing, setRecordingTempo, wireRecording } from './listen-recording.js';
 import { labelName, scaleLabel } from './listen-notes.js';
 import { change, clearAll, editChordAt, lockChord, playChord, sendToSongBuilder, sendToStudio, startLive, startMic, stopLive, stopMic, undo } from './listen-play.js';
 import { onTakeAction, ownHandpan, setSoundsOn, soundsFeature, startTake } from './listen-sounds.js';
@@ -165,7 +165,8 @@ function wire() {
   els.txBeats.addEventListener('change', () => setBeatsPerBar(els.txBeats.value));
   els.txClick.addEventListener('click', () => setCountInClick(!countInOn()));
   els.txMetro.addEventListener('click', () => setMetronome(!metronomeOn()));
-  els.txPlay.addEventListener('click', () => { pauseRecording(); togglePlayback(); });
+  // A recording's Play is its player's: the handpan's sound plays over it muted
+  els.txPlay.addEventListener('click', () => { if (recordingOpen()) toggleRecordingPlayback(); else togglePlayback(); });
   wireFollow(() => playingBack() || recordingPlaying());
   els.txOptsBtn.addEventListener('click', toggleSettings);
   els.txEditToggle.addEventListener('click', toggleEditing);

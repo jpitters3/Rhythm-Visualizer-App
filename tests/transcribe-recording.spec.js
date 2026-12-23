@@ -553,3 +553,33 @@ test('a video column: Show switches between the video and the handpan while the 
   await expect.poll(() => playingCell(page), { timeout: 4000 }).toBeGreaterThan(back + 1);
   await video.evaluate(v => /** @type {HTMLVideoElement} */ (v).pause());
 });
+
+test('one Play for both sounds: the handpan plays over the muted recording, whose playhead moves; switching is instant', async ({ page }) => {
+  await openRecording(page);
+  const audio = page.locator('.cl-tx-media audio');
+  const play = page.locator('.cl-tx-play');
+  /** @returns {Promise<{ paused: boolean, muted: boolean, time: number }>} */
+  const status = () => audio.evaluate(a => { const el = /** @type {HTMLAudioElement} */ (a); return { paused: el.paused, muted: el.muted, time: el.currentTime }; });
+  await page.locator('[data-sound="handpan"]').click();
+
+  // The grid's Play plays the recording, muted: the handpan's sound, the recording's playhead
+  await play.click();
+  await expect.poll(async () => (await status()).paused).toBe(false);
+  await expect(play).toHaveText('■ Stop');
+  expect((await status()).muted).toBe(true);
+  await expect.poll(async () => (await status()).time).toBeGreaterThan(1);
+  await expect.poll(() => playingCell(page)).toBeGreaterThan(2);
+
+  // Switched as it plays: heard at once, still playing
+  await page.locator('[data-sound="recording"]').click();
+  expect(await status()).toMatchObject({ paused: false, muted: false });
+  await page.locator('[data-sound="handpan"]').click();
+  expect(await status()).toMatchObject({ paused: false, muted: true });
+
+  // Stop keeps the place
+  await play.click();
+  await expect(play).toHaveText('▶ Play');
+  const stopped = await status();
+  expect(stopped.paused).toBe(true);
+  expect(stopped.time).toBeGreaterThan(1);
+});

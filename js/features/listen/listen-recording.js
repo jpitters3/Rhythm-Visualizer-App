@@ -10,7 +10,7 @@ import { panNotes, scaleLabel } from './listen-notes.js';
 import { els, reply } from './listen-view.js';
 import { firstSelectedStep } from './listen-tgrid.js';
 import { editing, loadRecordingTake, playStep, recordingTake, restoreTake, setGrid, setTakeTiming, stepAtTime, stepNotes, stepTime, stopPlayback, takeSnapshot } from './listen-transcribe.js';
-import { handpanSound, lightPan } from './listen-pan.js';
+import { handpanSound, lightPan, onSoundChange } from './listen-pan.js';
 import { playNoteByLabel } from '../../engine/noteplayer.js';
 import { setVisible } from '../../core/dom.js';
 import { isIOS } from '../../audio/ios-audio.js';
@@ -274,6 +274,13 @@ function paintPlayer() {
   els.txPlSeek.style.setProperty('--p', `${Number(els.txPlSeek.value) / 10}%`);
   els.txPlPlay.classList.toggle('playing', !player.paused);
   els.txPlPlay.setAttribute('aria-label', player.paused ? 'Play' : 'Pause');
+  // The t-grid's Play is the player's too. Written only when it changes: this runs
+  // every frame, and Safari drops a click whose button's text was replaced mid-press
+  const label = player.paused ? '▶ Play' : '■ Stop';
+  if (recordingTake() && els.txPlay.textContent !== label) {
+    els.txPlay.textContent = label;
+    els.txPlay.setAttribute('aria-pressed', String(!player.paused));
+  }
 }
 
 /** Play or pause the recording (the player's button, Space) */
@@ -293,6 +300,8 @@ function onScrub() {
 }
 
 export const recordingPlaying = () => !!player && !player.paused;
+/** A recording is open on the t-grid: its player is the t-grid's playback */
+export const recordingOpen = () => !!player && recordingTake();
 
 export function pauseRecording() {
   player?.pause();
@@ -363,6 +372,12 @@ function playFromCell(e) {
   player.play().catch(cantPlay);
 }
 
+// Recording or Handpan, switched as it plays: the recording keeps playing (muted
+// for the handpan), so its playhead moves either way; the next step's notes sound
+function applySound() {
+  if (player) player.muted = handpanSound() === 'handpan';
+}
+
 // A video's column: the video or the handpan, switched without a pause
 /** @param {string} value */
 export function setShown(value) {
@@ -404,6 +419,7 @@ export function wireRecording() {
   showButtons().forEach(b => b.addEventListener('click', () => setShown(b.dataset.show || '')));
   placeMedia();
   DESKTOP.addEventListener('change', placeMedia);
+  onSoundChange(applySound);
 }
 
 export const recordingFeature = { render, beforeStop: pauseRecording };
