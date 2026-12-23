@@ -7,6 +7,10 @@ const { createTestUser, deleteTestUser, loginAsTestUser } = require('./utils/aut
 const { seedCourse, enroll, deleteCourse } = require('./utils/seed-helper');
 const { openNavPanel } = require('./helpers');
 
+// The course list waits for every staging course with its lessons (fetchCourses):
+// past 5 s under a loaded core run, so it gets the reload's allowance
+const COURSE_LIST_MS = 15000;
+
 test.describe('Courses (student)', () => {
   let student, owner, course, lessons;
 
@@ -38,6 +42,7 @@ test.describe('Courses (student)', () => {
     // A lone enrolled course auto-expands once the course list loads — clicking
     // its header would collapse it again, so just wait for the lessons.
     const links = lessons.map(l => page.locator(`.lesson-link[data-id="${l.id}"]`));
+    await expect(links[0]).toBeVisible({ timeout: COURSE_LIST_MS });
     for (const link of links) await expect(link).toBeVisible();
 
     await page.fill('#courseSearchInput', 'groove');
@@ -67,7 +72,7 @@ test.describe('Courses (student)', () => {
   test('marking a lesson complete persists across a reload', { tag: '@core' }, async ({ page }) => {
     await openNavPanel(page, '#toggleSidebarBtn', '#courseSidebar');
     const link = page.locator(`.lesson-link[data-id="${lessons[0].id}"]`);
-    await expect(link).toBeVisible();
+    await expect(link).toBeVisible({ timeout: COURSE_LIST_MS });
     await link.click();
 
     const completeBtn = page.locator('#lessonCompleteBtn');
@@ -81,7 +86,7 @@ test.describe('Courses (student)', () => {
     await expect(page.locator('#view-studio')).toBeVisible({ timeout: 15000 });
     await openNavPanel(page, '#toggleSidebarBtn', '#courseSidebar');
     const linkAgain = page.locator(`.lesson-link[data-id="${lessons[0].id}"]`);
-    await expect(linkAgain).toBeVisible();
+    await expect(linkAgain).toBeVisible({ timeout: COURSE_LIST_MS });
     await linkAgain.click();
     await expect(completeBtn).toHaveText('✅ Completed');
   });
