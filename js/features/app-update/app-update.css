@@ -1,0 +1,24 @@
+/* Release notes not yet seen: js/features/app-update/app-update.js */
+body.release-notes-new #releaseNotesBtn::after {
+  content: 'New';
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+body.release-notes-new #accountBtn { position: relative; }
+body.release-notes-new #accountBtn::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}

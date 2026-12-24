@@ -24,6 +24,8 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
+        __PANAFIDE_BUILD__: 'readonly', // vite-plugins/build-version.js
+        __PANAFIDE_NOTES__: 'readonly',
       },
     },
     rules: {

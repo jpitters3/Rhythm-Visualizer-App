@@ -50,6 +50,7 @@ import { initAccountSettings } from '../features/account/account-settings.js';
 import { initStudentAssignments } from '../features/teaching/student-assignments.js';
 import { initStudentManagement } from '../features/teaching/student-management.js';
 import { initRouter, navigate } from './router.js';
+import { routeAfterUpdate, initAppUpdate } from '../features/app-update/app-update.js';
 import { initGlossary } from '../features/courses/glossary.js';
 import { initGridAutoscroll } from '../features/studio/grid-autoscroll.js';
 import { initGridZoom } from '../features/studio/grid-zoom-controls.js';
@@ -137,6 +138,8 @@ async function init() {
     initAutoSave();
     initNotationGuides();
     initFreePlay();
+    routeAfterUpdate(); // before the router reads the URL
+    initAppUpdate();
     initRouter();
 
     // 3. Launch safeInit (which handles pattern loading and final renders)
