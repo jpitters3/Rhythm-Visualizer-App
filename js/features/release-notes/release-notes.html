@@ -11,4 +11,14 @@
         <p class="rn-intro">What’s changed in Panafide, newest first.</p>
         <div id="releaseNotesList"></div>
       </div>
+      <!-- A screenshot, full size, with its week's others to step through -->
+      <dialog id="rnViewer" class="rn-viewer" aria-label="Screenshots">
+        <button type="button" class="rn-viewer-btn rn-viewer-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        <button type="button" class="rn-viewer-btn rn-viewer-prev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <figure class="rn-viewer-figure">
+          <img alt="">
+          <figcaption><span class="rn-viewer-caption"></span> <span class="rn-viewer-count"></span></figcaption>
+        </figure>
+        <button type="button" class="rn-viewer-btn rn-viewer-next" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+      </dialog>
     </div>

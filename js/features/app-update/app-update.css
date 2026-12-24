@@ -4,8 +4,8 @@ body.release-notes-new #releaseNotesBtn::after {
   margin-left: auto;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ui-on);
+  color: var(--ui-on-ink);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -20,5 +20,98 @@ body.release-notes-new #accountBtn::after {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--ui-on);
+}
+
+/* A newer build is out: a bar across the top (js/features/app-update/app-update.js).
+   Its motion plays once on arrival, never in a loop. */
+.app-update-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  margin: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 48px 10px 16px;
+  overflow: hidden;
+  background: var(--ui-on); /* brass in dark mode */
+  color: var(--ui-on-ink);
+  font-size: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  animation: app-update-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.app-update-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: app-update-shine 1.4s ease-out 0.5s 1;
+  pointer-events: none;
+}
+.app-update-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  animation: app-update-spark 0.8s ease-out 0.4s 2;
+}
+.app-update-icon svg { width: 20px; height: 20px; }
+.app-update-text { min-width: 0; }
+.app-update-refresh {
+  flex: 0 0 auto;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-on-ink);
+  color: var(--ui-icon);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  animation: app-update-ring 1.2s ease-out 0.9s 2;
+}
+.app-update-refresh:hover { filter: brightness(0.95); }
+body.dark .app-update-refresh { color: var(--ui-on-2-ink); }
+.app-update-dismiss {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.app-update-dismiss:hover { opacity: 1; background: rgba(255, 255, 255, 0.15); }
+.app-update-dismiss svg { width: 18px; height: 18px; }
+
+@media (max-width: 600px) {
+  .app-update-banner { font-size: 13px; gap: 10px; justify-content: flex-start; padding-right: 8px; }
+  .app-update-text { flex: 1; }
+  .app-update-dismiss { position: static; translate: none; margin-left: -4px; }
+  .app-update-text strong { display: block; }
+}
+
+@keyframes app-update-in { from { transform: translateY(-100%); } }
+@keyframes app-update-shine { to { transform: translateX(100%); } }
+@keyframes app-update-spark {
+  50% { transform: scale(1.35) rotate(15deg); }
+}
+@keyframes app-update-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-on-ink) 60%, transparent); }
+  to { box-shadow: 0 0 0 12px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-update-banner,
+  .app-update-banner::before,
+  .app-update-icon,
+  .app-update-refresh { animation: none; }
 }

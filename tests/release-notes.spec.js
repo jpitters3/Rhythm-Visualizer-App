@@ -68,4 +68,36 @@ test.describe('Release notes', () => {
     await expect(view.getByRole('switch', { name: 'Detailed' })).toHaveAttribute('aria-checked', 'true');
     await expect(view.locator('.rn-feature').first()).toBeVisible();
   });
+
+  test('a screenshot opens in a viewer over the page, which steps through its week', async ({ page, context }) => {
+    await page.evaluate(() => { location.hash = '#release-notes'; });
+    const view = page.locator('#view-release-notes');
+    const thumbs = view.locator('.rn-week').first().locator('.rn-thumb a');
+    await expect(thumbs.first()).toBeVisible();
+    const total = await thumbs.count();
+    expect(total).toBeGreaterThan(1);
+
+    await thumbs.first().click();
+    const viewer = page.locator('#rnViewer');
+    const img = viewer.locator('img');
+    await expect(viewer).toBeVisible();
+    expect(context.pages()).toHaveLength(1); // no new tab
+    await expect(viewer.locator('.rn-viewer-count')).toHaveText(`1 of ${total}`);
+    await expect(viewer.locator('.rn-viewer-prev')).toBeDisabled();
+    const first = await img.getAttribute('src');
+
+    await viewer.getByRole('button', { name: 'Next screenshot' }).click();
+    await expect(viewer.locator('.rn-viewer-count')).toHaveText(`2 of ${total}`);
+    expect(await img.getAttribute('src')).not.toBe(first);
+    await page.keyboard.press('ArrowLeft');
+    await expect(viewer.locator('.rn-viewer-count')).toHaveText(`1 of ${total}`);
+    await expect(viewer.locator('.rn-viewer-caption')).not.toBeEmpty();
+
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await thumbs.nth(1).click();
+    await expect(viewer.locator('.rn-viewer-count')).toHaveText(`2 of ${total}`);
+    await viewer.getByRole('button', { name: 'Close' }).click();
+    await expect(viewer).toBeHidden();
+  });
 });

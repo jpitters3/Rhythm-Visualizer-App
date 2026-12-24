@@ -25,9 +25,11 @@ test.describe('A new version of Panafide', () => {
     const url = await appModuleUrl(page, MODULE);
     await page.evaluate(async (url) => (await import(url)).checkForUpdate('b-old'), url);
     expect(calls).toBe(1);
-    const banner = page.locator('.toast', { hasText: 'A new version of Panafide is available.' });
+    const banner = page.locator('.app-update-banner');
     await expect(banner).toBeVisible();
+    await expect(banner).toContainText('A new version of Panafide is ready.');
     await expect(banner.getByRole('button', { name: 'Refresh' })).toBeVisible();
+    await expect.poll(async () => (await banner.boundingBox())?.y).toBe(0); // across the top, once slid in
 
     await Promise.all([
       page.waitForEvent('load'),
@@ -35,12 +37,21 @@ test.describe('A new version of Panafide', () => {
     ]);
   });
 
+  test('Dismiss puts the banner away', async ({ page }) => {
+    await page.route('**/version.json*', route => route.fulfill({ json: { build: 'b-new', notes: '' } }));
+    const url = await appModuleUrl(page, MODULE);
+    await page.evaluate(async (url) => (await import(url)).checkForUpdate('b-old'), url);
+    const banner = page.locator('.app-update-banner');
+    await banner.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(banner).toHaveCount(0);
+  });
+
   test('the same build offers nothing', async ({ page }) => {
     await page.route('**/version.json*', route => route.fulfill({ json: { build: 'b-same', notes: '' } }));
     const url = await appModuleUrl(page, MODULE);
     await page.evaluate(async (url) => (await import(url)).checkForUpdate('b-same'), url);
     await page.waitForTimeout(300);
-    await expect(page.locator('.toast', { hasText: 'new version' })).toHaveCount(0);
+    await expect(page.locator('.app-update-banner')).toHaveCount(0);
   });
 
   test('the first load of a new build opens Release notes only when they hold an unseen week', async ({ page }) => {

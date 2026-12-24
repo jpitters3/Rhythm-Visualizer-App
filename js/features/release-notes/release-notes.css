@@ -164,9 +164,109 @@
   object-position: bottom;
 }
 
+.rn-shot a,
+.rn-thumb a { cursor: zoom-in; }
+
+/* Screenshot viewer */
+.rn-viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+}
+.rn-viewer[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  animation: rn-viewer-in 0.18s ease-out;
+}
+.rn-viewer::backdrop {
+  background: rgba(8, 10, 18, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.rn-viewer-figure {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.rn-viewer-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 110px);
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.rn-viewer-figure figcaption {
+  font-size: 14px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+}
+.rn-viewer-count {
+  margin-left: 8px;
+  color: rgba(255, 255, 255, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.rn-viewer-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.rn-viewer-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+.rn-viewer-btn:disabled { opacity: 0.3; cursor: default; }
+.rn-viewer-btn[hidden] { display: none; }
+.rn-viewer-btn svg { width: 22px; height: 22px; }
+.rn-viewer-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+}
+
+/* Phones: arrows over the image's lower corners; swiping works too */
+@media (max-width: 600px) {
+  .rn-viewer-prev,
+  .rn-viewer-next {
+    position: absolute;
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .rn-viewer-prev { left: 16px; }
+  .rn-viewer-next { right: 16px; }
+  .rn-viewer-figure img { max-height: calc(100dvh - 170px); }
+}
+
+@keyframes rn-viewer-in {
+  from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rn-switch-track,
   .rn-switch-thumb {
     transition: none;
   }
+  .rn-viewer[open] { animation: none; }
 }

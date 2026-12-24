@@ -4,6 +4,108 @@
 
 export const RELEASES = [
   {
+    week: '2026-12-21',
+    summary: [
+      'The Studio opens in Read mode, just the music. Switch to Edit (the pencil on phones) to change it.',
+      'Hold a measure number to select several measures, then colour, delete or drag them together.',
+      'Panafide tells you when a new version is out, and shows you what’s new after you refresh.',
+      'Copy and paste keep each note’s hand and flam, and playback keeps time on a locked iPhone.',
+    ],
+    features: [
+      {
+        title: 'Read and Edit',
+        notes: [
+          'The Studio now opens in Read mode: the music, a number beside each measure and one row of counts that stays at the top as you scroll. Tapping cells, typing and tapping the pan change nothing, so you can play along without editing by accident.',
+          'Switch to Edit with Read | Edit beside the phrase name, or the pencil on phones. The Studio always opens in Read.',
+          'In Edit, the note tools appear at the bottom of the grid when you select a cell, instead of covering the play bar. On phones they take the pan’s place, with no empty space below them.',
+          'Every other line of measures is lightly shaded, so your eye follows the line across.',
+          'Measures side by side line up, even when one has a section name above it.',
+        ],
+        images: [
+          { src: 'release-notes/2026-12-21/read-mode.webp', alt: 'The Studio in Read mode: four measures of notes, a number beside each and one row of counts at the top', caption: 'Read: just the music' },
+          { src: 'release-notes/2026-12-21/edit-tools.webp', alt: 'The Studio in Edit mode with a note selected and the note tools along the bottom of the grid', caption: 'Edit: the note tools sit at the bottom of the grid' },
+        ],
+      },
+      {
+        title: 'Measures',
+        notes: [
+          'In Edit, tap a measure’s number to colour it, name it or delete it. Delete measure has moved here from the note tools.',
+          'On phones, tapping another measure’s number moves to that measure instead of adding it to the selection.',
+          'Hold a measure’s number to select several: checkboxes appear, and a tap on any measure checks or unchecks it. Colour, name or delete the checked measures together.',
+          'Drag any checked measure to move them all at once. Measures that were apart come together, in their order, and one undo puts everything back.',
+        ],
+        images: [
+          { src: 'release-notes/2026-12-21/measure-multi-select.webp', alt: 'Measures 1 and 3 checked and coloured blue, with a window showing 2 selected, colours, a section name field and Delete 2 measures', caption: 'Hold a measure number to select several' },
+        ],
+      },
+      {
+        title: 'New versions',
+        notes: [
+          'When a new version of Panafide is out, a banner across the top offers Refresh. Your latest changes are saved first.',
+          'After an update that comes with new release notes, Panafide opens them once, so you see what changed. Until you’ve read them, the account menu marks Release notes as New.',
+        ],
+        images: [
+          { src: 'release-notes/2026-12-21/new-version.webp', alt: 'A gold banner across the top reading “A new version of Panafide is ready. Refresh to get it.” with a Refresh button', caption: 'A new version is out' },
+        ],
+      },
+      {
+        title: 'Playing and editing',
+        notes: [
+          'Copy and paste keep each note’s hand (left or right) and its flam.',
+          'Playback keeps time with an iPhone locked or its screen off, instead of playing beats late and bunched together.',
+          'Fixed: some notes on some handpans were silent (among them A#, C#5, D5, F5 and G5, and two Dings), mostly on custom handpans.',
+          'Fixed: pressing Save just after an edit saved the phrase twice, and the save cloud showed the wrong message.',
+        ],
+      },
+    ],
+  },
+  {
+    week: '2026-12-14',
+    summary: [
+      'Phrases keep their earlier versions: look back through them and restore any one.',
+      'Save and Save As… in the phrase menu, and a cloud beside the title that shows whether your phrase is saved.',
+      'A phrase changed in another tab or on another device is never saved over: your edits are kept as a “v2” copy.',
+      'The Library has been rebuilt, with folders inside folders.',
+      'Panafide opens faster, and makes room for a side panel without squeezing the header or play bar.',
+    ],
+    features: [
+      {
+        title: 'Version history',
+        notes: [
+          'Each phrase keeps its earlier versions. Open Version history from the phrase menu: on desktop, step through them with the arrows under the title; on phones, pick one from a timeline.',
+          'Restore puts an earlier version back, and the version it replaces is kept too, so nothing is lost.',
+          'Free members see the last 3 versions; Panafide+ members see them all.',
+        ],
+      },
+      {
+        title: 'Saving',
+        notes: [
+          'The phrase menu has Save, which saves under the phrase’s name and keeps a version labelled Saved, and Save As…, which asks for a new name.',
+          'A cloud beside the title shows how your phrase stands: saved, saved as a new version, no change since the last version, not saved yet, or (in red) couldn’t reach the server.',
+          'If the phrase was changed, renamed or deleted in another tab or on another device, your edits are saved as a copy (“Groove v2”) instead of over it. Open original takes you back to the other one.',
+        ],
+      },
+      {
+        title: 'Library',
+        notes: [
+          'Folders can hold folders. The path at the top shows where you are; tap any part of it to go back up.',
+          'Move folders with Move… or by dragging them. Folder cards say what’s inside, like “3 items, 1 folder”.',
+          'Deleting a folder moves what was in it up one level, instead of to the top.',
+          'Moves show straight away, and renaming, archiving or deleting no longer reloads the whole page.',
+          'New folder, rename, duplicate and delete use Panafide’s own windows instead of the browser’s.',
+        ],
+      },
+      {
+        title: 'Faster and tidier',
+        notes: [
+          'Panafide opens faster: each screen loads the first time you visit it, instead of everything at once.',
+          'With a side panel open (Composer, Courses), the header and the play bar make room instead of overlapping, and the Studio toolbar switches to icons only when it runs short of space.',
+          'On iPhone, dark mode no longer flashes white.',
+        ],
+      },
+    ],
+  },
+  {
     week: '2026-12-07',
     summary: [
       'Sign in with Google, a code sent to your email, or a passkey (Face ID, fingerprint or device PIN).',
