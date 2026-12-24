@@ -22,6 +22,7 @@ import { initMobileMenu } from '../ui/mobile-menu.js';
 import { initShortcuts } from '../features/studio/keyboard-shortcuts.js';
 import { initMeasureActions } from '../features/studio/measure-actions.js';
 import { initMeasureSelect } from '../features/studio/measure-select.js';
+import { initGridCorners } from '../features/studio/grid-corners.js';
 import { initStudioMode } from '../features/studio/studio-mode.js';
 import { initPanelResize } from '../ui/panel-resize.js';
 import { HistoryManager } from '../engine/history.js';
@@ -91,6 +92,7 @@ async function init() {
     initMobileMenu();
     initMeasureActions();
     initMeasureSelect();
+    initGridCorners();
     initStudioMode();
     initPanelResize();
     initPresentation();

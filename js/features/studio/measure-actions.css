@@ -246,6 +246,19 @@ body.dark:not(.present) .measure-row.measure-alt:not([data-color]) {
   background: var(--ui-surface-solid);
   border-bottom: 1px solid var(--ui-edge);
 }
+/* The grid's side borders run straight up; this carries them round the corners
+   (outside is clipped by grid-corners.js) */
+body:not(.present) .measure-counts::before {
+  content: '';
+  position: absolute;
+  z-index: -1; /* under the counts, over nothing that scrolls */
+  inset: -1px -1px 0;
+  background: var(--ui-surface-solid); /* the edge colour is translucent */
+  border: 1px solid var(--ui-edge);
+  border-bottom: 0;
+  border-radius: calc(var(--ui-radius-lg) + 1px) calc(var(--ui-radius-lg) + 1px) 0 0;
+  pointer-events: none;
+}
 .measure-counts-seg {
   flex: 0 0 100%;
   min-width: 0;
