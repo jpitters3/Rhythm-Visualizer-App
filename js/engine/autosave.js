@@ -55,7 +55,7 @@ async function doSave() {
     // The name is the phrase being edited, which may no longer be the selected one
     // mid-switch; the state is the Studio copy, never whatever the grid holds now
     const saved = await dbSavePattern(name, state, 'manual', { replace: true });
-    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: saved ? saved.name : name, fromSave: true });
+    Bus.emit(BUS_EVENT.PATTERN_SAVED, { name: saved ? saved.name : name, fromSave: true, auto: true });
   } catch (err) {
     console.error('Auto-save failed', err);
     Bus.emit(BUS_EVENT.AUTOSAVE_FAILED, { name });
@@ -84,11 +84,12 @@ function schedule() {
 
 export function initAutoSave() {
   Bus.on(BUS_EVENT.GRID_CHANGED, schedule);
-  // A phrase loaded or saved: the grid is that phrase again. A different phrase
-  // means any pending edit no longer belongs to the old one, so drop it.
+  // A phrase loaded or saved: the grid is that phrase again, so a pending edit
+  // is either in it (saved by hand) or no longer belongs to it: drop it.
+  // Not after an auto-save, which may finish after newer edits were queued.
   Bus.on(BUS_EVENT.PATTERN_SAVED, (e) => {
     borrowed = false;
-    if (pendingName && e.detail?.name !== pendingName) {
+    if (pendingName && !e.detail?.auto) {
       clearTimeout(timer);
       pendingName = '';
       pendingState = null;
