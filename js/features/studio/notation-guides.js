@@ -66,7 +66,11 @@ function gridIsEmpty() {
   return !(gridA.innerLabels || []).some(l => (Array.isArray(l) ? l.some(Boolean) : l));
 }
 
+// Hidden for now: the measure header it sat in is gone (one counts strip, a number column)
+const SHOW_LEGEND = false;
+
 function renderLegend() {
+  if (!SHOW_LEGEND) return;
   const header = measuresEl.querySelector('.measure-row .measure-header');
   if (!header || legendDismissed() || document.body.classList.contains('present')) return;
   let legend = header.querySelector('.notation-legend');

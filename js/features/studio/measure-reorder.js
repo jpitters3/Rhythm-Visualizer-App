@@ -114,6 +114,7 @@ function applyOrder(index) {
     r.style.translate = '';
   });
   drag.index = index;
+  drag.changed = true;
 }
 
 function placeGhost() {
@@ -196,32 +197,34 @@ function finish(commit) {
   const d = drag;
   if (!d || d.finishing) return;
   d.finishing = true;
-  const moved = d.index !== d.from;
-
-  // Ghost settles into the slot, then the grid re-renders in its new order
-  const slot = d.dragged[0].getBoundingClientRect();
+  // Ghost settles into its own card's slot, then the grid re-renders in its new order
+  const slot = d.grabbed.getBoundingClientRect();
   d.ghost.classList.add('settling');
   d.ghost.style.translate = `${slot.left}px ${slot.top}px`;
 
   setTimeout(() => {
     teardown();
-    if (commit && moved) moveMeasures(d.from, d.dragged.length, d.index, d.ctx);
-    else if (moved) renderAllMeasures(d.ctx);
+    const moved = commit && moveMeasures(d.indexes, d.index, d.ctx);
+    if (!moved && d.changed) renderAllMeasures(d.ctx);
   }, SLIDE_MS);
 }
 
-/* Starts a drag of measures [from, from+count) from a pointer event.
+/* Starts a drag of the measures at `indexes` from a pointer event; any apart
+   gather beside the grabbed one, and drop together in order.
    The caller has already decided this is a drag (moved past threshold). */
-export function startMeasureDrag(ctx, from, count, ev) {
+export function startMeasureDrag(ctx, indexes, ev) {
   if (drag) return;
   const container = ctx.container;
   const scroller = container?.querySelector('.measures-scroller');
   if (!scroller) return;
   const rows = rowsOf(scroller);
-  const dragged = rows.slice(from, from + count);
+  const sorted = [...new Set(indexes)].sort((a, b) => a - b);
+  const dragged = sorted.map(i => rows[i]).filter(Boolean);
   if (!dragged.length) return;
+  const count = dragged.length;
 
-  const grabbed = ev.target.closest?.('.measure-row') || dragged[0];
+  const hit = ev.target.closest?.('.measure-row');
+  const grabbed = dragged.includes(hit) ? hit : dragged[0];
   const gb = grabbed.getBoundingClientRect();
   const ghost = grabbed.cloneNode(true);
   ghost.classList.add('measure-drag-ghost');
@@ -237,11 +240,13 @@ export function startMeasureDrag(ctx, from, count, ev) {
   document.body.appendChild(ghost);
 
   // Offset keeps the grab point under the pointer; for a block, the ghost is the grabbed card
+  const others = rows.filter(r => !dragged.includes(r));
+  const start = others.filter(r => rows.indexOf(r) < rows.indexOf(grabbed)).length;
   drag = {
-    ctx, container, scroller, dragged, ghost,
+    ctx, container, scroller, dragged, grabbed, ghost, others,
+    indexes: sorted,
     scrollEl: scrollParentOf(scroller),
-    others: rows.filter(r => !dragged.includes(r)),
-    from, index: from,
+    index: start, changed: false,
     pointerId: ev.pointerId,
     px: ev.clientX, py: ev.clientY,
     offX: ev.clientX - gb.left, offY: ev.clientY - gb.top,
@@ -255,6 +260,7 @@ export function startMeasureDrag(ctx, from, count, ev) {
 
   container.classList.add('measures-reordering');
   dragged.forEach(r => r.classList.add('measure-drag-slot'));
+  if (sorted[count - 1] - sorted[0] >= count) applyOrder(start); // gather the ones apart
   placeGhost();
   navigator.vibrate?.(10);
 

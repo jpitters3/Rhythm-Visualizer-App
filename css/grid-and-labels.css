@@ -374,6 +374,7 @@ body.present .cell.play {
   padding: 0 15px;
   overflow-y: auto;
   position: relative;
+  scroll-padding-top: 44px; /* a cell scrolled into view stops below the sticky counts strip */
 
   /* Base setup for smooth transitions */
   scroll-behavior: smooth;

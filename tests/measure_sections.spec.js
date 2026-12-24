@@ -3,7 +3,8 @@ const { test, expect } = require('./fixtures');
 const { gotoStudio, clearGrid, closeMobileControlsIfNeeded } = require('./helpers');
 
 const rows = (page) => page.locator('#measures .measure-row');
-const header = (page, m) => rows(page).nth(m).locator('.measure-header');
+// A measure's number column: its handle in Edit mode
+const header = (page, m) => rows(page).nth(m).locator('.measure-num');
 const pop = (page) => page.locator('.measure-pop');
 
 async function ensureMeasures(page, n) {
@@ -44,7 +45,7 @@ test.describe('Measure sections', () => {
     await page.waitForSelector('.measure-row');
     await clearGrid(page, 'A');
     await closeMobileControlsIfNeeded(page);
-    await ensureMeasures(page, 3);
+    await ensureMeasures(page, 3); // the fixture opens the Studio in Edit
   });
 
   test('Click a measure to colour it; undo removes the colour', { tag: '@core' }, async ({ page }) => {
@@ -121,11 +122,12 @@ test.describe('Measure sections', () => {
 
       const from = await header(page, 1).boundingBox();
       const to = await rows(page).nth(0).boundingBox();
-      await page.mouse.move(from.x + 30, from.y + from.height / 2);
+      const fx = from.x + from.width / 2;
+      await page.mouse.move(fx, from.y + from.height / 2);
       await page.mouse.down();
-      await page.mouse.move(from.x + 30, from.y - 20, { steps: 4 });
+      await page.mouse.move(fx, from.y - 20, { steps: 4 });
       await expect(page.locator('#measures')).toHaveClass(/measures-reordering/);
-      await page.mouse.move(to.x + 30, to.y + 8, { steps: 10 });
+      await page.mouse.move(fx, to.y + 8, { steps: 10 });
       await page.mouse.up();
 
       await expect(page.locator('#measures')).not.toHaveClass(/measures-reordering/);
@@ -153,7 +155,7 @@ test.describe('Measure sections', () => {
 
       const card = await rows(page).nth(0).boundingBox();
       const grip = await header(page, 0).boundingBox();
-      const x = grip.x + 30;
+      const x = grip.x + grip.width / 2;
       const y = grip.y + grip.height / 2;
       await page.mouse.move(x, y);
       await page.mouse.down();
@@ -164,6 +166,47 @@ test.describe('Measure sections', () => {
 
       await expect(rows(page).nth(1).locator('.cell').first().locator('.inner')).toHaveText('4');
       await expect(rows(page).nth(0).locator('.cell').nth(0).locator('.inner')).toHaveText('');
+    });
+
+    test('Multi-select: checked measures apart drag together from anywhere on them, and land in order', async ({ page }) => {
+      await ensureMeasures(page, 4);
+      const s = await stepsPerMeasure(page);
+      await setNote(page, 0, '1');
+      await setNote(page, s, '2');
+      await setNote(page, 2 * s, '3');
+      await rows(page).nth(0).evaluate(el => el.scrollIntoView({ block: 'start' }));
+
+      // Hold measure 1's number, then check measure 3
+      const n0 = await header(page, 0).boundingBox();
+      await page.mouse.move(n0.x + n0.width / 2, n0.y + n0.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      await page.mouse.up();
+      await expect(page.locator('body')).toHaveClass(/measure-multi/);
+      await header(page, 2).click();
+      await expect(pop(page).locator('.measure-pop-title')).toHaveText('2 selected');
+
+      // Drag by a cell of measure 3, past the last measure
+      const cell = await rows(page).nth(2).locator('.cell').nth(3).boundingBox();
+      const last = await rows(page).nth(3).boundingBox();
+      const x = cell.x + cell.width / 2;
+      await page.mouse.move(x, cell.y + cell.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, cell.y + 30, { steps: 4 });
+      await expect(page.locator('#measures')).toHaveClass(/measures-reordering/);
+      await expect(page.locator('#measures .measure-drag-slot')).toHaveCount(2);
+      await page.mouse.move(x, last.y + last.height - 4, { steps: 12 });
+      await page.mouse.up();
+
+      await expect(page.locator('#measures')).not.toHaveClass(/measures-reordering/); // dropped, not mid-drag
+      // 2, 4, then 1 and 3 side by side
+      const first = (m) => rows(page).nth(m).locator('.cell').first().locator('.inner');
+      await expect(first(0)).toHaveText('2');
+      await expect(first(2)).toHaveText('1');
+      await expect(first(3)).toHaveText('3');
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(first(0)).toHaveText('1');
+      await expect(first(2)).toHaveText('3');
     });
 
     test('Colours stay with their measure when an earlier measure is deleted', { tag: '@core' }, async ({ page }) => {
@@ -183,27 +226,81 @@ test.describe('Measure sections', () => {
 
   });
 
-  test('Touch: long-press opens the picker; tapping another measure extends the range', { tag: '@core' }, async ({ page }) => {
-    await touch(page, header(page, 0), 600);
+  test('Touch: a tap on the number opens the picker; a tap on another number moves to it', { tag: '@core' }, async ({ page }) => {
+    await touch(page, header(page, 0), 60);
     await expect(pop(page)).toBeVisible();
     await expect(rows(page).nth(0)).toHaveClass(/measure-selected/);
 
-    // Any part of another card (a cell here) extends while selecting
-    await touch(page, rows(page).nth(2).locator('.cell').first(), 50);
-    await expect(pop(page).locator('.measure-pop-title')).toHaveText('3 measures');
+    await touch(page, header(page, 2), 60);
+    await expect(pop(page).locator('.measure-pop-title')).toHaveText('Measure 3');
+    await expect(rows(page).nth(0)).not.toHaveClass(/measure-selected/);
+    await expect(rows(page).nth(2)).toHaveClass(/measure-selected/);
 
-    await pop(page).locator('.measure-swatch[data-color="orange"]').click();
-    for (let m = 0; m < 3; m++) await expect(rows(page).nth(m)).toHaveAttribute('data-color', 'orange');
-
-    // A name typed on touch is kept when the picker is closed by tapping away
+    // A name typed on touch is kept when the picker is closed
     await pop(page).locator('.measure-pop-name').fill('Verse');
     await pop(page).locator('.measure-pop-close').click();
     await expect(pop(page)).toBeHidden();
-    await expect(rows(page).nth(0).locator('.measure-section-name')).toHaveText('Verse');
+    await expect(rows(page).nth(2).locator('.measure-section-name')).toHaveText('Verse');
   });
 
-  test('A quick touch tap on a measure header does nothing', async ({ page }) => {
-    await touch(page, header(page, 1), 60);
+  test('Hold a number to select several with checkboxes; colour and delete them together', { tag: '@core' }, async ({ page }) => {
+    await ensureMeasures(page, 4);
+    await touch(page, header(page, 0), 700);
+    await expect(page.locator('body')).toHaveClass(/measure-multi/);
+    await expect(pop(page).locator('.measure-pop-title')).toHaveText('1 selected');
+    await expect(header(page, 0).locator('.measure-check')).toHaveAttribute('aria-checked', 'true');
+    await expect(header(page, 1).locator('.measure-check')).toBeVisible();
+
+    // Anywhere on a measure (a cell here) adds it; again removes it
+    await touch(page, rows(page).nth(2).locator('.cell').first(), 50);
+    await touch(page, rows(page).nth(3).locator('.cell').first(), 50);
+    await touch(page, rows(page).nth(3).locator('.cell').first(), 50);
+    await expect(pop(page).locator('.measure-pop-title')).toHaveText('2 selected');
+    await expect(header(page, 2).locator('.measure-check')).toHaveAttribute('aria-checked', 'true');
+
+    await pop(page).locator('.measure-swatch[data-color="orange"]').click();
+    await expect(rows(page).nth(0)).toHaveAttribute('data-color', 'orange');
+    await expect(rows(page).nth(1)).not.toHaveAttribute('data-color', /.+/);
+    await expect(rows(page).nth(2)).toHaveAttribute('data-color', 'orange');
+
+    await pop(page).locator('.measure-pop-delete').click();
+    await page.locator('#confirmModal.open').waitFor({ timeout: 5000 });
+    await page.click('#confirmOkBtn');
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).nth(0)).not.toHaveAttribute('data-color', /.+/);
+    await expect(pop(page)).toBeHidden();
+    await expect(page.locator('body')).not.toHaveClass(/measure-multi/);
+  });
+
+  test('Delete in the picker removes that measure', async ({ page }) => {
+    await header(page, 1).click();
+    await expect(pop(page).locator('.measure-pop-delete')).toHaveText('Delete measure');
+    await pop(page).locator('.measure-pop-delete').click();
+    await page.locator('#confirmModal.open').waitFor({ timeout: 5000 });
+    await page.click('#confirmOkBtn');
+    await expect(rows(page)).toHaveCount(2);
+  });
+
+  test('Touch: a tap on a measure\'s cells (not its number) opens nothing', async ({ page }) => {
+    await touch(page, rows(page).nth(1).locator('.measure-body'), 60);
+    await expect(pop(page)).toBeHidden();
+  });
+
+  test('Read mode: no handles, no section names, and the number column picks nothing up', async ({ page }) => {
+    await header(page, 0).click();
+    await pop(page).locator('.measure-pop-name').fill('Verse');
+    await pop(page).locator('.measure-pop-name').press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(rows(page).nth(0).locator('.measure-section-name')).toBeVisible();
+    await expect(rows(page).nth(0).locator('.measure-grip')).toBeVisible();
+
+    // Read | Edit on desktop, the pencil on phones
+    await page.locator('[data-studio-mode="read"]:visible, [data-studio-toggle]:visible').click();
+    await expect(page.locator('body')).not.toHaveClass(/studio-edit/);
+    await expect(rows(page).nth(0).locator('.measure-section-name')).toBeHidden();
+    await expect(rows(page).nth(0).locator('.measure-grip')).toBeHidden();
+    await expect(header(page, 0)).toHaveText('1');
+    await header(page, 0).click();
     await expect(pop(page)).toBeHidden();
   });
 });

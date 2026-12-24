@@ -5,6 +5,7 @@ import { HistoryManager } from '../../engine/history.js';
 import { isReviewing } from '../coaching/coaching-mode.js';
 import { AUTO_ADVANCE_KEY } from '../../core/config.js';
 import { isEditMulti, multiEditSessionSlot, advanceMultiEditSessionSlot, freePlay } from '../../core/state.js';
+import { studioReading } from './studio-mode.js';
 
 // Auto-advance: after writing a note, the caret moves to the next step
 let autoAdvance = (localStorage.getItem(AUTO_ADVANCE_KEY) === 'on');
@@ -68,6 +69,8 @@ export function writeToSelected(label, { advance = true } = {}, ctx) {
  */
 export function writeToSession(label, { advance = true } = {}, ctx) {
   if (freePlay) return; // playing the pan, not writing to the grid
+  const c = ctx || activeGrid;
+  if (c?.container && studioReading(c.container)) return; // Read mode: the pan just sounds
   if (isEditMulti && multiEditSessionSlot !== null) {
     if (multiEditSessionSlot >= 4) return;
     setActiveSubIndex(multiEditSessionSlot);

@@ -663,6 +663,54 @@ div.container {
   gap: 6px;
 }
 
+/* Read / Edit (js/features/studio/studio-mode.js) */
+.studio-mode {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-edge);
+}
+.studio-mode-btn {
+  height: auto;
+  min-width: 0;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: none;
+}
+.studio-mode-btn.active { background: var(--accent); color: #fff; }
+body.dark .studio-mode-btn.active { color: #1a1a1a; }
+body.present .studio-mode,
+body.present .studio-mode-pencil { display: none; }
+
+.studio-mode-pencil { display: none; }
+@media (max-width: 900px) {
+  .studio-mode { display: none; }
+  .studio-mode-pencil {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    min-width: 0;
+    padding: 0;
+    position: relative;
+    top: 4px; /* the title row is pulled up 5px; the scrolling view would clip the ring */
+    border: 1px solid var(--ui-edge);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ui-muted);
+    box-shadow: none;
+  }
+  .studio-mode-pencil svg { width: 16px; height: 16px; }
+  .studio-mode-pencil[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  body.dark .studio-mode-pencil[aria-pressed="true"] { color: #1a1a1a; }
+}
+
 /* Pill button wrapping the name + chevron — signals "click to switch phrase",
    matching the Notion/Figma/Google Docs convention for a file-switcher title. */
 .grid-phrase-name-btn {

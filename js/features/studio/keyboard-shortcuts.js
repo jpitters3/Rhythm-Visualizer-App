@@ -11,6 +11,7 @@ import { writeToSession, getAutoAdvance } from './compose-mode.js';
 import { Modal } from '../../ui/modal.js';
 import { Sidepanel } from '../../ui/sidepanel.js';
 import { targetEl } from '../../core/dom.js';
+import { studioReading } from './studio-mode.js';
 
 export function initShortcuts() {
   document.addEventListener('keydown', (e) => {
@@ -78,7 +79,8 @@ export function initShortcuts() {
       }
     }
 
-    if (mod && e.key.toLowerCase() === 'v') {
+    const reading = !!ctx?.container && studioReading(ctx.container);
+    if (mod && e.key.toLowerCase() === 'v' && !reading) {
       // We need to know if clipboard has content.
       // Usually 'beatClipboard' was exported from notegrid.js?
       // Let's assume pasteSelection handles empty clipboard gracefully.
@@ -102,6 +104,7 @@ export function initShortcuts() {
       return;
     }
 
+    if (reading) return; // Read mode: no writing, deleting or flams
     // From this point onwards in this function,
     // assign the beat to a ding, tak, slap, or note
     // based on the key that was pressed

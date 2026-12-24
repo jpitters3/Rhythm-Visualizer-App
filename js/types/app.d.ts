@@ -6,7 +6,7 @@ import type { Tables } from './database';
 export type StepLabel = string | string[] | null;
 
 export type MeasureSection = {
-  name?: string;
+  label?: string;
   color?: string;
 };
 
@@ -121,7 +121,7 @@ export interface BusEvents {
   'grid:rendered': { gridId: string };
   'grid:changed': undefined;
   // checkpoint: a manual Save kept a new version, or there was no change to keep
-  'pattern:saved': { name: string; fromSave?: boolean; checkpoint?: 'new' | 'unchanged' };
+  'pattern:saved': { name: string; fromSave?: boolean; auto?: boolean; checkpoint?: 'new' | 'unchanged' };
   'pattern:kept-as-copy': { from: string; to: string };
   'pattern:autosave-toggled': { on: boolean };
   'pattern:autosave-failed': { name: string };
@@ -140,6 +140,7 @@ export interface BusEvents {
   'handpans:open-share': { handpanId: string };
   'practice:items-changed': undefined;
   'grid:zoom-changed': { ctx: unknown };
+  'studio:mode-changed': { editing: boolean };
   'handpan:set-label-pref': { value: string };
   'transcription:calibration-done': undefined;
 }

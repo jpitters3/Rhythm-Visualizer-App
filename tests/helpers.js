@@ -88,9 +88,15 @@ async function openMobileControlsIfNeeded(page) {
 async function closeMobileControlsIfNeeded(page) {
   const btn = page.locator('#mobileControlsBtn').first();
   if (!(await btn.isVisible().catch(() => false))) return;
+  // Already closing (a click outside the card closes it): a press now would reopen it
+  const closing = page.locator('.handpan-panel.controls-closing');
+  await closing.waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
   const isOpen = await page.locator('#primaryControlsWrapper')
     .evaluate(el => el.classList.contains('mobile-open')).catch(() => false);
-  if (isOpen) await btn.click();
+  if (!isOpen) return;
+  await btn.click();
+  // The card fades out before the handpan comes back
+  await page.locator('.handpan-panel.controls-mode').waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
 }
 
 /**

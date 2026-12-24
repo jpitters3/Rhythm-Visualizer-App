@@ -228,9 +228,15 @@
               </svg>
             </button>
             <span class="grid-phrase-name-extras">
+              <span class="studio-mode" role="group" aria-label="Mode">
+                <button type="button" class="studio-mode-btn" data-studio-mode="read" aria-pressed="true" title="Read: the notation">Read</button>
+                <button type="button" class="studio-mode-btn" data-studio-mode="edit" aria-pressed="false" title="Edit: arrange measures by their number, name sections">Edit</button>
+              </span>
               <span id="phraseSaveStatus" class="phrase-save-status" role="status" hidden></span>
               <button id="quickSaveBtn" class="quick-save-btn" title="Save and keep a version" aria-label="Save">Save</button>
               <span id="composerSaveStatus" class="composer-save-status"></span>
+              <!-- Phones: one pencil toggle instead of Read | Edit; last, so the save cloud appearing doesn't move it -->
+              <button type="button" class="studio-mode-pencil" data-studio-toggle aria-pressed="false" aria-label="Edit" title="Edit: arrange measures, name sections, write notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button>
             </span>
           </div>
           <!-- Mobile notation tools: size on the left, undo and measures on the right -->
@@ -372,7 +378,8 @@
             </div>
           </div>
 
-          <div id="selectionMenuColumn" class="selection-menu-column">
+          <!-- The cell edit menu: docked at the foot of the grid while cells are selected (js/engine/range-selection.js) -->
+          <div id="selectionMenuColumn" class="selection-menu-column" data-compose-only hidden>
             <div id="selectionToolsWrapper" class="scrollable-controls-wrapper">
               <div class="scroll-indicator left">◂</div>
               <div id="selectionTools" class="selection-group scrollable-controls-content">
@@ -391,10 +398,9 @@
             </div>
             <div id="insertMeasureRow" class="selection-group insert-measure-row">
               <div class="insert-measure-pair">
-                <button id="selInsertAboveBtn" class="ctl-btn">+ Insert measure above</button>
-                <button id="selInsertBelowBtn" class="ctl-btn">+ Insert measure below</button>
+                <button id="selInsertAboveBtn" class="ctl-btn" title="Insert an empty measure above">+ Insert above</button>
+                <button id="selInsertBelowBtn" class="ctl-btn" title="Insert an empty measure below">+ Insert below</button>
               </div>
-              <button id="selDeleteMeasureBtn" class="sel-delete-measure-btn ctl-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>Delete measure</button>
             </div>
           </div>
         </div>

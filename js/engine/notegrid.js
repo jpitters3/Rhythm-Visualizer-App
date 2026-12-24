@@ -14,6 +14,7 @@ import { getNoteX } from '../features/handpan/handpanmap.js';
 import { getCurrentZoomLevel } from '../features/studio/grid-zoom-controls.js';
 import { createChordShapeDiagramEl, updateChordShapeDiagram } from '../features/chords/chord-shape-diagram.js';
 import { byId, targetEl, qs } from '../core/dom.js';
+import { studioReading } from '../features/studio/studio-mode.js';
 /** @typedef {import('./grid-context.js').GridContext} GridContext */
 
 export const cells = (ctx) => (ctx || activeGrid).cells;
@@ -228,26 +229,65 @@ export function updateGridLabels(ctx = activeGrid) {
   });
 }
 
-// A section name shows only where a run starts (previous measure differs)
+// The thin column left of a measure: its number, and in Edit mode its drag handle
 /** @param {number} m */
-function buildMeasureHeader(m, section, prev) {
-  const frag = document.createDocumentFragment();
+function buildMeasureNumber(m) {
+  const col = document.createElement('div');
+  col.className = 'measure-num';
   const grip = document.createElement('span');
   grip.className = 'measure-grip';
   grip.setAttribute('aria-hidden', 'true');
-  const title = document.createElement('span');
-  title.className = 'measure-title';
-  title.textContent = `Measure ${m + 1}`;
-  frag.append(grip, title);
+  const n = document.createElement('span');
+  n.className = 'measure-n';
+  n.textContent = String(m + 1);
+  const check = document.createElement('span'); // multi-select only (measure-select.js)
+  check.className = 'measure-check';
+  check.setAttribute('role', 'checkbox');
+  check.setAttribute('aria-checked', 'false');
+  check.setAttribute('aria-label', `Measure ${m + 1}`);
+  col.append(grip, check, n);
+  return col;
+}
+
+// A section name shows only where a run starts (previous measure differs); Edit mode only
+/** @param {import('../types/app').MeasureSection | null} section @param {import('../types/app').MeasureSection | null} prev */
+function buildSectionName(section, prev) {
   const startsRun = section?.label &&
     !(prev?.label === section.label && prev?.color === section.color);
-  if (startsRun) {
-    const name = document.createElement('span');
-    name.className = 'measure-section-name';
-    name.textContent = section.label;
-    frag.append(name);
+  if (!startsRun) return null;
+  const name = document.createElement('span');
+  name.className = 'measure-section-name';
+  name.textContent = section.label;
+  return name;
+}
+
+/** @param {string} label @returns {HTMLDivElement} */
+function labelCell(label) {
+  const lab = document.createElement('div');
+  lab.textContent = label;
+  return lab;
+}
+
+// The counts (1 & 2 &), once, stuck to the top of the measures: a strip per measure
+// on a line, each laid out like a measure row (number column, then the counts)
+/** @param {GridContext} ctx @param {number} cols @param {number} perRow @param {string} flexBasis */
+function buildCounts(ctx, cols, perRow, flexBasis) {
+  const strip = document.createElement('div');
+  strip.className = 'measure-counts';
+  for (let k = 0; k < perRow; k++) {
+    const seg = document.createElement('div');
+    seg.className = 'measure-counts-seg';
+    seg.style.flexBasis = flexBasis;
+    const labels = document.createElement('div');
+    labels.className = 'labels';
+    labels.style.setProperty('--cols', String(cols));
+    for (let i = 0; i < cols; i++) labels.appendChild(labelCell(labelForStep(i, ctx)));
+    const num = document.createElement('div');
+    num.className = 'measure-num';
+    seg.append(num, labels);
+    strip.appendChild(seg);
   }
-  return frag;
+  return strip;
 }
 
 export function renderAllMeasures(ctx = activeGrid) {
@@ -294,6 +334,10 @@ export function renderAllMeasures(ctx = activeGrid) {
 
   const sections = Array.isArray(ctx.measureSections) ? ctx.measureSections : [];
   sections.length = Math.min(sections.length, measureCount);
+  const perRow = zoomLevel.measuresPerRow;
+  // No gap between measures (so line stripes run across); 1px slack for subpixel rounding
+  const flexBasis = perRow > 1 ? `calc((100% - 1px) / ${perRow})` : '';
+  scroller.appendChild(buildCounts(ctx, cols, perRow, flexBasis));
 
   for (let m = 0; m < measureCount; m++) {
     const row = document.createElement('div');
@@ -301,6 +345,8 @@ export function renderAllMeasures(ctx = activeGrid) {
     row.dataset.measure = String(m);
     const section = sections[m] || null;
     if (section?.color) row.dataset.color = section.color;
+    if (Math.floor(m / perRow) % 2) row.classList.add('measure-alt');
+    if (m >= Math.floor((measureCount - 1) / perRow) * perRow) row.classList.add('measure-last-line');
     if (s >= 16) row.classList.add('sixteen-beats');
     else if (s >= 12) row.classList.add('twelve-beats');
     if (s > 4 && s <= 6) row.classList.add('fewer-beats');
@@ -311,20 +357,14 @@ export function renderAllMeasures(ctx = activeGrid) {
     // (one full-width measure per row) — zoom-in never touches this; a
     // zoomed-in measure just wraps internally via --cols below, it never
     // adds columns.
-    // Subtracts this row's share of the column-gap (12px, matching
-    // .measures-scroller's gap) — plain `100%/N` ignores the (N-1) gaps
-    // between items, so N items at exactly 100%/N width overflow by
-    // (N-1)*gap and one wraps to its own line instead of sharing it.
-    // The extra 1px is slack for calc()/layout subpixel rounding — sizing
-    // to the exact available width left zero margin and could round up
-    // just enough to force an unwanted extra wrap.
-    const n = zoomLevel.measuresPerRow;
-    row.style.flexBasis = n > 1 ? `calc((100% - ${(n - 1) * 12 + 1}px) / ${n})` : '';
+    row.style.flexBasis = flexBasis;
 
-    const header = document.createElement('div');
-    header.className = 'measure-header';
-    header.append(buildMeasureHeader(m, section, sections[m - 1] || null));
-    row.appendChild(header);
+    row.appendChild(buildMeasureNumber(m));
+    const body = document.createElement('div');
+    body.className = 'measure-body';
+    const name = buildSectionName(section, sections[m - 1] || null);
+    if (name) body.appendChild(name);
+    row.appendChild(body);
 
     // Print labels and cells
     for (let chunkStart = 0; chunkStart < s; chunkStart += cols) {
@@ -339,9 +379,7 @@ export function renderAllMeasures(ctx = activeGrid) {
       grid.style.setProperty('--cols', String(cols));
 
       for (let i = chunkStart; i < chunkEnd; i++) {
-        const lab = document.createElement('div');
-        lab.textContent = labelForStep(i, ctx);
-        labels.appendChild(lab);
+        labels.appendChild(labelCell(labelForStep(i, ctx)));
 
         // cell
         const cell = document.createElement('div');
@@ -447,8 +485,10 @@ export function renderAllMeasures(ctx = activeGrid) {
         attachCellListeners(cell, ctx);
         grid.appendChild(cell);
       }
-      row.appendChild(labels);
-      row.appendChild(grid);
+      // The counts strip labels a measure's first line; a wrapped measure's later
+      // lines (zoomed in) count on from there (3 & 4 &), so they keep their own
+      if (chunkStart > 0) body.appendChild(labels);
+      body.appendChild(grid);
     }
     scroller.appendChild(row);
   }
@@ -725,6 +765,7 @@ function attachCellListeners(cell, ctx = activeGrid) {
       }
       return; // BLOCK EDITING
     }
+    if (studioReading(cell)) return;
 
     // Fires for every real user click/tap on a cell (as opposed to the many
     // programmatic setCaret() calls elsewhere — paste, loading a pattern,
@@ -882,12 +923,13 @@ function attachCellListeners(cell, ctx = activeGrid) {
   cell.addEventListener('dblclick', (ev) => {
     ev.stopPropagation();
     if (tapCycle) return; // a quick double tap is two label steps, not multi-mode
-    if (isReviewing && isReviewing()) return; // BLOCK EDITING
+    if ((isReviewing && isReviewing()) || studioReading(cell)) return; // BLOCK EDITING
     activateMultiMode(cell, ctx);
   });
 
   cell.addEventListener('pointerdown', (ev) => {
     if (ev.button !== undefined && ev.button !== 0) return;
+    if (studioReading(cell)) return;
     if (typeof startLongPress === 'function') startLongPress(cell);
     cell.setPointerCapture?.(ev.pointerId);
   });
@@ -918,7 +960,7 @@ function attachCellListeners(cell, ctx = activeGrid) {
     ev.preventDefault();
     ev.stopPropagation();
     if (ev.button !== 2) return;
-    if (isReviewing && isReviewing()) return; // BLOCK EDITING
+    if ((isReviewing && isReviewing()) || studioReading(cell)) return; // BLOCK EDITING
 
     const i = parseInt(cell.dataset.index);
     if (isNaN(i)) return;

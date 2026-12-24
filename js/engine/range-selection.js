@@ -3,13 +3,9 @@ import { setLongPressFired } from '../core/state.js';
 import { isReviewing } from '../features/coaching/coaching-mode.js';
 import { Bus, BUS_EVENT } from '../core/bus.js';
 import { MOBILE_MAX_WIDTH } from '../core/config.js';
-import { qs } from '../core/dom.js';
+import { qs, setVisible } from '../core/dom.js';
 /** @typedef {import('./grid-context.js').GridContext} GridContext */
 
-
-// Where #measureTools sits while it's moved into the mobile panel
-/** @type {{ parent: HTMLElement, next: ChildNode | null } | null} */
-let measureToolsHome = null;
 function allCells(ctx) {
   return Array.from((ctx || activeGrid).cells);
 }
@@ -107,46 +103,50 @@ export function updateRangeHighlight(ctx) {
   }
 }
 
-/** Shows/hides the selection toolbar and (on mobile) swaps in the
- *  controls-mode panel that hides the handpan tabs.
+// The cell edit menu: at the foot of the grid; on a phone, where the grid is short,
+// in the handpan's place. Kept by reference: a re-render empties the grid.
+/** @type {HTMLElement | null} */
+let editMenu = null;
+const onPhone = () => window.innerWidth <= MOBILE_MAX_WIDTH;
+
+/** @param {GridContext} c */
+function dockEditMenu(c) {
+  editMenu ??= document.getElementById('selectionMenuColumn');
+  const home = onPhone() ? document.getElementById('panelControlsSlot') : c.container;
+  if (editMenu && home && editMenu.parentElement !== home) home.appendChild(editMenu);
+}
+
+/** @param {boolean} on */
+function panelSelectionMode(on) {
+  const panel = qs('.handpan-panel');
+  if (!panel || panel.classList.contains('selection-mode') === on) return;
+  panel.classList.toggle('selection-mode', on);
+}
+
+Bus.on(BUS_EVENT.GRID_RENDERED, () => {
+  if (editMenu && !editMenu.hidden) dockEditMenu(activeGrid);
+});
+
+/** Shows/hides the cell edit menu.
  * @param {GridContext} ctx
  */
 export function showSelectionMenu(ctx) {
   const c = ctx || activeGrid;
   const r = getRange(c);
-
-  // Update action bar (global for now, but linked to activeGrid)
   const selectionTools = document.getElementById('selectionTools');
   const insertMeasureRow = document.getElementById('insertMeasureRow');
   const selBarText = document.getElementById('selBarText');
+  if (!selectionTools || c !== activeGrid) return;
 
-  if (selectionTools && c === activeGrid) {
-    const count = r ? r.length : 0;
-    const showBar = (count > 0);
-    selectionTools.classList.toggle('visible', showBar);
-    insertMeasureRow?.classList.toggle('visible', showBar);
-    document.body.classList.toggle('has-selection', showBar);
-    if (selBarText) selBarText.textContent = `${count} selected`;
-
-    if (window.innerWidth <= MOBILE_MAX_WIDTH) {
-      const mt = document.getElementById('measureTools');
-      const panel = qs('.handpan-panel');
-      const slot = document.getElementById('panelControlsSlot');
-      if (mt && panel && slot) {
-        if (showBar && mt.parentElement !== slot) {
-          panel.style.minHeight = panel.getBoundingClientRect().height + 'px';
-          measureToolsHome = { parent: mt.parentElement, next: mt.nextSibling };
-          slot.appendChild(mt);
-          panel.classList.add('selection-mode');
-        } else if (!showBar && measureToolsHome) {
-          measureToolsHome.parent.insertBefore(mt, measureToolsHome.next || null);
-          measureToolsHome = null;
-          panel.classList.remove('selection-mode');
-          panel.style.minHeight = '';
-        }
-      }
-    }
-  }
+  const count = r ? r.length : 0;
+  const showBar = count > 0;
+  selectionTools.classList.toggle('visible', showBar);
+  insertMeasureRow?.classList.toggle('visible', showBar);
+  document.body.classList.toggle('has-selection', showBar);
+  if (selBarText) selBarText.textContent = `${count} selected`;
+  if (showBar) dockEditMenu(c);
+  if (editMenu) setVisible(editMenu, showBar);
+  panelSelectionMode(showBar && onPhone());
 }
 
 /**

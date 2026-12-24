@@ -38,6 +38,8 @@ const test = base.test.extend({
       if (error) throw error;
       await context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [adminSession.key, adminSession.value]);
     }
+    // Its own context misses the base fixture's Studio start mode: open in Edit here too
+    await context.addInitScript(() => localStorage.setItem('gp_studioStartMode', 'edit'));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', err => errors.push(err.stack || err.message));

@@ -30,7 +30,6 @@ body.dark {
 /* ── Card chrome is interactive (cells keep their own handlers) ── */
 body:not(.present) .measure-row {
   pointer-events: auto;
-  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -51,17 +50,19 @@ body.present .measure-row[data-color] {
   flex: 0 0 auto;
   width: 8px;
   height: 14px;
-  margin-right: -2px;
   background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 0 / 4px 4.7px;
   opacity: 0.5;
 }
 
 body.present .measure-grip { display: none; }
 
-.measure-row[data-color] .measure-title { color: var(--section); }
+.measure-row[data-color] .measure-n { color: var(--section); }
 
 .measure-section-name {
+  align-self: flex-start;
   padding: 2px 8px;
+  font-weight: 700;
+  text-transform: uppercase;
   border-radius: 999px;
   background: var(--section, var(--ui-tint-hover));
   color: var(--section-ink, #fff);
@@ -266,6 +267,42 @@ body:not(.present) .measure-row.measure-drag-ghost.settling {
   font-size: 11px;
   color: var(--ui-faint);
 }
+
+/* Delete, in the popover */
+.measure-pop-delete {
+  width: 100%;
+  height: 36px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: rgba(179, 38, 30, 0.08);
+  color: #b3261e;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.measure-pop-delete:hover { background: rgba(179, 38, 30, 0.14); }
+body.dark .measure-pop-delete { color: #ff8a80; }
+
+/* ── Multi-select: a checkbox in each number column ── */
+.measure-check { display: none; }
+body.measure-multi .measure-grip { display: none; }
+body.measure-multi .measure-check {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ui-muted);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+body.measure-multi .measure-check[aria-checked="true"] {
+  border-color: var(--ui-ring);
+  background: var(--ui-ring) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+body.measure-multi .measure-row { cursor: pointer; }
+/* A checked measure drags from anywhere on it, so the finger mustn't scroll the page */
+body.measure-multi .measure-row.measure-selected { cursor: grab; touch-action: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .measures-reordering .measure-row,

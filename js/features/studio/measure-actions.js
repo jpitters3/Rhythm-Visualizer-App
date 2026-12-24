@@ -4,6 +4,7 @@ import { renderAllMeasures } from '../../engine/notegrid.js';
 import { setCaret, setRange, clearRange, getRange } from '../../engine/range-selection.js';
 import { HistoryManager } from '../../engine/history.js';
 import { Bus, BUS_EVENT } from '../../core/bus.js';
+/** @typedef {import('../../engine/grid-context.js').GridContext} GridContext */
 
 export function getStepCountPerMeasure(ctx) {
   const c = ctx || activeGrid;
@@ -172,78 +173,83 @@ export async function duplicateSelection(ctx) {
   setRange(startIdx, endIdx, c);
 }
 
-// ===== Delete Multi-Measure Range =====
+// ===== Delete measures (a range, or any set) =====
 
-export async function deleteMeasuresRange(startM, endM, ctx) {
+/**
+ * @param {number[]} indexes
+ * @param {GridContext} [ctx]
+ * @returns {Promise<boolean>} whether they were deleted
+ */
+export async function deleteMeasures(indexes, ctx) {
   const c = ctx || activeGrid;
   const s = c.stepsPerMeasure;
-  const countToDelete = (endM - startM + 1);
-
-  if (!await confirm(`Delete ${countToDelete} selected measure(s)?`)) return;
+  const list = [...new Set(indexes)].filter(m => m >= 0 && m < c.measures).sort((a, b) => b - a);
+  if (!list.length) return false;
+  const question = list.length === 1 ? `Delete measure ${list[0] + 1}?` : `Delete ${list.length} selected measures?`;
+  if (!await confirm(question)) return false;
 
   if (HistoryManager) HistoryManager.pushState();
 
-  sectionsFor(c).splice(startM, countToDelete);
-  if (Array.isArray(c.innerLabels)) {
-    c.innerLabels.splice(startM * s, countToDelete * s);
-    c.innerHands.splice(startM * s, countToDelete * s);
-    if (Array.isArray(c.innerFlams)) c.innerFlams.splice(startM * s, countToDelete * s);
-
-    // If we deleted everything, add one empty measure back
-    if (c.innerLabels.length === 0) {
-      c.innerLabels.push(...Array(s).fill(''));
-      c.innerHands.push(...Array(s).fill(null));
-      if (Array.isArray(c.innerFlams)) c.innerFlams.push(...Array(s).fill(''));
-    }
+  const sections = sectionsFor(c);
+  list.forEach(m => {
+    sections.splice(m, 1);
+    c.innerLabels.splice(m * s, s);
+    c.innerHands.splice(m * s, s);
+    if (Array.isArray(c.innerFlams)) c.innerFlams.splice(m * s, s);
+  });
+  // Deleted everything: one empty measure back
+  if (c.innerLabels.length === 0) {
+    c.innerLabels.push(...Array(s).fill(''));
+    c.innerHands.push(...Array(s).fill(null));
+    if (Array.isArray(c.innerFlams)) c.innerFlams.push(...Array(s).fill(''));
   }
 
   renderAllMeasures(c);
-
-  // UI Cleanup
   clearRange(c);
-  const totalMeasures = c.measures;
-  const nextM = Math.min(startM, totalMeasures - 1);
-  const nextStart = nextM * s;
-  setCaret(nextStart, c);
+  setCaret(Math.min(list[list.length - 1], c.measures - 1) * s, c);
+  return true;
+}
+
+/** @param {number} startM @param {number} endM @param {GridContext} [ctx] */
+export function deleteMeasuresRange(startM, endM, ctx) {
+  const list = [];
+  for (let m = startM; m <= endM; m++) list.push(m);
+  return deleteMeasures(list, ctx);
 }
 
 // ===== Move measures (drag-to-reorder) =====
-// Moves the block [from, from+count) so it starts at `to`, where `to` is an
-// index in the list with the block already removed.
-export function moveMeasures(from, count, to, ctx) {
+// Gathers `indexes` (in order, no gaps) so they start at `to`, an index in
+// the list with them already removed.
+export function moveMeasures(indexes, to, ctx) {
   const c = ctx || activeGrid;
   const s = c.stepsPerMeasure;
   const total = c.measures;
-  if (count < 1 || from < 0 || from + count > total) return false;
-  const target = Math.max(0, Math.min(to, total - count));
-  if (target === from) return false;
+  const picked = [...new Set(indexes)].filter(m => m >= 0 && m < total).sort((x, y) => x - y);
+  if (!picked.length) return false;
+  const others = [];
+  for (let m = 0; m < total; m++) if (!picked.includes(m)) others.push(m);
+  const target = Math.max(0, Math.min(to, others.length));
+  const order = [...others.slice(0, target), ...picked, ...others.slice(target)];
+  if (order.every((m, i) => m === i)) return false;
 
   if (HistoryManager) HistoryManager.pushState();
 
-  const moveBlock = (arr, unit) => {
+  const reorder = (arr, unit, fill) => {
     if (!Array.isArray(arr)) return;
-    const block = arr.splice(from * unit, count * unit);
-    arr.splice(target * unit, 0, ...block);
+    const out = order.flatMap(m => Array.from({ length: unit }, (_, k) => arr[m * unit + k] ?? fill));
+    arr.splice(0, arr.length, ...out);
   };
-  moveBlock(c.innerLabels, s);
-  moveBlock(c.innerHands, s);
-  moveBlock(c.innerFlams, s);
-  moveBlock(sectionsFor(c, total), 1);
+  reorder(c.innerLabels, s, '');
+  reorder(c.innerHands, s, null);
+  reorder(c.innerFlams, s, '');
+  reorder(sectionsFor(c, total), 1, null);
 
   // Caret follows the measure it was in
   const caret = c.caretIndex;
   renderAllMeasures(c);
   if (caret !== null && caret !== undefined) {
-    const m = Math.floor(caret / s);
-    const offset = caret % s;
-    let newM = m;
-    if (m >= from && m < from + count) newM = target + (m - from);
-    else {
-      const without = m > from ? m - count : m;
-      newM = without >= target ? without + count : without;
-    }
     clearRange(c);
-    setCaret(newM * s + offset, c);
+    setCaret(order.indexOf(Math.floor(caret / s)) * s + (caret % s), c);
   }
   return true;
 }
@@ -271,12 +277,8 @@ export function setMeasureSections(measureIndexes, patch, ctx) {
 
 // ===== UI EVENT LISTENERS ===== //
 
-// Shared by the +/- corner button (single active measure, no range needed)
-// and the long-press selection menu's "Delete measure" entry (usually IS a
-// range) — deletes whichever measure(s) the range spans, or just the
-// caret's own measure with no range. Both deleteMeasure/deleteMeasuresRange
-// already confirm with the user and push to HistoryManager, so undo works
-// no matter which path this takes.
+// The − Measure buttons: the measure(s) the range spans, or the caret's own.
+// Both paths confirm and push history, so undo works either way.
 async function deleteActiveMeasureOrRange(ctx) {
   const range = getRange(ctx);
   if (range && range.length > 1) {
@@ -316,10 +318,6 @@ export function initMeasureActions() {
   document.getElementById('selInsertBelowBtn')?.addEventListener('click', () => {
     const ctx = activeGrid;
     insertEmptyMeasureAt(getActiveMeasureIndex(ctx) + 1, ctx);
-  });
-
-  document.getElementById('selDeleteMeasureBtn')?.addEventListener('click', () => {
-    deleteActiveMeasureOrRange(activeGrid);
   });
 
   // Mobile "+ Measure"/"− Measure" in the notation header (css/layout.css):

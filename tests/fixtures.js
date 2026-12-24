@@ -22,6 +22,16 @@ const MARK = '[page-error] ';
 const test = base.test.extend({
   allowedPageErrors: [[], { option: true }],
 
+  // The Studio opens in Read, where cells don't respond. Specs edit the grid, so
+  // they start in Edit; a spec about Read mode opts out: test.use({ studioMode: 'read' })
+  studioMode: ['edit', { option: true }],
+  studioStartMode: [async ({ page, studioMode }, use) => {
+    if (studioMode === 'edit') {
+      await page.addInitScript(() => localStorage.setItem('gp_studioStartMode', 'edit'));
+    }
+    await use();
+  }, { auto: true }],
+
   pageErrorGuard: [async ({ page, allowedPageErrors }, use, testInfo) => {
     const allowed = [...ALWAYS_ALLOWED, ...allowedPageErrors];
     const errors = new Set();

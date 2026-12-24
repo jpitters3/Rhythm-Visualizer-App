@@ -12,6 +12,9 @@ import { isMeasureDragging } from './measure-reorder.js';
 
 const FOLLOW_KEY = 'gp_followPlayback';
 
+/** The counts strip stuck to the top of the measures (js/engine/notegrid.js) @param {HTMLElement} el */
+const countsHeight = el => /** @type {HTMLElement | null} */ (el.querySelector('.measure-counts'))?.offsetHeight ?? 0;
+
 let lastScrolledMeasure = -1;
 let fixedSlotTop = -1;
 let following = readFollowPref();
@@ -138,10 +141,10 @@ export function initGridAutoscroll() {
     // Heavily intensive layout/visibility logic only runs when measure changes
     if (currentMeasureIndex === lastScrolledMeasure) return;
 
-    // Visibility-aware look-ahead logic
-    const scrollTop = measuresEl.scrollTop;
-    const scrollHeight = measuresEl.clientHeight;
-    const scrollBottom = scrollTop + scrollHeight;
+    // Visibility-aware look-ahead logic; the sticky counts strip covers the top
+    const countsH = countsHeight(measuresEl);
+    const scrollTop = measuresEl.scrollTop + countsH;
+    const scrollBottom = measuresEl.scrollTop + measuresEl.clientHeight;
 
     // Helper to find visible range
     let lastFullyVisibleIndex = -1;
@@ -159,7 +162,7 @@ export function initGridAutoscroll() {
     if (currentMeasureIndex >= lastFullyVisibleIndex) {
       const targetRow = rows[currentMeasureIndex];
       if (targetRow) {
-        const targetScroll = targetRow.offsetTop;
+        const targetScroll = Math.max(0, targetRow.offsetTop - countsH);
         if (measuresEl.scrollTop !== targetScroll) {
           // Trigger scrollbar visibility
           measuresEl.classList.add('scrollbar-visible');
