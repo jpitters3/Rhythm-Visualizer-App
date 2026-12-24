@@ -16,6 +16,14 @@ test.describe('Read mode, as the Studio opens', () => {
     await expect(page.locator('#selectionMenuColumn')).toBeHidden();
   });
 
+  test('a swipe that starts on a cell scrolls the grid; Edit keeps cells for drag-select', async ({ page }) => {
+    await gotoStudio(page);
+    const cell = page.locator('#measures .cell').nth(2);
+    await expect.poll(() => cell.evaluate(el => getComputedStyle(el).touchAction)).toBe('manipulation');
+    await page.locator('[data-studio-mode="edit"]:visible, [data-studio-toggle]:visible').click();
+    await expect.poll(() => cell.evaluate(el => getComputedStyle(el).touchAction)).toBe('none');
+  });
+
   test('keys and handpan taps write nothing', async ({ page }) => {
     await gotoStudio(page);
     await closeMobileControlsIfNeeded(page);
@@ -113,3 +121,47 @@ test('phones: one pencil toggles Edit in place of Read | Edit', async ({ page, i
   await expect(page.locator('body')).toHaveClass(/studio-edit/);
 });
 
+
+test('the metronome follows the breakpoint: Sub and Tap move into the bell menu at phone width, and back', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Opens wide, then narrows');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoStudio(page);
+  const bar = page.locator('.controls-transport').first();
+  const menu = page.locator('body > .t-metro-menu.show'); // one per transport bar; only the bell's own opens
+  await expect(bar.locator('.t-subdiv-btn')).toBeVisible();
+  await expect(bar.locator('.t-tap-btn')).toBeVisible();
+
+  // Narrowed (a phone turned upright after opening sideways)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bar.locator('.t-subdiv-btn')).toHaveCount(0);
+  await expect(bar.locator('.t-tap-btn')).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+  await bar.locator('.t-metro-btn').click();
+  await expect(menu).toHaveCount(1);
+  await expect(menu.locator('.t-metro-toggle-row')).toBeVisible();
+  await expect(menu.locator('.t-subdiv-btn')).toBeVisible();
+  await expect(menu.locator('.t-tap-btn')).toBeVisible();
+  // The sound row cycles Off → Click → Shaker and the menu stays open to keep choosing
+  const sound = menu.locator('.t-metro-toggle-row');
+  await sound.click();
+  await expect(sound).toHaveText(/Click/);
+  await sound.click();
+  await expect(sound).toHaveText(/Shaker/);
+  await expect(menu).toHaveCount(1);
+  await sound.click();
+  await expect(sound).toHaveText(/Off/);
+  // The bell closes it, as does a tap outside
+  await bar.locator('.t-metro-btn').click();
+  await expect(menu).toHaveCount(0);
+  await bar.locator('.t-metro-btn').click();
+  await expect(menu).toHaveCount(1);
+  await page.mouse.click(10, 300);
+  await expect(menu).toHaveCount(0);
+
+  // Wide again: back in the bar, and the bell toggles directly
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(bar.locator('.t-subdiv-btn')).toBeVisible();
+  await expect(bar.locator('.t-tap-btn')).toBeVisible();
+  await bar.locator('.t-metro-btn').click();
+  await expect(page.locator('.t-metro-menu.show')).toHaveCount(0);
+});

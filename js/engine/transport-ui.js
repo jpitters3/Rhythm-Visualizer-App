@@ -40,37 +40,35 @@ export class TransportUI {
     // Tap tempo state
     this.tapTimes = [];
 
-    // One fixed layout per breakpoint, decided once at construction — same
-    // convention pattern-crud.js's normalizeMobileSubdivision already uses.
-    // Not reactive to resize (nothing else in the app re-layouts transport
-    // controls live either).
-    this.isMobile = window.innerWidth <= MOBILE_MAX_WIDTH;
-
-    // Desktop: .t-subdiv-btn/.t-tap-btn live inline in the bar, exactly as
-    // before this feature — the template's default/mobile home for them is
-    // inside .t-metro-menu, so move them back out. Mobile leaves them where
-    // the template put them (inside the menu), alongside .t-metro-toggle-row.
-    if (!this.isMobile) {
-      if (this.subdivBtn && this.metroDropdown) this.metroDropdown.after(this.subdivBtn);
-      const bpmControl = container.querySelector('.bpm-control');
-      if (this.tapBtn && bpmControl) bpmControl.after(this.tapBtn);
-      this.metroToggleRow?.remove();
-      this.metroToggleRow = null;
-    } else if (this.metroMenu) {
-      // Move the menu out to <body> rather than leaving it nested inside
-      // .t-metro-dropdown. Two reasons: .transport-container clips overflow
-      // on mobile (an absolutely-positioned child would be invisible), and
-      // .controls-transport (an ancestor, position:fixed) turns out to act
-      // as the containing block for nested position:fixed elements too —
-      // confirmed empirically, not just the overflow issue — so a fixed
-      // child positioned "under the button" would anchor to that ancestor's
-      // box instead of the viewport. Living directly under <body> sidesteps
-      // both. this.metroMenu / this.metroToggleRow / etc. stay valid
-      // references regardless of where the node currently lives.
-      document.body.appendChild(this.metroMenu);
-    }
+    // Phones: the bell opens a menu holding the metronome toggle, Sub and Tap.
+    // Wider: Sub and Tap sit in the bar and the bell toggles directly. Follows
+    // the breakpoint live (a phone turned upright after opening sideways).
+    this.isMobile = false;
+    const mq = window.matchMedia(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
+    this.applyLayout(mq.matches);
+    mq.addEventListener('change', (e) => this.applyLayout(e.matches));
 
     this.init();
+  }
+
+  /** @param {boolean} mobile */
+  applyLayout(mobile) {
+    this.isMobile = mobile;
+    const menu = this.metroMenu;
+    if (!menu) return;
+    menu.classList.remove('show');
+    if (mobile) {
+      if (this.subdivBtn) menu.append(this.subdivBtn);
+      if (this.tapBtn) menu.append(this.tapBtn);
+      // Under <body>: .transport-container clips overflow on phones, and the fixed
+      // .controls-transport would anchor a nested position:fixed menu to itself
+      document.body.appendChild(menu);
+    } else {
+      if (this.subdivBtn && this.metroDropdown) this.metroDropdown.after(this.subdivBtn);
+      const bpmControl = this.container.querySelector('.bpm-control');
+      if (this.tapBtn && bpmControl) bpmControl.after(this.tapBtn);
+      this.metroDropdown?.append(menu); // unused here: the bell toggles directly
+    }
   }
 
   init() {
@@ -91,51 +89,29 @@ export class TransportUI {
     }
 
     if (this.metroBtn) {
-      if (this.isMobile) {
-        // Mobile: tapping the bell opens the submenu instead of toggling
-        // directly — the toggle itself is .t-metro-toggle-row, inside it.
-        // The menu is positioned fixed + placed here in JS rather than via
-        // .t-metro-dropdown's normal position:relative/absolute anchor,
-        // because .transport-container clips overflow on mobile (needed to
-        // keep the compact button row from spilling out) — an absolutely
-        // positioned child would be invisibly clipped by that ancestor.
-        this.metroBtn.onclick = (e) => {
-          e.stopPropagation();
-          if (this.metroMenu?.classList.contains('show')) {
-            this.metroMenu.classList.remove('show');
-          } else {
-            this.positionMobileMetroMenu();
-            this.metroMenu?.classList.add('show');
-          }
-        };
-        // pointerdown, capture phase — not 'click', not bubble. Two separate
-        // reasons, both needed:
-        // 1. Several other transport buttons (play, countdown, subdiv, mute)
-        //    call e.stopPropagation() in their own click handlers, which
-        //    would stop a bubble-phase document listener from ever seeing
-        //    clicks on them. Capture runs before any of that.
-        // 2. The handpan itself — the single most likely "tap elsewhere" —
-        //    calls preventDefault() on touchstart specifically to suppress
-        //    the follow-up synthetic click on real touch devices (see
-        //    js/features/handpan/handpanmap.js's "suppress follow-up click so single taps
-        //    don't double-fire"). A 'click' listener would simply never fire
-        //    for a tap there at all. pointerdown always fires first,
-        //    regardless of what anything does with preventDefault() after.
-        document.addEventListener('pointerdown', (e) => {
-          // .metroMenu now lives under <body>, not inside .metroDropdown
-          // (see the constructor) — a click has to miss both to count as
-          // "outside."
-          if (
-            this.metroMenu?.classList.contains('show') &&
-            !this.metroDropdown.contains(e.target) &&
-            !this.metroMenu.contains(e.target)
-          ) {
-            this.metroMenu.classList.remove('show');
-          }
-        }, true);
-      } else {
-        this.metroBtn.onclick = (e) => this.toggleMetronome(e);
-      }
+      // Phones: the bell opens the menu (the toggle is .t-metro-toggle-row inside it),
+      // placed fixed above the bell since the bar clips overflow. Wider: it toggles.
+      this.metroBtn.onclick = (e) => {
+        if (!this.isMobile) return this.toggleMetronome(e);
+        e.stopPropagation();
+        if (this.metroMenu?.classList.contains('show')) {
+          this.metroMenu.classList.remove('show');
+        } else {
+          this.positionMobileMetroMenu();
+          this.metroMenu?.classList.add('show');
+        }
+      };
+      // Capture-phase pointerdown: other transport buttons stop click propagation,
+      // and the handpan prevents the click after a touch
+      document.addEventListener('pointerdown', (e) => {
+        if (
+          this.metroMenu?.classList.contains('show') &&
+          !this.metroDropdown?.contains(/** @type {Node} */ (e.target)) &&
+          !this.metroMenu.contains(/** @type {Node} */ (e.target))
+        ) {
+          this.metroMenu.classList.remove('show');
+        }
+      }, true);
     }
 
     if (this.metroToggleRow) {
@@ -269,7 +245,6 @@ export class TransportUI {
       e.currentTarget.blur();
       if (!this.ctx.metronomeOn) suppressHover(e.currentTarget);
     }
-    if (this.isMobile) this.metroMenu?.classList.remove('show');
   }
 
   applyBpm(val, source) {

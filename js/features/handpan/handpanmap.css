@@ -106,6 +106,31 @@
     max-width: min(100%, calc(100cqh - 190px - var(--hp-pad)));
   }
 
+  /* Read mode: no ghost row (~63px), so the pan grows into its space */
+  .handpan-wrap,
+  #ghostNoteSection {
+    transition: max-width 0.34s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1), margin 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  body:not(.studio-edit):not(.free-play) #ghostNoteSection {
+    height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  body:not(.studio-edit):not(.free-play) .handpan-wrap {
+    max-width: min(100%, calc(100cqh - 127px));
+  }
+
+  body:not(.studio-edit):not(.free-play) .handpan-panel.hp-perimeter .handpan-wrap {
+    max-width: min(100%, calc(100cqh - 127px - var(--hp-pad)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .handpan-wrap,
+    #ghostNoteSection { transition: none; }
+  }
+
   /* Only the labels toggle: the scale pill's job is the Settings tab here */
   .handpan-panel .hp-top-row {
     display: flex;
@@ -254,9 +279,49 @@
     transition: max-width 0.18s ease, opacity 0.18s ease, background 0.2s;
   }
 
+  .handpan-panel.panel-snapping .hp-top-row {
+    transition: height 0.18s ease, margin 0.18s ease, opacity 0.18s ease;
+  }
+
+  /* Read ⇄ Edit (js/ui/panel-resize.js): the ghost row and the pan move as one */
+  .handpan-panel.hp-morph {
+    transition: height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  .handpan-panel.hp-morph .handpan-wrap {
+    transition: max-width 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  .handpan-panel.hp-morph #ghostNoteSection {
+    transition: height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1), margin 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  .handpan-panel.hp-morph #mobileControlsBtn,
+  .handpan-panel.hp-morph #aiFabMobile {
+    transition: transform 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  /* Read: no ghost row; the corner buttons drop to the panel's bottom corners, beside the pan */
+  .handpan-panel.hp-ghost-hidden #ghostNoteSection {
+    height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .handpan-panel.hp-ghost-hidden #mobileControlsBtn,
+  .handpan-panel.hp-ghost-hidden #aiFabMobile {
+    transform: translateY(-100%);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .handpan-panel.panel-snapping,
-    .handpan-panel.panel-snapping .handpan-wrap {
+    .handpan-panel.panel-snapping .handpan-wrap,
+    .handpan-panel.panel-snapping .hp-top-row,
+    .handpan-panel.hp-morph,
+    .handpan-panel.hp-morph .handpan-wrap,
+    .handpan-panel.hp-morph #ghostNoteSection,
+    .handpan-panel.hp-morph #mobileControlsBtn,
+    .handpan-panel.hp-morph #aiFabMobile {
       transition: none;
     }
   }
@@ -552,6 +617,17 @@ div.under-handpan {
 .hp-controls-btn:not([aria-expanded="true"]):hover,
 .tab-btn:hover {
   background: var(--ui-tint-hover);
+}
+
+/* Read mode: the ghost pill fades away (Edit only), then can't be reached */
+body:not(.studio-edit) .ghost-pill {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+body.studio-edit .ghost-pill {
+  transition: opacity 0.25s ease 0.1s;
 }
 
 /* ◂ ghost ▸ */

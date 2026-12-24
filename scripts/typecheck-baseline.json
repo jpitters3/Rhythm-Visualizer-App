@@ -34,7 +34,7 @@
   "js/engine/pattern-crud.js": 10,
   "js/engine/range-selection.js": 12,
   "js/engine/rhythm-core.js": 2,
-  "js/engine/transport-ui.js": 26,
+  "js/engine/transport-ui.js": 25,
   "js/features/account/account-settings.js": 7,
   "js/features/account/notification-settings.js": 7,
   "js/features/account/onboarding-tour.js": 27,

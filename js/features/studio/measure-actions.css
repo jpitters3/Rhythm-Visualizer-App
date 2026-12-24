@@ -258,6 +258,8 @@ body.dark:not(.present) .measure-row.measure-alt:not([data-color]) {
 body:not(.studio-edit) .measure-grip,
 body:not(.studio-edit) .measure-section-name { display: none; }
 body.studio-edit:not(.present) .measure-num { cursor: grab; touch-action: none; }
+/* Read: a swipe that starts on a cell scrolls the grid (Edit keeps cells for drag-select) */
+body:not(.studio-edit) #view-studio .cell { touch-action: manipulation; }
 
 body.present .measure-num,
 body.present .measure-counts,

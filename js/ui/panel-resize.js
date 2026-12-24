@@ -37,8 +37,10 @@ const SNAP_PX = 28; // release this close to a snap point and it settles there
 const HINT_KEY = 'gp_dividerHintSeen';
 // Smallest pan (wrap width) with the scale/labels row showing; the Studio opens no smaller.
 const START_PAN_WIDTH = 217;
-// Dragging below that hides the row (.hp-compact) and lets the pan shrink to this.
+// Dragging below that folds the row away (fully folded: .hp-compact) as the pan shrinks to this.
+// The fold spans more height than the row, so the pan keeps shrinking smoothly throughout.
 const MIN_PAN_WIDTH = 180;
+const MORPH_MS = 340; // Read ⇄ Edit: the ghost row and the pan move together
 
 export function initPanelResize() {
   const handle = byId('panelResizeHandle');
@@ -51,20 +53,71 @@ export function initPanelResize() {
   if (!handle || !panel || !main || !wrap) return;
 
   const mq = window.matchMedia(MOBILE_QUERY);
-  const topRow = panel.querySelector('.hp-top-row');
+  const topRow = /** @type {HTMLElement | null} */ (panel.querySelector('.hp-top-row'));
+  const ghost = byId('ghostNoteSection');
   /** @type {number | null} */
   let cachedMaxHeight = null;
   let topRowSpace = 0;
+  let rowBox = { h: 0, mt: 0, mb: 0 };
+  let rowFold = 1; // 1: the scale row fully shown, 0: folded away
+  /** @type {number | null} */
+  let ghostNatural = null;
+  let morphing = false;
 
-  // The scale/labels row's height, remembered while it's hidden in compact mode
+  // The scale/labels row's height, measured while it's unfolded and remembered while it isn't
   function topRowHeight() {
-    if (topRow && !panel.classList.contains('hp-compact')) {
+    if (topRow && !topRow.style.height) {
       const cs = getComputedStyle(topRow);
       if (cs.display !== 'none') {
-        topRowSpace = topRow.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+        rowBox = { h: topRow.getBoundingClientRect().height, mt: parseFloat(cs.marginTop), mb: parseFloat(cs.marginBottom) };
+        topRowSpace = rowBox.h + rowBox.mt + rowBox.mb;
       }
     }
     return topRowSpace;
+  }
+
+  // Folds the row in step with the drag: it fades out over the first half, then closes up
+  /** @param {number} t */
+  function foldTopRow(t) {
+    rowFold = t;
+    if (!topRow) return;
+    panel.classList.toggle('hp-compact', t <= 0);
+    topRow.inert = t < 0.5;
+    const props = /** @type {const} */ (['height', 'marginTop', 'marginBottom', 'opacity', 'overflow']);
+    if (t >= 1 || t <= 0) {
+      props.forEach(p => { topRow.style[p] = ''; });
+      return;
+    }
+    topRow.style.height = `${rowBox.h * t}px`;
+    topRow.style.marginTop = `${rowBox.mt * t}px`;
+    topRow.style.marginBottom = `${rowBox.mb * t}px`;
+    topRow.style.opacity = String(Math.max(0, 2 * t - 1));
+    topRow.style.overflow = 'hidden';
+  }
+
+  // Read mode has no ghost row (free play keeps it, for its Exit button)
+  const ghostHidden = () => !document.body.classList.contains('studio-edit')
+    && !document.body.classList.contains('free-play');
+
+  // The ghost row's full height, measured once with it shown and no transition running
+  function measureGhost() {
+    if (!ghost) return 0;
+    const hidden = panel.classList.contains('hp-ghost-hidden');
+    ghost.style.transition = 'none';
+    panel.classList.remove('hp-ghost-hidden');
+    const cs = getComputedStyle(ghost);
+    const h = cs.display === 'none' ? 0
+      : ghost.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+    panel.classList.toggle('hp-ghost-hidden', hidden);
+    ghost.getBoundingClientRect(); // settle before transitions come back, so nothing animates
+    ghost.style.transition = '';
+    return h;
+  }
+
+  function ghostSpace() {
+    if (!ghost || ghostHidden() || getComputedStyle(ghost).display === 'none') return 0;
+    if (ghostNatural === null || (!morphing && !ghostNatural)) ghostNatural = measureGhost();
+    return ghostNatural;
   }
 
   // Everything in .left OTHER than #measures (phrase name row, etc.) — same
@@ -121,7 +174,8 @@ export function initPanelResize() {
     let h = 0;
     Array.from(panel.children).forEach(child => {
       if (child === wrap) return; // this is what the reserve is FOR, not part of it
-      if (child === topRow) return; // added separately: hidden in compact mode (topRowHeight)
+      if (child === topRow) return; // added separately: folds away (topRowHeight)
+      if (child === ghost) return; // added separately: gone in Read mode (ghostSpace)
       const cs = getComputedStyle(child);
       if (cs.display === 'none') return;
       // position:absolute children (the mobile corner +/- and Options
@@ -189,7 +243,7 @@ export function initPanelResize() {
   // padding the wrap has, which was negligible when that padding was a few
   // px but became a visible gap above the transport bar once it grew.
   function computeNaturalMaxHeight() {
-    const chrome = measureChromeHeight() + topRowHeight();
+    const chrome = measureChromeHeight() + ghostSpace() + topRowHeight();
     const width = panel.getBoundingClientRect().width || main.getBoundingClientRect().width;
     const imageWidth = Math.max(0, width - wrapHorizontalPadding());
     return chrome + imageWidth * imageAspect() + wrapVerticalPadding();
@@ -259,7 +313,7 @@ export function initPanelResize() {
   // floor: compact (row hidden, smallest pan). normalFloor: row shown, START_PAN_WIDTH pan.
   function heightBounds() {
     const reserve = transportBarHeight();
-    const base = measureChromeHeight();
+    const base = measureChromeHeight() + ghostSpace();
     const rowH = topRowHeight();
     const padV = wrapVerticalPadding();
     const floor = Math.max(MIN_PANEL_HEIGHT, base + padV + minPanImageHeight()) + reserve;
@@ -275,17 +329,19 @@ export function initPanelResize() {
   // user: a drag or key press, the only way into compact mode, so a short
   // screen never opens with the scale row hidden.
   function applyHeight(desiredTotalPx, { user = false } = {}) {
+    panel.classList.toggle('hp-ghost-hidden', ghostHidden());
     if (panelShowsCard()) return panel.getBoundingClientRect().height;
     syncTransportReserve(); // #main's bottom can move without the bar resizing
     if (document.body.classList.contains('free-play')) return fillForFreePlay();
     const b = heightBounds();
-    const floor = user || panel.classList.contains('hp-compact') ? b.floor : b.normalFloor;
+    const floor = user || rowFold < 1 ? b.floor : b.normalFloor;
     const ceiling = Math.max(floor, b.ceiling);
     const clampedTotal = Math.min(ceiling, Math.max(floor, desiredTotalPx));
-    const compact = clampedTotal < b.normalFloor;
-    panel.classList.toggle('hp-compact', compact);
+    const band = b.normalFloor - b.floor;
+    const t = band > 0 ? Math.min(1, Math.max(0, (clampedTotal - b.floor) / band)) : Number(clampedTotal >= b.normalFloor);
+    foldTopRow(t);
     panel.style.height = `${clampedTotal}px`;
-    syncWrapSize(clampedTotal - b.reserve, b.base + (compact ? 0 : b.rowH), b.padV, imageAspect());
+    syncWrapSize(clampedTotal - b.reserve, b.base + b.rowH * t, b.padV, imageAspect());
     updateAria(clampedTotal, b.floor, ceiling);
     return clampedTotal;
   }
@@ -295,9 +351,9 @@ export function initPanelResize() {
   function fillForFreePlay() {
     const reserve = transportBarHeight();
     const total = main.getBoundingClientRect().height;
-    panel.classList.remove('hp-compact');
+    foldTopRow(1);
     panel.style.height = `${total}px`;
-    syncWrapSize(total - reserve, measureChromeHeight() + topRowHeight(), wrapVerticalPadding(), imageAspect());
+    syncWrapSize(total - reserve, measureChromeHeight() + ghostSpace() + topRowHeight(), wrapVerticalPadding(), imageAspect());
     return total;
   }
 
@@ -338,7 +394,7 @@ export function initPanelResize() {
     const maxContent = refreshMaxHeight();
     const saved = parseFloat(localStorage.getItem(STORAGE_KEY));
     const wanted = Number.isFinite(saved) ? saved : maxContent + transportBarHeight();
-    if (onOpen) panel.classList.remove('hp-compact');
+    if (onOpen) foldTopRow(1);
     applyHeight(onOpen ? Math.max(wanted, heightBounds().normalFloor) : wanted);
   }
 
@@ -346,6 +402,22 @@ export function initPanelResize() {
     if (!mq.matches) return;
     if (on) applyHeight(0);
     else restoreSavedHeight();
+  });
+
+  // Read ⇄ Edit: the ghost row comes or goes, the pan grows or shrinks into its space
+  // and the panel follows its new ceiling, all in one transition
+  /** @type {number | undefined} */
+  let morphTimer;
+  Bus.on(BUS_EVENT.STUDIO_MODE_CHANGED, () => {
+    if (!mq.matches || !panel.contains(wrap)) return;
+    morphing = true;
+    panel.classList.add('hp-morph');
+    restoreSavedHeight({ onOpen: false });
+    clearTimeout(morphTimer);
+    morphTimer = window.setTimeout(() => {
+      morphing = false;
+      panel.classList.remove('hp-morph');
+    }, MORPH_MS + 40);
   });
 
   // Restore saved panel height when studio is opened
@@ -386,6 +458,7 @@ export function initPanelResize() {
   window.addEventListener('resize', () => {
     if (!mq.matches || !panel.contains(wrap)) return; // see GRID_RENDERED listener above
     syncTransportReserve();
+    if (!morphing) ghostNatural = null; // re-measured at the new width
     refreshMaxHeight();
     applyHeight(panel.getBoundingClientRect().height);
   });
@@ -516,7 +589,9 @@ export function initPanelResize() {
         lastHeights.set(e.target, h);
         return was !== undefined && was !== h;
       });
-      if (changed && !dragging) queueReapply();
+      // Not mid-animation (a snap, Read ⇄ Edit): the rows are moving on purpose
+      const animating = panel.classList.contains('panel-snapping') || panel.classList.contains('hp-morph');
+      if (changed && !dragging && !animating) queueReapply();
     });
     [document.getElementById('ghostNoteSection'), topRow].forEach(el => el && chromeObserver.observe(el));
   }
