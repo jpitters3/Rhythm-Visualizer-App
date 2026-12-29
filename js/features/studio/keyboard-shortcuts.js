@@ -1,6 +1,5 @@
 // ===== KEYBOARD LABELING + SHORTCUTS =====
 import { audioIsPaused } from '../../audio/ios-audio.js';
-import { gridA } from '../../engine/grid-context.js';
 import { activeGrid, isEditFlam, setIsEditFlam } from '../../core/state.js';
 import { start, stop, ensureAudio, getAudioCtx } from '../../engine/noteplayer.js';
 import { clearSelection, deleteSelection, copySelection, pasteSelection, setInnerFlam } from '../../engine/notegrid.js';
@@ -12,6 +11,7 @@ import { Modal } from '../../ui/modal.js';
 import { Sidepanel } from '../../ui/sidepanel.js';
 import { targetEl } from '../../core/dom.js';
 import { studioReading } from './studio-mode.js';
+import { getCurrentRoute } from '../../core/router.js';
 
 export function initShortcuts() {
   document.addEventListener('keydown', (e) => {
@@ -29,11 +29,18 @@ export function initShortcuts() {
         return;
       }
 
-      // Clear Selection
-      clearSelection(activeGrid);
-      clearRange(activeGrid);
+      // Clear Selection (studio only)
+      if (getCurrentRoute() === 'studio') {
+        clearSelection(activeGrid);
+        clearRange(activeGrid);
+      }
       return;
     }
+
+    // Everything below is Studio-only: note writing, transport shortcuts.
+    // Outside the studio (games, courses, …) these must not fire — e.g. the
+    // games' device mode uses the spacebar to keep the pulse.
+    if (getCurrentRoute() !== 'studio') return;
 
     // Metronome shortcut
     if (e.key.toLowerCase() === 'm') {
