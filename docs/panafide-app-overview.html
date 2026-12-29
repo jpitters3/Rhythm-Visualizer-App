@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panafide — App Overview</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #171a23;
+    --panel-2: #1e2230;
+    --text: #e8eaf0;
+    --muted: #9aa1b5;
+    --accent: #6366f1;
+    --accent-soft: rgba(99, 102, 241, 0.15);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --border: #2a2f40;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 24px 96px; }
+  header.hero {
+    background: linear-gradient(135deg, #1e1b4b 0%, #0f1117 70%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 48px 40px;
+    margin-bottom: 32px;
+  }
+  .wordmark { font-size: 14px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 12px; }
+  h1 { font-size: 2.4rem; margin: 0 0 12px; line-height: 1.15; }
+  .hero p { color: var(--muted); font-size: 1.1rem; max-width: 640px; margin: 0; }
+  .tagline { margin-top: 20px; font-style: italic; color: var(--text); border-left: 3px solid var(--accent); padding-left: 16px; }
+  section { margin-bottom: 40px; }
+  h2 {
+    font-size: 1.5rem; margin: 0 0 20px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 1.1rem; margin: 28px 0 10px; color: var(--text); }
+  p, li { color: var(--muted); }
+  p strong, li strong { color: var(--text); }
+  code {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1px 6px; font-size: 0.86em;
+    font-family: "SF Mono", Menlo, Consolas, monospace; color: #a5b4fc;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px 28px; margin-bottom: 16px;
+  }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .grid.two { grid-template-columns: 1fr; } h1 { font-size: 1.8rem; } }
+  .card h4 { margin: 0 0 8px; font-size: 1rem; color: var(--text); }
+  .card ul { margin: 8px 0 0; padding-left: 20px; }
+  .card li { margin-bottom: 4px; font-size: 0.94rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 12px 0; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text); font-weight: 600; background: var(--panel-2); }
+  td { color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  .yes { color: var(--green); font-weight: 700; }
+  .no { color: #64748b; }
+  .pill {
+    display: inline-block; background: var(--accent-soft); color: #a5b4fc;
+    border-radius: 999px; padding: 2px 12px; font-size: 0.8rem; font-weight: 600;
+  }
+  .tier-badge { font-weight: 700; }
+  .tier-free { color: var(--muted); }
+  .tier-plus { color: var(--green); }
+  .tier-pro { color: var(--amber); }
+  ol li, ul li { margin-bottom: 6px; }
+  .footer { color: #565d72; font-size: 0.85rem; margin-top: 48px; border-top: 1px solid var(--border); padding-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="wordmark">App Overview</div>
+    <h1>Panafide</h1>
+    <p>A mobile-first web app for handpan players — a rhythm and note-grid visualizer that listens through the microphone, transcribes what you play into visual notation, and wraps practice in courses, games, and coaching around the Panafide Method.</p>
+    <div class="tagline">"You just felt it in person — here's the tool that keeps the momentum going at home."</div>
+  </header>
+
+  <section>
+    <h2>What It Is &amp; Why</h2>
+    <div class="card">
+      <p><strong>Purpose.</strong> The handpan is a young instrument with no established notation system. Panafide's note grid (the <em>T-grid</em>) is its visual notation — notes as columns, rhythm as rows. The app exists to make handpan practice structured, teach through the Panafide Method ("Find Your Flow"), connect teachers and students, and capture a passionate niche first via a workshop-to-app funnel: every in-person workshop attendee becomes a warm lead for a free account, a course purchase, and a community member.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Feature Map</h2>
+    <div class="grid two">
+      <div class="card">
+        <h4>🎼 Studio &amp; Composition</h4>
+        <ul>
+          <li>Note/rhythm grid — compose phrases, subdivisions, measure sections, version history, autosave</li>
+          <li>Virtual hands overlay showing which hand plays which note</li>
+          <li>Handpan library — catalog pans, photos, note maps, share &amp; import</li>
+          <li>Groove generator, MIDI import/export, WAV download</li>
+          <li>Song composer &amp; presentation mode</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>🎙 Listen &amp; Transcribe</h4>
+        <ul>
+          <li>Live mic transcription: pitch detection, strike detection (Web Worker), clap &amp; tempo detection, quantization</li>
+          <li>Guided calibration tuned to your specific pan</li>
+          <li>Follow mode — the app follows along while you play</li>
+          <li>Listen &amp; teach modes for lesson contexts</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>📚 Learning &amp; Games</h4>
+        <ul>
+          <li>Panafide Method curriculum</li>
+          <li>Course marketplace — full CRUD for creators, free &amp; paid courses, glossary, completion tracking</li>
+          <li>Practice tools — exercises, flash cards, pattern of the week</li>
+          <li>Games — Chord Wheel, Rhythm Ear training, Simon turns, Pan Hero</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>👥 Teaching, Community &amp; Monetization</h4>
+        <ul>
+          <li>Teaching studio — student management, assignments with video submissions</li>
+          <li>Coaching mode with diagnostics</li>
+          <li>Community feed &amp; notifications</li>
+          <li>AI Assistant (Pro tier)</li>
+          <li>Plans, Stripe checkout, subscription management</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Framework &amp; Tech Stack</h2>
+    <table>
+      <tr><th>Layer</th><th>Technology</th></tr>
+      <tr><td><strong>Frontend</strong></td><td>Svelte 5 (vanilla JS + Svelte mount), Vite 7 with custom plugins</td></tr>
+      <tr><td><strong>Backend / DB</strong></td><td>Supabase — Postgres, Auth, Storage, Realtime, ~15 Deno Edge Functions</td></tr>
+      <tr><td><strong>Payments</strong></td><td>Stripe via Supabase Edge Functions (checkout, webhook, subscription)</td></tr>
+      <tr><td><strong>PWA</strong></td><td>Service worker + manifest — installable, offline shell</td></tr>
+      <tr><td><strong>Audio</strong></td><td>Web Audio API, Web Worker strike detection, MediaRecorder</td></tr>
+      <tr><td><strong>Testing</strong></td><td>Playwright (95+ specs), node:test unit tests, visual regression</td></tr>
+      <tr><td><strong>Tooling</strong></td><td>ESLint, husky + lint-staged, svelte-check, JSDoc typecheck</td></tr>
+      <tr><td><strong>Deploy</strong></td><td>Netlify with custom domain</td></tr>
+      <tr><td><strong>External LMS</strong></td><td>Tekmatix integration — program enrollments auto-grant Plus/Pro</td></tr>
+    </table>
+    <p>Architecture: modular vanilla-JS ES modules organized by layer (<code>core</code> / <code>engine</code> / <code>features</code> / <code>audio</code> / <code>ui</code> / <code>data</code>), with a lightweight event bus and reactive stores in place of a full framework runtime.</p>
+  </section>
+
+  <section>
+    <h2>Monetization</h2>
+
+    <h3>Tiers &amp; Gated Features</h3>
+    <table>
+      <tr><th>Feature</th><th><span class="tier-badge tier-free">Free (Player)</span></th><th><span class="tier-badge tier-plus">Panafide+</span></th><th><span class="tier-badge tier-pro">Pro</span></th></tr>
+      <tr><td>Saved phrases (cloud patterns)</td><td>5</td><td class="yes">Unlimited</td><td class="yes">Unlimited</td></tr>
+      <tr><td>Compositions</td><td>1</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>Custom handpan scales</td><td>1</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>Version history</td><td>3 entries</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>MIDI export / WAV download</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>Coaching mode, Pan Hero, Play-Along</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>Video mode &amp; saved video sessions</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+      <tr><td>AI Assistant</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+      <tr><td>Paid courses</td><td>Individual purchase*</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+    </table>
+    <p>*Per-course Stripe checkout exists in the UI but shows "coming soon" — the biggest open monetization gap.</p>
+
+    <h3>Revenue Streams</h3>
+    <div class="grid two">
+      <div class="card">
+        <h4>1. Freemium Subscription — Panafide+ <span class="pill">Live</span></h4>
+        <p>Stripe Checkout fully wired: context-aware upgrade modal names the locked feature, webhook updates tiers, self-serve subscription management.</p>
+      </div>
+      <div class="card">
+        <h4>2. Panafide Pro <span class="pill">Coming Soon</span></h4>
+        <p>Tier defined but not sold publicly — currently granted via private programs (Tekmatix-enrolled students). Launching it publicly is the natural next revenue line.</p>
+      </div>
+      <div class="card">
+        <h4>3. Course Marketplace</h4>
+        <p>Teachers publish free/paid courses; paid courses bundle with Plus/Pro or sell individually. Marketplace revenue share for creators is a natural extension.</p>
+      </div>
+      <div class="card">
+        <h4>4. Teacher / Studio Revenue</h4>
+        <p>Teachers run studios through the app; Tekmatix program enrollments auto-grant tiers — the app is the value-add companion for paid coaching programs.</p>
+      </div>
+      <div class="card">
+        <h4>5. Workshop-to-App Funnel</h4>
+        <p>In-person workshops → free accounts + course access → subscription and community conversion at near-zero acquisition cost.</p>
+      </div>
+      <div class="card">
+        <h4>6. Future Levers</h4>
+        <p>AI daily-cap freemium, pattern/song pack one-offs, handpan-maker affiliate partnerships, gift subscriptions.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Key Documents</h2>
+    <ul>
+      <li><code>plan/product_analysis_v2.md</code> — current-state audit (March 2026), verdict: "Ready to charge. Ready to acquire real users."</li>
+      <li><code>plan/v1-launch.md</code>, <code>plan/client-plus-access.md</code> — launch strategy &amp; program-based access</li>
+      <li><code>docs/marketing/</code> — brochure, teacher guide, workshop flyer, messaging playbook</li>
+      <li><code>docs/panafide-method.html</code>, <code>docs/rhythm-and-flow-curriculum.html</code> — method &amp; curriculum</li>
+      <li><code>docs/funnel-roadmap.html</code> — acquisition funnel</li>
+    </ul>
+    <div class="footer">Generated 2026-12-26 from a code and docs audit of the Panafide repository.</div>
+  </section>
+
+</div>
+</body>
+</html>
