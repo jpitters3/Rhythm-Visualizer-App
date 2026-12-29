@@ -108,6 +108,7 @@ export const DOMAIN_GAMES = {
   rhythm: [
     { id: 'create-rhythm', name: 'Create Your Own Rhythm', icon: '🥁', blurb: 'Clap or tap an 8-beat rhythm, then harmonize it.' },
     { id: 'rhythm-ear', name: 'Rhythm by Ear', icon: '👂', blurb: 'Hear a rhythm, then build it on the grid.' },
+    { id: 'silent-beat', name: 'Silent Beat', icon: '🔇', blurb: 'Keep the beat while the sound drops out.' },
   ],
   harmony: [
     { id: 'chord-wheel', name: 'Chord Wheel', icon: '🎡', blurb: 'Spin chords, reorder them, build a progression.' },
@@ -160,7 +161,7 @@ function renderDomainChoice(view, domainId, games) {
  * @param {string} gameId
  */
 async function launchGame(view, gameId) {
-  if (gameId === 'create-rhythm' || gameId === 'rhythm-ear') {
+  if (gameId === 'create-rhythm' || gameId === 'rhythm-ear' || gameId === 'silent-beat') {
     if (!await guardBeforeReplacingGrid('You have unsaved changes in the studio. Discard them and start a new rhythm?')) return;
   }
   if (gameId === 'create-rhythm') {
@@ -170,6 +171,10 @@ async function launchGame(view, gameId) {
   if (gameId === 'rhythm-ear') {
     const { renderRhythmEarGame } = await import('./rhythm-ear-game.js');
     renderRhythmEarGame(view, { onBack: () => render(view) });
+  }
+  if (gameId === 'silent-beat') {
+    const { renderSilentBeatGame } = await import('./silent-beat-game.js');
+    renderSilentBeatGame(view, { onBack: () => render(view) });
   }
   if (gameId === 'chord-wheel') {
     const { renderChordWheelGame } = await import('./chord-wheel-game.js');
