@@ -159,8 +159,13 @@ test('Silent Beat: tap tempo, stepper bounds, back navigation, and challenge lev
     await expect(page.locator('[data-value="tempo"]')).toHaveCount(0);
     const levelCards = page.locator('.sb-level-card');
     await expect(levelCards).toHaveCount(12);
-    // Level 1 is the fixed spec: 100 BPM, 2+1 · 2+2 · 2+2.
-    await expect(page.locator('.sb-level-card[data-level="1"] .sb-level-spec')).toHaveText('100 BPM · 2+1 · 2+2 · 2+2');
+    // Level 1 is the fixed spec: BPM range 90–140, 1 silence per round.
+    await expect(page.locator('.sb-level-card[data-level="1"] .sb-level-spec')).toHaveText('90–140 BPM · 1 silence per round');
+    // Stats live behind a toggle on each card, not inline.
+    await expect(page.locator('[data-action="level-stats"]')).toHaveCount(12);
+    await page.click('[data-action="level-stats"][data-level="1"]');
+    await expect(page.locator('[data-role="level-stats"]')).toContainText('Not played yet');
+    await page.click('[data-action="level-stats"][data-level="1"]'); // collapse
     await page.click('.sb-level-card[data-level="3"]');
     await expect(page.locator('.sb-level-card[data-level="3"]')).toHaveClass(/sb-selected/);
     await confirm(page); // → save
@@ -328,11 +333,20 @@ test('Silent Beat: re-entry is a challenge style — levels advance, run is mark
   }
 });
 
-test('Silent Beat: round and level countdowns — cancel works, levels advance without settings', async ({ page }) => {
-  test.setTimeout(240000);
+test('Silent Beat: round and level countdowns, 1 replay per level, and saved score history', async ({ page }) => {
+  test.setTimeout(360000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const u = await createTestUser(false);
+
+  // Tap through each silence so every round scores.
+  async function playRoundWithTaps() {
+    await expect(page.locator('[data-role="phase"]')).toContainText('Silent', { timeout: 45000 });
+    for (let i = 0; i < 18; i++) {
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(300);
+    }
+  }
 
   try {
     await loginAsTestUser(page, u);
@@ -343,33 +357,45 @@ test('Silent Beat: round and level countdowns — cancel works, levels advance w
     await page.click('[data-action="pick-style"][data-style="silence"]');
     await confirm(page); // → metro
     await confirm(page); // → input
+    await page.click('.sb-metro-card[data-input="device"]');
     await confirm(page); // → level
     await page.click('.sb-level-card[data-level="1"]');
     await confirm(page); // → save
     await page.click('[data-action="save-prefs"][data-save="no"]');
 
     await expect(page.locator('.sb-play')).toBeVisible();
-    // Level 1 round 1 ≈ 36 beats at 100 BPM ≈ 22s, then the round countdown.
-    await expect(page.locator('[data-role="countdown"]')).toBeVisible({ timeout: 45000 });
-    await page.click('[data-action="cancel-countdown"]');
-    await page.click('[data-action="next-round"]');
+
+    // Round 1, then spend the level's single replay on it.
+    await playRoundWithTaps();
+    await expect(page.locator('[data-role="countdown"]')).toBeVisible({ timeout: 30000 });
+    await page.click('[data-action="replay-round"]');
+    await expect(page.locator('[data-role="sub"]')).toContainText('Round 1 of 3');
+
+    // When the replayed round ends, replay is spent: visible but disabled.
+    await playRoundWithTaps();
+    await expect(page.locator('[data-role="countdown"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-action="replay-round"]').first()).toBeDisabled();
+    await page.click('[data-action="skip-countdown"]');
     await expect(page.locator('[data-role="sub"]')).toContainText('Round 2 of 3');
 
-    // Round 2 ≈ 26s; cancel again and jump to round 3.
-    await expect(page.locator('[data-role="countdown"]')).toBeVisible({ timeout: 45000 });
-    await page.click('[data-action="cancel-countdown"]');
-    await page.click('[data-action="next-round"]');
+    // Rounds 2 and 3, skipping the countdowns.
+    await playRoundWithTaps();
+    await expect(page.locator('[data-role="countdown"]')).toBeVisible({ timeout: 30000 });
+    await page.click('[data-action="skip-countdown"]');
     await expect(page.locator('[data-role="sub"]')).toContainText('Round 3 of 3');
-
-    // After the final round the level countdown offers the next level.
-    await expect(page.locator('.sb-summary')).toBeVisible({ timeout: 60000 });
+    await playRoundWithTaps();
+    await expect(page.locator('.sb-summary')).toBeVisible({ timeout: 45000 });
     await expect(page.locator('[data-role="summary-line"]')).toContainText('Level 1 complete');
-    await expect(page.locator('[data-role="countdown"]')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('.sb-summary [data-role="countdown"]')).toContainText('Next: Level 2');
+
+    // The level score was saved: the stats panel shows the trend and the
+    // per-round history (BPM + drift for each round).
     await page.click('[data-action="cancel-countdown"]');
-    await page.click('[data-action="next-level"]');
-    await expect(page.locator('[data-role="sub"]')).toContainText('Level 2');
-    await expect(page.locator('[data-role="sub"]')).toContainText('Round 1 of 3');
+    await page.click('[data-action="change-settings"]'); // Back to levels
+    await page.click('[data-action="level-stats"][data-level="1"]');
+    const stats = page.locator('[data-role="level-stats"]');
+    await expect(stats).toContainText('Played');
+    await expect(stats).toContainText('BPM');
+    await expect(stats).toContainText('R1');
 
     expect(errors).toEqual([]);
   } finally {
@@ -394,8 +420,15 @@ test('Silent Beat: manual device-mode run goes listen → silent → sound back 
 
     await expect(page.locator('.sb-play')).toBeVisible();
     await expect(page.locator('[data-role="tap-hint"]')).toContainText('SPACE');
+    // Live measure map: 2 sound + 2 silent + 1 re-entry = 5 measures, with
+    // the current measure tracked in real time.
+    await expect(page.locator('[data-role="measures"] .sb-measure')).toHaveCount(5);
+    await expect(page.locator('[data-role="measures"] .sb-m-sound')).toHaveCount(3);
+    await expect(page.locator('[data-role="measures"] .sb-m-silence')).toHaveCount(2);
+    await expect(page.locator('.sb-measure-label')).toHaveText('Measure 1 of 5');
     await expect(page.locator('[data-role="phase"]')).toContainText('Listen', { timeout: 10000 });
     await expect(page.locator('[data-role="phase"]')).toContainText('Silent', { timeout: 10000 });
+    await expect(page.locator('.sb-measure-label')).toContainText('Measure 3 of 5');
     await expect(page.locator('.sb-stage')).toHaveClass(/sb-stage-silent/, { timeout: 10000 });
     await expect(page.locator('[data-role="phase"]')).toContainText('Sound back', { timeout: 10000 });
     // No taps in CI: the round scores "no strikes heard".

@@ -22,6 +22,7 @@
   import { activeGrid, currentUser } from '../../core/state.js';
   import { renderAllMeasures } from '../../engine/notegrid.js';
   import { supabase } from '../../core/supabase-client.js';
+  import { BASE_PATH } from '../../core/config.js';
   import { NAMED_RHYTHMS, BEATS_PER_MEASURE, libraryPhrase } from './rhythm-ear-levels.js';
   import { scoreHits, representativeDeviation } from './silent-beat-scoring.js';
 
@@ -41,9 +42,11 @@
   const SILENCES_MIN = 1;
   const SILENCES_MAX = 4;
 
-  const CHALLENGE_BASE_BPM = 100;
-  const CHALLENGE_MIN_BPM = 60;
-  const CHALLENGE_MAX_SILENCE = 6;
+  const CHALLENGE_BPM_FLOOR = 90;   // level 1 range: 90–140 BPM…
+  const CHALLENGE_BPM_CEIL = 140;
+  const CHALLENGE_BPM_STEP = 10;    // …widening ±10 each level…
+  const CHALLENGE_BPM_FLOOR_MIN = 50; // …within sane bounds
+  const CHALLENGE_BPM_CEIL_MAX = 240;
   const CHALLENGE_ROUNDS = 3;
   const CHALLENGE_LEVELS = 12;
 
@@ -145,29 +148,22 @@
   }
 
   /**
-   * Challenge level spec: level 1 is fixed; each level above it applies one
-   * randomly rolled difficulty bump on top of the previous levels.
+   * Challenge level spec — fully deterministic per level band:
+   *   levels 1–4:  1-bar rhythms,  2 sound + 1–2 silence, 1 silence per round
+   *   levels 5–6:  2-bar rhythms,  2 sound + 2 silence,   1 per round
+   *   levels 7–8:  2-bar rhythms,  2 sound + 2 silence,   2 per round
+   *   levels 9–10: 2-bar rhythms,  2 sound + 4 silence,   2 per round
+   *   level 11:    6 bars of silence;  level 12: 8 bars
+   * The BPM range widens ±10 per level; each round rolls its own tempo.
    * @param {number} level
-   * @param {() => number} [rand]
    */
-  function specForLevel(level, rand = Math.random) {
-    let bpm = CHALLENGE_BASE_BPM;
-    let rhythmMeasures = 2;
-    /** @type {number[]} */
-    let silence = [1, 2, 2];
-    for (let l = 2; l <= level; l++) {
-      /** @type {string[]} */
-      const options = [];
-      if (bpm > CHALLENGE_MIN_BPM) options.push('slower');
-      if (rhythmMeasures > 1) options.push('shorter');
-      if (silence[silence.length - 1] < CHALLENGE_MAX_SILENCE) options.push('longer');
-      if (!options.length) break;
-      const pick = options[Math.floor(rand() * options.length)];
-      if (pick === 'slower') bpm = Math.max(CHALLENGE_MIN_BPM, bpm - 10);
-      if (pick === 'shorter') rhythmMeasures--;
-      if (pick === 'longer') silence = silence.map(s => Math.min(CHALLENGE_MAX_SILENCE, s + 1));
-    }
-    return { bpm, rhythmMeasures, silence };
+  function specForLevel(level) {
+    const rhythmSteps = level <= 4 ? BEATS_PER_MEASURE : BEATS_PER_MEASURE * 2;
+    const silence = level <= 2 ? 1 : level <= 6 ? 2 : level <= 10 ? 4 : (level === 11 ? 6 : 8);
+    const silences = level <= 6 ? 1 : 2;
+    const bpmFloor = Math.max(CHALLENGE_BPM_FLOOR_MIN, CHALLENGE_BPM_FLOOR - CHALLENGE_BPM_STEP * (level - 1));
+    const bpmCeil = Math.min(CHALLENGE_BPM_CEIL_MAX, CHALLENGE_BPM_CEIL + CHALLENGE_BPM_STEP * (level - 1));
+    return { bpmRange: [bpmFloor, bpmCeil], rhythmMeasures: 2, silence, silences, rhythmSteps };
   }
 
   /** @param {any[]} arr */
@@ -184,8 +180,8 @@
    * @typedef {{ strikes: number, deviationMs?: number, rating?: string }} RoundResult
    * @typedef {{ startMs: number, endMs: number, reentryMs: number, reentryWallMs: number, beatsMs: number[], beatMs: number, silentBeats: number, wallBeatsMs: number[] }} SilenceWindow
    * @typedef {{ windows: SilenceWindow[], expectedBeatsMs: number[] }} StrikeWindow
-   * @typedef {{ rhythm: string, audible: number, silent: number, silences: number }} RoundCfg
-   * @typedef {{ bpm: number, rounds: RoundCfg[] }} Run
+   * @typedef {{ rhythm: string, audible: number, silent: number, silences: number, bpm: number }} RoundCfg
+   * @typedef {{ rounds: RoundCfg[] }} Run
    */
 
   /** @type {{ onBack?: () => void }} */
@@ -214,7 +210,9 @@
   let pulseDuringSilence = $state(Boolean(readStore(PULSE_KEY, false)));
   let challengeLevel = $state(1);
   /** Rolled specs for the level picker, fresh each time the step is entered. */
-  let levelSpecs = $state(/** @type {Record<number, { bpm: number, rhythmMeasures: number, silence: number[] }>} */ ({}));
+  let levelSpecs = $state(/** @type {Record<number, { bpmRange: number[], rhythmMeasures: number, silence: number, silences: number, rhythmSteps: number }>} */ ({}));
+  /** Level whose stats panel is expanded on the picker (0 = none). */
+  let expandedStats = $state(0);
 
   let setupStep = $state('mode');
   let stepDir = $state(1);
@@ -231,6 +229,10 @@
   // land; the pulse ticks are only revealed once the round is done.
   let liveWindow = $state(/** @type {{ durationMs: number } | null} */ (null));
   let liveHits = $state(/** @type {{ rel: number }[]} */ ([]));
+  // The round's measures as a live strip: which are sound, which are silent,
+  // and which one the game is on right now.
+  let measures = $state(/** @type {('sound' | 'silence')[]} */ ([]));
+  let liveMeasure = $state(-1);
   let roundDone = $state(false);
   // Autoplay-style countdown between rounds (0 = not counting).
   let countdownLeft = $state(0);
@@ -239,9 +241,12 @@
   const COUNTDOWN_RING_C = 2 * Math.PI * 17;
   // Level-complete gap: longer, and it advances to the next level on its own.
   const LEVEL_COUNTDOWN_SEC = 15;
-  // Per-level score history from the DB: level → avg drift per completed
-  // run, oldest first. localStorage is not used for scores on purpose.
-  let levelHistory = $state(/** @type {Record<number, number[]>} */ ({}));
+  // One replay per level: replayRound spends it, a fresh run restores it.
+  let replaysLeft = $state(1);
+  // Per-level score history from the DB: level → one entry per completed
+  // run (avg drift, per-round detail, timestamp), oldest first.
+  // localStorage is not used for scores on purpose.
+  let levelHistory = $state(/** @type {Record<number, { avg: number, rounds: { bpm: number, deviationMs: number | null, strikes: number }[], at: string }[]>} */ ({}));
 
   const steps = $derived(challenge ? CHALLENGE_STEPS : MANUAL_STEPS);
   /** @type {{ name: string, about: string, rows?: string[][] }[]} */
@@ -302,30 +307,26 @@
   function buildRun() {
     if (challenge) {
       const spec = levelSpecs[challengeLevel] ?? specForLevel(challengeLevel);
-      // Early levels stick to 8-beat (one-measure) rhythms.
-      const pool = challengeLevel <= 3
-        ? NAMED_RHYTHMS.filter(r => r.steps === BEATS_PER_MEASURE)
-        : NAMED_RHYTHMS;
+      const pool = NAMED_RHYTHMS.filter(r => r.steps === spec.rhythmSteps);
       const rhythms = shuffled(pool).slice(0, CHALLENGE_ROUNDS).map(r => r.name);
+      const [bpmFloor, bpmCeil] = spec.bpmRange;
       return {
-        bpm: spec.bpm,
-        rounds: rhythms.map((rhythm, i) => {
-          const s = spec.silence[Math.min(i, spec.silence.length - 1)];
-          const twoMeasure = (rhythmByName(rhythm)?.steps ?? BEATS_PER_MEASURE) === BEATS_PER_MEASURE * 2;
-          // Two-measure phrases stay on phrase boundaries: even measures.
-          const even = (/** @type {number} */ n) => Math.min(SILENT_MAX, Math.max(2, Math.ceil(n / 2) * 2));
+        rounds: rhythms.map((rhythm) => {
+          // Every round rolls its own tempo inside the level's range; every
+          // cycle of the round shares the level's sound:silence ratio.
+          const bpm = bpmFloor + Math.floor(Math.random() * (bpmCeil - bpmFloor + 1));
           return {
             rhythm,
-            audible: twoMeasure ? even(spec.rhythmMeasures) : spec.rhythmMeasures,
-            silent: twoMeasure ? even(s) : s,
-            silences: 1,
+            audible: spec.rhythmMeasures,
+            silent: spec.silence,
+            silences: spec.silences,
+            bpm,
           };
         }),
       };
     }
     return {
-      bpm,
-      rounds: [{ rhythm: rhythmName, audible: audibleMeasures, silent: silentMeasures, silences }],
+      rounds: [{ rhythm: rhythmName, audible: audibleMeasures, silent: silentMeasures, silences, bpm }],
     };
   }
 
@@ -335,7 +336,7 @@
     const name = cfg.rhythm === 'none' ? 'Metronome only' : cfg.rhythm;
     const level = challenge ? `Level ${challengeLevel} · ` : '';
     const mark = reentryMode ? ' · 🎯' : (challenge ? ' · 🎲' : '');
-    return `${level}${roundCount} · ${name} · ${r.bpm} BPM${mark}`;
+    return `${level}${roundCount} · ${name} · ${cfg.bpm} BPM${mark}`;
   }
 
   // --- Step previews ---
@@ -375,19 +376,23 @@
     }
     try {
       const { data, error } = await supabase.from(SCORES_TABLE)
-        .select('level, avg_drift_ms')
+        .select('level, avg_drift_ms, rounds, created_at')
         .eq('user_id', currentUser.id)
         .order('created_at', { ascending: true })
         .limit(1000);
-      if (error || !data) return;
-      /** @type {Record<number, number[]>} */
+      if (error) {
+        console.error('[silent-beat] Failed to load level history:', error.message);
+        return;
+      }
+      if (!data) return;
+      /** @type {Record<number, { avg: number, rounds: { bpm: number, deviationMs: number | null, strikes: number }[], at: string }[]>} */
       const hist = {};
       for (const row of /** @type {any} */ (data)) {
-        (hist[row.level] ??= []).push(row.avg_drift_ms);
+        (hist[row.level] ??= []).push({ avg: row.avg_drift_ms, rounds: row.rounds ?? [], at: row.created_at });
       }
       levelHistory = hist;
-    } catch {
-      // Offline or unmigrated DB: the picker just shows "not played yet".
+    } catch (err) {
+      console.error('[silent-beat] Failed to load level history:', err);
     }
   }
 
@@ -397,8 +402,13 @@
    * @param {number} avgDriftMs
    */
   async function saveLevelScore(avgDriftMs) {
-    if (!currentUser) return;
-    const rounds = roundResults.map(r => ({ deviationMs: r?.deviationMs ?? null, strikes: r?.strikes ?? 0 }));
+    if (!currentUser || !run) return;
+    const currentRun = run;
+    const rounds = roundResults.map((r, i) => ({
+      bpm: currentRun.rounds[i]?.bpm ?? 0,
+      deviationMs: r?.deviationMs ?? null,
+      strikes: r?.strikes ?? 0,
+    }));
     try {
       const { error } = await supabase.from(SCORES_TABLE).insert({
         user_id: currentUser.id,
@@ -406,20 +416,68 @@
         avg_drift_ms: avgDriftMs,
         rounds,
       });
-      if (!error) {
-        levelHistory = { ...levelHistory, [challengeLevel]: [...(levelHistory[challengeLevel] ?? []), avgDriftMs] };
+      if (error) {
+        console.error('[silent-beat] Failed to save level score:', error.message);
+        return;
       }
-    } catch {
-      // Never let scoring storage break the game.
+      const entry = { avg: avgDriftMs, rounds, at: new Date().toISOString() };
+      levelHistory = { ...levelHistory, [challengeLevel]: [...(levelHistory[challengeLevel] ?? []), entry] };
+    } catch (err) {
+      console.error('[silent-beat] Failed to save level score:', err);
     }
   }
 
   /** Points for the level-card sparkline: last 12 scores scaled into a 100×24 box. */
-  function sparkPoints(/** @type {number[]} */ hist) {
-    const recent = hist.slice(-12);
+  function sparkPoints(/** @type {number[]} */ scores) {
+    const recent = scores.slice(-12);
     const max = Math.max(...recent, 1);
     return recent.map((v, i) =>
       `${recent.length > 1 ? i * (100 / (recent.length - 1)) : 50},${22 - (v / max) * 18}`).join(' ');
+  }
+
+  /** @param {string} at */
+  function formatRunAt(/** @type {string} */ at) {
+    const d = new Date(at);
+    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  // Round-end sounds: Rhythm by Ear's success chime (public/assets/audio/
+  // success.mp3); a lost round plays the same buffer pitched down.
+  /** @type {AudioBuffer | null} */
+  let chimeBuffer = null;
+  /** @type {Promise<AudioBuffer | null> | null} */
+  let chimeLoading = null;
+
+  function loadChime() {
+    const audioCtx = getAudioCtx();
+    if (!audioCtx) return Promise.resolve(null);
+    chimeLoading ??= fetch(`${BASE_PATH}assets/audio/success.mp3`)
+      .then(res => res.arrayBuffer())
+      .then(data => audioCtx.decodeAudioData(data))
+      .then(buffer => { chimeBuffer = buffer; return buffer; })
+      .catch(err => {
+        chimeLoading = null; // retry next time
+        console.warn('[silent-beat] Could not load round chime', err);
+        return null;
+      });
+    return chimeLoading;
+  }
+
+  /** @param {boolean} won */
+  async function playRoundSound(won) {
+    await unlockAudio();
+    const audioCtx = getAudioCtx();
+    if (!audioCtx || cleanedUp) return;
+    const buffer = chimeBuffer ?? await loadChime();
+    if (!buffer) return;
+    const src = audioCtx.createBufferSource();
+    const gain = audioCtx.createGain();
+    src.buffer = buffer;
+    src.playbackRate.value = won ? 1 : 0.55;
+    gain.gain.value = 0.6;
+    src.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start();
   }
 
   // Device mode: the spacebar keeps the pulse on desktop.
@@ -688,6 +746,7 @@
     round = 0;
     roundResults = [];
     driftByRound = [];
+    replaysLeft = 1; // one replay per level
     liveWindow = null;
     liveHits = [];
     roundDone = false;
@@ -739,6 +798,7 @@
     strikeWindow = null;
     liveWindow = null;
     liveHits = [];
+    liveMeasure = -1;
     roundDone = false;
     countdownLeft = 0;
     countdownCancelled = false;
@@ -764,7 +824,7 @@
 
     const cfg = r.rounds[round];
     const labels = cfg.rhythm === 'none' ? null : libraryPhrase(/** @type {any} */ (rhythmByName(cfg.rhythm))).labels;
-    const beatSec = 60 / r.bpm;
+    const beatSec = 60 / cfg.bpm;
     const t0 = audioCtx.currentTime + 0.15;
     tapClockOffset = t0 * 1000 - performance.now();
     const beatsPerMeasure = BEATS_PER_MEASURE;
@@ -773,6 +833,18 @@
     // A two-measure phrase must return on a phrase boundary, so its re-entry
     // is two measures; one-measure rhythms return after one.
     const reentryBeats = (labels && labels.length === beatsPerMeasure * 2 ? 2 : 1) * beatsPerMeasure;
+    const reentryMeasures = reentryBeats / beatsPerMeasure;
+    // The measure strip for this round: the audible measures, then per
+    // silence the silent measures followed by the re-entry measures.
+    /** @type {('sound' | 'silence')[]} */
+    const measureMap = [];
+    for (let m = 0; m < cfg.audible; m++) measureMap.push('sound');
+    for (let k = 0; k < cfg.silences; k++) {
+      for (let m = 0; m < cfg.silent; m++) measureMap.push('silence');
+      for (let m = 0; m < reentryMeasures; m++) measureMap.push('sound');
+    }
+    measures = measureMap;
+    liveMeasure = -1;
     const cycleBeats = silentBeats + reentryBeats;
     const totalBeats = COUNT_IN + audibleBeats + cfg.silences * cycleBeats;
 
@@ -842,6 +914,8 @@
           // observation timeline — even where the audio clock drifts from
           // the wall clock (headless browsers without an audio device).
           if (win) win.wallBeatsMs.push(performance.now());
+          // Advance the measure strip.
+          liveMeasure = Math.max(liveMeasure, Math.min(measureMap.length - 1, Math.floor(beatIdx / beatsPerMeasure)));
           // The pulse light stays dark through the silence unless the
           // player asked for it — no visual cue, pure internal pulse.
           if (soundOn || pulseDuringSilence) beatKey++;
@@ -912,7 +986,7 @@
     if (cleanedUp || !runActive || screen !== 'play') return;
 
     const win = strikeWindow;
-    const beatMs = 60000 / /** @type {Run} */ (run).bpm;
+    const beatMs = 60000 / /** @type {Run} */ (run).rounds[round].bpm;
     /** @type {RoundResult} */
     let result;
     /** @type {{ beatMs: number, lanes: { hits: { dev: number, stray: boolean, rel: number }[], durationMs: number, ticks: number[] }[] } | null} */
@@ -974,6 +1048,7 @@
     roundResults[round] = result;
     driftByRound[round] = drift;
     roundDone = true;
+    playRoundSound(result.strikes > 0);
     setPhase(
       result.strikes > 0 ? describeDeviation(/** @type {number} */ (result.deviationMs)) : (reentryMode ? 'No tap near the comeback' : 'No strikes heard'),
       result.strikes > 0 ? 'That was your silence.' : (reentryMode ? 'Tap the spacebar right when the sound returns.' : 'We could not hear you — check the mic permission.')
@@ -1007,6 +1082,34 @@
     stopPlayback(); // clears the countdown interval too
     countdownLeft = 0;
     countdownCancelled = true;
+  }
+
+  // Skip the wait and jump straight into the next round / level.
+  function skipToNextRound() {
+    stopPlayback();
+    countdownLeft = 0;
+    countdownCancelled = false;
+    startRound();
+  }
+
+  // Replay the round that just ended, replacing its result. One per level.
+  function replayRound() {
+    if (!run || cleanedUp || replaysLeft <= 0) return;
+    replaysLeft--;
+    stopPlayback(); // clears the countdown interval too
+    countdownLeft = 0;
+    countdownCancelled = false;
+    round = Math.max(0, round - 1); // finishRound already advanced past it
+    roundResults = roundResults.slice(0, round);
+    driftByRound = driftByRound.slice(0, round);
+    startRound();
+  }
+
+  function skipToNextLevel() {
+    stopPlayback();
+    countdownLeft = 0;
+    countdownCancelled = false;
+    nextLevel();
   }
 
   function showSummary() {
@@ -1322,28 +1425,54 @@
             <div class="sb-cards">
               {#each Array(CHALLENGE_LEVELS) as _, i (i)}
                 {@const spec = levelSpecs[i + 1]}
-                <button type="button" class="sb-level-card" class:sb-selected={challengeLevel === i + 1}
-                  data-action="pick-level" data-level={i + 1} onclick={() => { challengeLevel = i + 1; }}>
-                  <span class="sb-level-topline">
-                    <span class="sb-level-num">Level {i + 1}</span>
-                    {#if levelHistory[i + 1]}
-                      {@const hist = levelHistory[i + 1]}
-                      <span class="sb-level-best">Best ±{Math.round(Math.min(...hist))}ms</span>
+                <div class="sb-level-row">
+                  <button type="button" class="sb-level-card" class:sb-selected={challengeLevel === i + 1}
+                    data-action="pick-level" data-level={i + 1} onclick={() => { challengeLevel = i + 1; }}>
+                    <span class="sb-level-topline">
+                      <span class="sb-level-num">Level {i + 1}</span>
+                      {#if levelHistory[i + 1]}
+                        <span class="sb-level-best">Best ±{Math.round(Math.min(...levelHistory[i + 1].map(h => h.avg)))}ms</span>
+                      {/if}
+                    </span>
+                    {#if spec}
+                      <span class="sb-level-spec">{spec.bpmRange[0]}–{spec.bpmRange[1]} BPM · {spec.silences} silence{spec.silences === 1 ? '' : 's'} per round</span>
                     {/if}
-                  </span>
-                  {#if spec}
-                    <span class="sb-level-spec">{spec.bpm} BPM · {spec.silence.map((s) => `${spec.rhythmMeasures}+${s}`).join(' · ')}</span>
+                    <span class="sb-card-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="sb-level-stats-btn" data-action="level-stats" data-level={i + 1}
+                    aria-label={`Level ${i + 1} stats`} aria-expanded={expandedStats === i + 1}
+                    onclick={() => { expandedStats = expandedStats === i + 1 ? 0 : i + 1; }}>📈</button>
+                  {#if expandedStats === i + 1}
+                    <div class="sb-level-stats" data-role="level-stats">
+                      {#if levelHistory[i + 1]}
+                        {@const hist = levelHistory[i + 1]}
+                        <svg class="sb-level-spark sb-level-spark-big" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+                          <polyline points={sparkPoints(hist.map(h => h.avg))} />
+                        </svg>
+                        <div class="sb-level-stat-rows">
+                          <span>Best <strong>±{Math.round(Math.min(...hist.map(h => h.avg)))}ms</strong></span>
+                          <span>Latest <strong>±{Math.round(hist[hist.length - 1].avg)}ms</strong></span>
+                          <span>First <strong>±{Math.round(hist[0].avg)}ms</strong></span>
+                          <span>Played <strong>{hist.length}×</strong></span>
+                        </div>
+                        <div class="sb-level-history">
+                          {#each hist.slice(-8).reverse() as run, ri (run.at + ':' + ri)}
+                            <div class="sb-level-run">
+                              <span class="sb-level-run-head">{formatRunAt(run.at)} · avg ±{Math.round(run.avg)}ms</span>
+                              <span class="sb-level-run-rounds">
+                                {#each run.rounds as r, k (k)}
+                                  <span class="sb-level-run-round">R{k + 1} · {r.bpm} BPM · {r.deviationMs === null || r.deviationMs === undefined ? 'no strikes' : `±${Math.round(Math.abs(r.deviationMs))}ms`}</span>
+                                {/each}
+                              </span>
+                            </div>
+                          {/each}
+                        </div>
+                      {:else}
+                        <span class="sb-level-new">Not played yet — finish the level to start your trend.</span>
+                      {/if}
+                    </div>
                   {/if}
-                  {#if levelHistory[i + 1]}
-                    <svg class="sb-level-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
-                      <polyline points={sparkPoints(levelHistory[i + 1])} />
-                    </svg>
-                    <span class="sb-level-plays">{levelHistory[i + 1].length}× played — lower is better</span>
-                  {:else}
-                    <span class="sb-level-plays sb-level-new">Not played yet</span>
-                  {/if}
-                  <span class="sb-card-check" aria-hidden="true">✓</span>
-                </button>
+                </div>
               {/each}
             </div>
           {:else if setupStep === 'tempo'}
@@ -1430,6 +1559,21 @@
         <div class="sb-phase" data-role="phase">{phase}</div>
         <div class="sb-sub" data-role="sub">{sub}</div>
       </div>
+      {#if measures.length}
+        <div class="sb-measure-wrap" data-role="measures">
+          <div class="sb-measure-strip">
+            {#each measures as kind, i (i)}
+              <span
+                class="sb-measure"
+                class:sb-m-sound={kind === 'sound'}
+                class:sb-m-silence={kind === 'silence'}
+                class:sb-m-now={i === liveMeasure}
+                class:sb-m-past={i < liveMeasure}></span>
+            {/each}
+          </div>
+          <div class="sb-measure-label">Measure {Math.min(liveMeasure + 1, measures.length)} of {measures.length}</div>
+        </div>
+      {/if}
       <div class="sb-stage" class:sb-stage-silent={phase.includes('Silent')} class:sb-stage-tappable={inputMode === 'device'}>
         {#key beatKey}
           <div class="sb-pulse sb-pulse-on" data-role="pulse"></div>
@@ -1471,12 +1615,19 @@
             <text x="22" y="26" text-anchor="middle" class="sb-next-num">{Math.ceil(countdownLeft)}</text>
           </svg>
           <span class="sb-next-label">Next round</span>
+          <button class="sb-btn sb-btn-primary sb-next-go" type="button" data-action="skip-countdown" onclick={skipToNextRound}>Next round →</button>
+          <button class="sb-btn sb-btn-secondary sb-next-replay" type="button" data-action="replay-round" disabled={replaysLeft <= 0}
+            title={replaysLeft <= 0 ? 'Replay used — one per level' : 'Replay this round (1 per level)'}
+            onclick={replayRound}>↺ Replay</button>
           <button class="sb-btn sb-btn-secondary sb-next-cancel" type="button" data-action="cancel-countdown" onclick={cancelCountdown}>Cancel</button>
         </div>
       {:else if countdownCancelled}
         <div class="sb-next" data-role="countdown-paused">
           <span class="sb-next-label">Take your time — ready when you are.</span>
           <button class="sb-btn sb-btn-primary" type="button" data-action="next-round" onclick={startRound}>Next round →</button>
+          <button class="sb-btn sb-btn-secondary sb-next-replay" type="button" data-action="replay-round" disabled={replaysLeft <= 0}
+            title={replaysLeft <= 0 ? 'Replay used — one per level' : 'Replay this round (1 per level)'}
+            onclick={replayRound}>↺ Replay round</button>
         </div>
       {/if}
       <div class="sb-play-actions">
@@ -1517,6 +1668,7 @@
                 <text x="22" y="26" text-anchor="middle" class="sb-next-num">{Math.ceil(countdownLeft)}</text>
               </svg>
               <span class="sb-next-label">Next: Level {challengeLevel + 1}</span>
+              <button class="sb-btn sb-btn-primary sb-next-go" type="button" data-action="skip-countdown" onclick={skipToNextLevel}>Next level →</button>
               <button class="sb-btn sb-btn-secondary sb-next-cancel" type="button" data-action="cancel-countdown" onclick={cancelCountdown}>Cancel</button>
             </div>
           {:else if countdownCancelled}
