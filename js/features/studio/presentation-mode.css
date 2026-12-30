@@ -643,16 +643,6 @@ body.present .transport-container:not(#presentationControls) {
   padding-right: 8px;
 }
 
-/* Custom Scrollbar for Dashboard */
-.dashboard-grid::-webkit-scrollbar {
-  width: 6px;
-}
-
-.dashboard-grid::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
-}
-
 .dashboard-section {
   display: flex;
   flex-direction: column;

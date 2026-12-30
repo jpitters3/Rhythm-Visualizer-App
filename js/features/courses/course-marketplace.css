@@ -97,8 +97,6 @@
   gap: 20px;
   overflow-y: auto;
   padding-bottom: 20px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 /* CARD STYLES */

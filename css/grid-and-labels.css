@@ -378,22 +378,9 @@ body.present .cell.play {
 
   /* Base setup for smooth transitions */
   scroll-behavior: smooth;
-
-  /* Custom subtle scrollbar variables */
-  --sb-thumb-opacity: 0;
-  --sb-thumb-color: rgba(128, 128, 128, 0.4);
 }
 
-
-body.dark .measures {
-  --sb-thumb-color: rgba(255, 255, 255, 0.25);
-}
-
-.measures.scrollbar-visible {
-  --sb-thumb-opacity: 1;
-}
-
-/* Custom Scrollbar Styles */
+/* The app's scrollbar (css/theme.css), on touch screens too, fading out when idle */
 .measures::-webkit-scrollbar {
   width: 6px;
   display: block;
@@ -405,7 +392,7 @@ body.dark .measures {
 }
 
 .measures::-webkit-scrollbar-thumb {
-  background-color: var(--sb-thumb-color);
+  background-color: var(--scrollbar-thumb);
   border-radius: 20px;
   /* Animating scrollbar color is the only way to "fade" native scrollbars in Webkit */
   border: 1px solid transparent;

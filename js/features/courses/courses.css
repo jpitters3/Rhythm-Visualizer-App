@@ -11,8 +11,6 @@
   z-index: 2000;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin; /* no full-height track down the edge with a mouse plugged in */
-  scrollbar-color: var(--ui-tint-hover) transparent;
 
   background: var(--ui-surface-solid);
   border-right: 1px solid var(--panel-border);
@@ -137,8 +135,6 @@ body.dark .sidebar.open {
   flex: 1;
   overflow-y: auto;
   padding: 24px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-tint-hover) transparent;
 }
 
 /* ==============================

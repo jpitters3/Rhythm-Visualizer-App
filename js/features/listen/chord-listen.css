@@ -1300,7 +1300,6 @@ body.dark .cl-tx-go { color: #1a1a1a; }
   overflow-y: hidden;
   border-radius: 12px;
   background: color-mix(in srgb, var(--cl-on) 5%, transparent);
-  scrollbar-width: thin;
 }
 
 .cl-tx-lane {
