@@ -161,7 +161,7 @@ function renderDomainChoice(view, domainId, games) {
  * @param {string} gameId
  */
 async function launchGame(view, gameId) {
-  if (gameId === 'create-rhythm' || gameId === 'rhythm-ear' || gameId === 'silent-beat') {
+  if (gameId === 'create-rhythm' || gameId === 'rhythm-ear') {
     if (!await guardBeforeReplacingGrid('You have unsaved changes in the studio. Discard them and start a new rhythm?')) return;
   }
   if (gameId === 'create-rhythm') {

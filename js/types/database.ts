@@ -1677,6 +1677,37 @@ export type Database = {
           },
         ]
       }
+      silent_beat_scores: {
+        Row: {
+          avg_drift_ms: number
+          created_at: string | null
+          id: string
+          level: number
+          rounds: NonNullable<Json>
+          style: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avg_drift_ms: number
+          created_at?: string | null
+          id?: string
+          level: number
+          rounds?: NonNullable<Json>
+          style?: string | null
+          user_id: string
+        }
+        Update: {
+          avg_drift_ms?: number
+          created_at?: string | null
+          id?: string
+          level?: number
+          rounds?: NonNullable<Json>
+          style?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       songs: {
         Row: {
           created_at: string

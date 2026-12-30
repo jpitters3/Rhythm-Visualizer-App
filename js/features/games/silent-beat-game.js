@@ -8,8 +8,8 @@ import './silent-beat-game.css';
 
 // The hub swaps games by replacing the view's innerHTML, which orphans a
 // mounted component without running its destroy hooks. Clean the previous
-// instance up before mounting a new one so timers, the mic and the grid
-// snapshot are always released.
+// instance up before mounting a new one so timers and the mic are
+// always released.
 /** @type {{ cleanup: () => void } | null} */
 let active = null;
 

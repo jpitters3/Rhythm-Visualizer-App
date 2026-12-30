@@ -16,11 +16,10 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { fly } from 'svelte/transition';
-  import { Bus, BUS_EVENT } from '../../core/bus.js';
   import { unlockAudio, getAudioCtx, metroClick, playNoteByLabel } from '../../engine/noteplayer.js';
-  import { turnOnMic, turnOffMic } from '../../audio/transcription.js';
-  import { activeGrid, currentUser } from '../../core/state.js';
-  import { renderAllMeasures } from '../../engine/notegrid.js';
+  import { startClapListening, stopClapListening } from '../../audio/clap-detector.js';
+  import { showToast } from '../../ui/toast.js';
+  import { currentUser } from '../../core/state.js';
   import { supabase } from '../../core/supabase-client.js';
   import { BASE_PATH } from '../../core/config.js';
   import { NAMED_RHYTHMS, BEATS_PER_MEASURE, libraryPhrase } from './rhythm-ear-levels.js';
@@ -34,6 +33,8 @@
   // silences everything after the next ~0.1s.
   const LOOKAHEAD_SEC = 0.1;
   const SCHEDULER_MS = 25;
+  // A soft handpan strike is far quieter than the claps the detector expects.
+  const STRIKE_MIN_RMS = 0.02;
 
   const AUDIBLE_MIN = 1;
   const AUDIBLE_MAX = 4;
@@ -243,7 +244,7 @@
   const LEVEL_COUNTDOWN_SEC = 15;
   // One replay per level: replayRound spends it, a fresh run restores it.
   let replaysLeft = $state(1);
-  // Per-level score history from the DB: level → one entry per completed
+  // Score history for the chosen judging style, from the DB: level → one entry per completed
   // run (avg drift, per-round detail, timestamp), oldest first.
   // localStorage is not used for scores on purpose.
   let levelHistory = $state(/** @type {Record<number, { avg: number, rounds: { bpm: number, deviationMs: number | null, strikes: number }[], at: string }[]>} */ ({}));
@@ -278,8 +279,6 @@
   let strikes = [];
   /** @type {StrikeWindow | null} */
   let strikeWindow = null;
-  /** @type {{ labels: any[], measures: number } | null} */
-  let gridSnapshot = null;
   /** @type {number[]} */
   let taps = [];
   let lastTapAt = 0;
@@ -369,6 +368,9 @@
   // when npm run db:types last ran.
   const SCORES_TABLE = /** @type {any} */ ('silent_beat_scores');
 
+  /** The two styles measure different things, so their scores are kept apart. */
+  const scoreStyle = () => (reentryMode ? 'reentry' : 'silence');
+
   async function loadLevelHistory() {
     if (!currentUser) {
       levelHistory = {};
@@ -378,6 +380,7 @@
       const { data, error } = await supabase.from(SCORES_TABLE)
         .select('level, avg_drift_ms, rounds, created_at')
         .eq('user_id', currentUser.id)
+        .eq('style', scoreStyle())
         .order('created_at', { ascending: true })
         .limit(1000);
       if (error) {
@@ -404,6 +407,7 @@
   async function saveLevelScore(avgDriftMs) {
     if (!currentUser || !run) return;
     const currentRun = run;
+    const level = challengeLevel; // the player may move on while this saves
     const rounds = roundResults.map((r, i) => ({
       bpm: currentRun.rounds[i]?.bpm ?? 0,
       deviationMs: r?.deviationMs ?? null,
@@ -412,7 +416,8 @@
     try {
       const { error } = await supabase.from(SCORES_TABLE).insert({
         user_id: currentUser.id,
-        level: challengeLevel,
+        level,
+        style: scoreStyle(),
         avg_drift_ms: avgDriftMs,
         rounds,
       });
@@ -421,7 +426,7 @@
         return;
       }
       const entry = { avg: avgDriftMs, rounds, at: new Date().toISOString() };
-      levelHistory = { ...levelHistory, [challengeLevel]: [...(levelHistory[challengeLevel] ?? []), entry] };
+      levelHistory = { ...levelHistory, [level]: [...(levelHistory[level] ?? []), entry] };
     } catch (err) {
       console.error('[silent-beat] Failed to save level score:', err);
     }
@@ -700,7 +705,7 @@
 
   onDestroy(cleanup);
 
-  // Idempotent: stops the run, releases the mic and restores the grid.
+  // Idempotent: stops the run and releases the mic.
   export function cleanup() {
     if (cleanedUp) return;
     cleanedUp = true;
@@ -708,34 +713,12 @@
     stopPlayback();
     stopRhythmPreview();
     stopTempoPreview();
-    turnOffMic();
-    Bus.off(BUS_EVENT.NOTE_DETECTED, onNoteDetected);
-    Bus.off(BUS_EVENT.ACCENT_DETECTED, onAccentDetected);
-    restoreGrid();
+    stopClapListening();
   }
 
   function goBack() {
     cleanup();
     onBack?.();
-  }
-
-  // The mic writes detected strikes into the Studio grid whenever it is on
-  // (transcription's recordNoteToGrid). Snapshot the open phrase before a run
-  // and put it back when the game closes.
-  function snapshotGrid() {
-    if (gridSnapshot) return;
-    gridSnapshot = { labels: activeGrid.innerLabels.slice(), measures: activeGrid.measures };
-  }
-
-  function restoreGrid() {
-    const snap = gridSnapshot;
-    gridSnapshot = null;
-    if (!snap) return;
-    activeGrid.innerLabels = snap.labels.slice();
-    if (activeGrid.measures !== snap.measures && typeof activeGrid.setMeasures === 'function') {
-      activeGrid.setMeasures(snap.measures);
-    }
-    renderAllMeasures(activeGrid);
   }
 
   // --- Game flow ---
@@ -755,20 +738,15 @@
     tapLabel = 'Tap';
     stopRhythmPreview();
     stopTempoPreview();
-    snapshotGrid();
-    run = buildRun();
+    const thisRun = buildRun();
+    run = thisRun;
 
-    Bus.off(BUS_EVENT.NOTE_DETECTED, onNoteDetected);
-    Bus.off(BUS_EVENT.ACCENT_DETECTED, onAccentDetected);
     if (inputMode === 'handpan') {
-      Bus.on(BUS_EVENT.NOTE_DETECTED, onNoteDetected);
-      Bus.on(BUS_EVENT.ACCENT_DETECTED, onAccentDetected);
-      try {
-        await turnOnMic();
-      } catch {
-        // No mic (or permission denied): the game still runs, rounds just
-        // score "no strikes heard".
-      }
+      const listening = await startClapListening(recordStrike, { minHitRms: STRIKE_MIN_RMS });
+      // Stopped, left or restarted while the permission prompt was up.
+      if (cleanedUp || !runActive || run !== thisRun) return;
+      // The game still runs without a mic; rounds score "no strikes heard".
+      if (!listening) showToast('Microphone access is needed to hear your handpan.', { type: 'error' });
     }
 
     startRound();
@@ -785,7 +763,7 @@
   function stopRun() {
     runActive = false;
     stopPlayback();
-    turnOffMic();
+    stopClapListening();
     countdownLeft = 0;
     countdownCancelled = false;
     setPhase('Stopped', 'Back to the setup, or start again.');
@@ -885,6 +863,7 @@
       const cyclePos = rem >= 0 ? rem % cycleBeats : 0;
       const cycle = rem >= 0 ? Math.floor(rem / cycleBeats) : 0;
       const inSilent = rem >= 0 && cyclePos < silentBeats;
+      const isComeback = rem >= 0 && cyclePos === silentBeats;
       const soundOn = inAudible || (rem >= 0 && !inSilent);
       const label = labels ? labels[((beatIdx % labels.length) + labels.length) % labels.length] : '';
       const isDownbeat = !inCount && beatIdx % beatsPerMeasure === 0;
@@ -901,6 +880,9 @@
         play: (/** @type {number} */ d) => {
           if (inCount) {
             metroClick('beat', d, 'Shaker');
+          } else if (isComeback && inputMode === 'handpan') {
+            // Stay quiet on the scored comeback beat: the mic would hear our
+            // own sound and count it as the player's strike.
           } else if (soundOn) {
             metro(isDownbeat ? 'downbeat' : 'beat', d);
             if (label) playNoteByLabel(label, beatIdx, d);
@@ -926,7 +908,7 @@
             if (!reentryMode) liveWindow = { durationMs: (silentBeats + 1) * beatSec * 1000 };
             liveHits = [];
           }
-          if (soundOn && !inAudible && cyclePos === silentBeats) {
+          if (isComeback) {
             setPhase('Sound back!', roundSub);
             // This beat is this window's re-entry: remember when it fired so
             // taps on it are judged against it. The beat itself sits OUTSIDE
@@ -1051,7 +1033,7 @@
     playRoundSound(result.strikes > 0);
     setPhase(
       result.strikes > 0 ? describeDeviation(/** @type {number} */ (result.deviationMs)) : (reentryMode ? 'No tap near the comeback' : 'No strikes heard'),
-      result.strikes > 0 ? 'That was your silence.' : (reentryMode ? 'Tap the spacebar right when the sound returns.' : 'We could not hear you — check the mic permission.')
+      result.strikes > 0 ? 'That was your silence.' : (reentryMode ? (inputMode === 'handpan' ? 'Strike your pan right on the comeback beat.' : 'Tap right when the sound returns.') : 'We could not hear you — check the mic permission.')
     );
 
     round++;
@@ -1114,7 +1096,7 @@
 
   function showSummary() {
     if (cleanedUp) return;
-    turnOffMic(); // the run is over; nothing listens until "Play again"
+    stopClapListening(); // the run is over; nothing listens until "Play again"
     const scored = /** @type {RoundResult[]} */ (roundResults.filter(r => r && r.strikes > 0));
     const level = challenge ? `Level ${challengeLevel} complete. ` : '';
     const avg = scored.length
@@ -1157,16 +1139,6 @@
 
   // --- Mic / tap events ---
 
-  /** @param {CustomEvent} e */
-  function onNoteDetected(e) {
-    recordStrike(/** @type {number} */ (/** @type {{ time?: number }} */ (e.detail)?.time));
-  }
-
-  /** @param {CustomEvent} e */
-  function onAccentDetected(e) {
-    recordStrike(/** @type {number} */ (/** @type {{ time?: number }} */ (e.detail)?.time));
-  }
-
   /** Wall-clock start of a silence window (first beat's cue time). */
   /** @param {SilenceWindow} w */
   function wallStart(w) {
@@ -1206,11 +1178,12 @@
     if (w && liveWindow) liveHits = [...liveHits, { rel: relInWindow(w, s) }];
   }
 
-  /** @param {number} time */
-  function recordStrike(time) {
+  /** A strike heard by the mic. @param {number} heardMs audio-clock time */
+  function recordStrike(heardMs) {
     const win = strikeWindow;
-    if (!win || !Number.isFinite(time)) return;
-    const s = { time };
+    if (!win) return;
+    // The player follows what they hear, which is this much behind the schedule.
+    const s = { time: heardMs - (getAudioCtx()?.outputLatency || 0) * 1000 };
     if (win.windows.some(w => inSilence(w, s))) pushStrike(s);
   }
 
@@ -1405,7 +1378,7 @@
                 data-action="pick-input" data-input="handpan" onclick={() => { inputMode = 'handpan'; }}>
                 <span class="sb-metro-icon">🛸</span>
                 <span class="sb-metro-name">On my handpan</span>
-                <span class="sb-metro-blurb">Play the real thing — the app listens for your strikes.</span>
+                <span class="sb-metro-blurb">Play the real thing — the app listens for your strikes, and stays quiet on the comeback beat so it only hears you.</span>
                 <span class="sb-card-check" aria-hidden="true">✓</span>
               </button>
               <button type="button" class="sb-metro-card" class:sb-selected={inputMode === 'device'}
@@ -1416,6 +1389,9 @@
                 <span class="sb-card-check" aria-hidden="true">✓</span>
               </button>
             </div>
+            {#if inputMode === 'handpan' && !muteMetroToo}
+              <p class="hg-subtitle" data-role="headphones-hint">🎧 Use headphones: without them the mic counts the metronome's ticks as your strikes.</p>
+            {/if}
           {:else if setupStep === 'level'}
             <header class="sb-step-header">
               <p class="hg-eyebrow">Silent Beat · Challenge</p>

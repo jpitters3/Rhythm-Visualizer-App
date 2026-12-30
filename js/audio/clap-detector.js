@@ -1,4 +1,4 @@
-// Self-contained clap/onset listener for the Rhythm game. Deliberately does
+// Self-contained clap/onset listener for the rhythm games. Deliberately does
 // NOT reuse js/audio/transcription.js's turnOnMic()/turnOffMic() — those also kick
 // off transcription.js's own requestAnimationFrame pitch-detection loop
 // (tied to the shared `isListening` flag), which would run in parallel and
@@ -35,6 +35,7 @@ const SNAP_HIGH_BAND_FLOOR = 25; // absolute floor (0-255 scale) in case the cli
 
 /** @type {MediaStream | null} */
 let micStream = null;
+let openToken = 0; // bumped by every start/stop, so a mic granted after a stop is closed again
 /** @type {AnalyserNode | null} */
 let analyser = null;
 /** @type {Uint8Array<ArrayBuffer> | null} */
@@ -45,6 +46,7 @@ let rafId = null;
 let prevRMS = 0;
 let lastHitAt = 0;
 let onHit = null;
+let minRms = DEFAULT_MIN_HIT_RMS;
 let calibrating = false;
 let calibrationCutoffAudioTime = 0; // audioCtx.currentTime (seconds) calibration ends at — the audio clock, not wall-clock
 let clickLevel = 0; // loudest RMS observed during calibration — our estimate of "how loud the click sounds through this mic"
@@ -109,7 +111,7 @@ function loop() {
     return;
   }
 
-  const minHitRms = Math.max(DEFAULT_MIN_HIT_RMS, clickLevel * CLAP_OVER_CLICK_MULTIPLIER);
+  const minHitRms = Math.max(minRms, clickLevel * CLAP_OVER_CLICK_MULTIPLIER);
   const looksLikeClap = rms > minHitRms;
   const looksLikeSnap = isMobile
     && rms > SNAP_MIN_HIT_RMS
@@ -138,17 +140,29 @@ function loop() {
 // click. Deliberately an audio-clock cutoff, not a wall-clock duration —
 // see the comment where it's compared in loop() for why. Real detection
 // begins automatically once calibration ends.
-export async function startClapListening(onClap, { calibrateUntilAudioTime = 0 } = {}) {
+//
+// minHitRms lowers the loudness floor for quieter hits than claps (a soft
+// handpan strike). Resolves false if the mic can't be opened, or if listening
+// was stopped while the permission prompt was still up.
+export async function startClapListening(onClap, { calibrateUntilAudioTime = 0, minHitRms = DEFAULT_MIN_HIT_RMS } = {}) {
+  stopClapListening();
+  const token = openToken;
   const audioCtx = getAudioCtx();
   if (!audioCtx) return false;
   if (audioIsPaused(audioCtx)) await audioCtx.resume();
 
+  let stream;
   try {
-    micStream = await openMic(audioCtx);
+    stream = await openMic(audioCtx);
   } catch (err) {
     console.error('[ClapDetector] Microphone error:', err);
     return false;
   }
+  if (token !== openToken) {
+    stream.getTracks().forEach(t => t.stop());
+    return false;
+  }
+  micStream = stream;
 
   const source = audioCtx.createMediaStreamSource(micStream);
   analyser = audioCtx.createAnalyser();
@@ -161,6 +175,7 @@ export async function startClapListening(onClap, { calibrateUntilAudioTime = 0 }
   lastHitAt = 0;
   clickLevel = 0;
   clickHighBand = 0;
+  minRms = minHitRms;
   calibrating = calibrateUntilAudioTime > audioCtx.currentTime;
   calibrationCutoffAudioTime = calibrateUntilAudioTime;
   onHit = onClap;
@@ -169,6 +184,7 @@ export async function startClapListening(onClap, { calibrateUntilAudioTime = 0 }
 }
 
 export function stopClapListening() {
+  openToken++;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
   onHit = null;
